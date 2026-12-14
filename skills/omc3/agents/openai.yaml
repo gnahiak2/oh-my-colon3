@@ -1,0 +1,5 @@
+interface:
+  display_name: "oh-my-colon3"
+  short_description: "Shared references for the omc3 skills; not a workflow."
+policy:
+  allow_implicit_invocation: false

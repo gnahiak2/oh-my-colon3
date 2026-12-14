@@ -1,0 +1,5 @@
+#!/bin/sh
+# A fake gh for the omc3 git tests. It logs each call to $FAKE_GH_LOG and fails, because omc3 git makes no call to the git host.
+printf '%s\n' "$*" >> "$FAKE_GH_LOG"
+echo "fake gh: unexpected call: $*" >&2
+exit 1

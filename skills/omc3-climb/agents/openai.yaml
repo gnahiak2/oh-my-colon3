@@ -1,0 +1,5 @@
+interface:
+  display_name: "omc3 climb"
+  short_description: "Change, gate, and score in :3 Code workflow rounds until every judge meets the target."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,42 @@
+{
+  "name": "oh-my-colon3",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Roles, briefs, plans, and review loops for agents that run in :3 Code.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:gnahiak2/oh-my-colon3",
+  "homepage": "https://omc3.dev",
+  "packageManager": "bun@1.4.4",
+  "bin": {
+    "omc3": "dist/cli.js",
+    "oh-my-colon3": "dist/cli.js",
+    "oh-my-colon3": "dist/cli.js",
+    "omc3": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "workflows",
+    "schema",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "scripts": {
+    "omc3": "bun src/cli.ts",
+    "test": "bun test",
+    "typecheck": "sh scripts/tsrs.sh -p tsconfig.json",
+    "schema": "bun scripts/build-schema.ts",
+    "build": "bun scripts/build.ts",
+    "release": "bun scripts/release.ts",
+    "verify": "bun run typecheck && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929"
+  }
+}

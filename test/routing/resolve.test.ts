@@ -1,0 +1,468 @@
+import assert from "node:assert/strict";
+import { test } from "bun:test";
+import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
+import { resolveAll, resolveRole, toRouteOutput } from "../../src/routing/resolve.ts";
+import type { Capabilities, ProviderCapability, RoleConfig, Candidate } from "../../src/types.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
+import { omc3Exit } from "../helpers.ts";
+import { caps, role } from "./shared.ts";
+
+function provider(caps: Capabilities, id: string): ProviderCapability {
+  const found = caps.providers.find((p) => p.providerInstanceId === id);
+  assert.ok(found, id);
+  return found;
+}
+
+test("a resolved role uses the first ok candidate and keeps later ok candidates as fallbacks", () => {
+  const execute = DEFAULT_CONFIG.roles.execute;
+  assert.ok(execute);
+  const resolution = resolveRole("execute", execute, caps());
+  assert.deepEqual(resolution, {
+    role: "execute",
+    description: execute.description,
+    access: "edit",
+    result: "work",
+    t3Role: "implementation",
+    interactionMode: "default",
+    runtimeMode: "inherit",
+    crossFamily: false,
+    status: "resolved",
+    delegateTask: {
+      target: { providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: { effort: "medium", fastMode: false } },
+      role: "implementation",
+      interactionMode: "default",
+      runtimeMode: "inherit",
+    },
+    fallbacks: [{ providerInstanceId: "codex", model: "gpt-6.2-sol", options: { reasoningEffort: "high" } }],
+    attempts: [
+      {
+        index: 0,
+        candidate: execute.chain[0],
+        ok: true,
+        notes: [],
+        target: { providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: { effort: "medium", fastMode: false } },
+      },
+      {
+        index: 1,
+        candidate: execute.chain[1],
+        ok: true,
+        notes: [],
+        target: { providerInstanceId: "codex", model: "gpt-6.2-sol", options: { reasoningEffort: "high" } },
+      },
+    ],
+  });
+});
+
+test("falls back past a disabled provider", () => {
+  const resolution = resolveRole(
+    "r",
+    role([
+      { driver: "grok", model: "grok-build", effort: "high" },
+      { provider: "codex", model: "gpt-6.2-astra", effort: "high" },
+    ]),
+    caps(),
+  );
+  assert.equal(resolution.status, "resolved");
+  assert.equal(resolution.attempts[0]?.ok, false);
+  assert.equal(
+    resolution.attempts[0]?.reason,
+    "provider grok cannot run child tasks: Provider instance is disabled.; Provider executable is not installed.",
+  );
+  assert.deepEqual(resolution.delegateTask?.target, {
+    providerInstanceId: "codex",
+    model: "gpt-6.2-astra",
+    options: { reasoningEffort: "high" },
+  });
+  assert.deepEqual(resolution.fallbacks, []);
+});
+
+test("a missing model fails the candidate", () => {
+  const resolution = resolveRole("r", role([{ driver: "codex", model: "gpt-9" }]), caps());
+  assert.equal(resolution.status, "unavailable");
+  assert.equal(resolution.delegateTask, undefined);
+  assert.equal(resolution.attempts[0]?.reason, "model gpt-9 is not advertised by codex");
+});
+
+test("an unknown provider, an unknown driver, and a driver mismatch fail the candidate", () => {
+  const resolution = resolveRole(
+    "r",
+    role([
+      { provider: "claudeWork", model: "claude-opus-5-5" },
+      { driver: "gemini", model: "gemini-4" },
+      { provider: "codex", driver: "claudeAgent", model: "gpt-6.2-astra" },
+    ]),
+    caps(),
+  );
+  assert.equal(resolution.status, "unavailable");
+  assert.deepEqual(
+    resolution.attempts.map((a) => a.reason),
+    [
+      "provider instance claudeWork is not registered in :3 Code",
+      "no provider instance with driver gemini",
+      "provider instance codex has driver codex, not claudeAgent",
+    ],
+  );
+});
+
+test("a candidate whose provider instance is not registered falls back to its driver, with a note", () => {
+  const c = caps({ inheritedProviderInstanceId: "claude-main" });
+  provider(c, "claudeAgent").providerInstanceId = "claude-main";
+  provider(c, "codex").providerInstanceId = "codex-main";
+  const execute = DEFAULT_CONFIG.roles.execute as RoleConfig;
+  const resolution = resolveRole("execute", execute, c);
+  assert.equal(resolution.status, "resolved");
+  assert.deepEqual(resolution.delegateTask?.target, {
+    providerInstanceId: "claude-main",
+    model: "claude-opus-5-5",
+    options: { effort: "medium", fastMode: false },
+  });
+  assert.deepEqual(resolution.fallbacks, [
+    { providerInstanceId: "codex-main", model: "gpt-6.2-sol", options: { reasoningEffort: "high" } },
+  ]);
+  assert.deepEqual(toRouteOutput(resolution).notes, [
+    "candidate 1: provider instance claudeAgent is not registered; using instance claude-main of driver claudeAgent",
+    "candidate 2: provider instance codex is not registered; using instance codex-main of driver codex",
+  ]);
+
+  const failed = resolveRole(
+    "r",
+    role([
+      { provider: "claudeAgent", model: "claude-opus-5-5" },
+      { provider: "ghost", driver: "gemini", model: "gemini-4" },
+    ]),
+    c,
+  );
+  assert.equal(failed.status, "unavailable");
+  assert.deepEqual(
+    failed.attempts.map((a) => a.reason),
+    [
+      "provider instance claudeAgent is not registered in :3 Code",
+      "provider instance ghost is not registered in T3; no provider instance with driver gemini",
+    ],
+  );
+});
+
+test("a provider that lists no models accepts any model", () => {
+  const c = caps();
+  provider(c, "opencode").canRunChildTask = true;
+  const resolution = resolveRole("r", role([{ driver: "opencode", model: "anything", effort: "max" }]), c);
+  assert.deepEqual(resolution.delegateTask?.target, {
+    providerInstanceId: "opencode",
+    model: "anything",
+    options: { variant: "xhigh" },
+  });
+  assert.deepEqual(resolution.attempts[0]?.notes, [
+    "provider opencode lists no models; :3 Code will check the model and its options",
+    "effort max mapped to xhigh for option variant",
+  ]);
+});
+
+test("maps effort onto each driver's advertised option", () => {
+  const cases: [Candidate, Record<string, string | boolean>, string[]][] = [
+    [{ driver: "claudeAgent", model: "claude-sonnet-5-5", effort: "max" }, { effort: "max", fastMode: false }, []],
+    [{ driver: "codex", model: "gpt-6.2-sol", effort: "max" }, { reasoningEffort: "max" }, []],
+    [
+      { driver: "codex", model: "gpt-6-luna", effort: "max" },
+      { reasoningEffort: "xhigh" },
+      ["effort max mapped to xhigh for option reasoningEffort"],
+    ],
+    [{ driver: "cursor", model: "composer-3", effort: "high" }, { reasoning: "high" }, []],
+    [
+      { driver: "cursor", model: "composer-3", effort: "max" },
+      { reasoning: "high" },
+      ["effort max mapped to high for option reasoning"],
+    ],
+    [{ driver: "pi", model: "openai-codex/gpt-6.2-astra", effort: "minimal" }, { thinking: "minimal" }, []],
+    [
+      { driver: "pi", model: "openai-codex/gpt-6.2-astra", effort: "max" },
+      { thinking: "xhigh" },
+      ["effort max mapped to xhigh for option thinking"],
+    ],
+  ];
+  for (const [candidate, options, notes] of cases) {
+    const resolution = resolveRole("r", role([candidate]), caps());
+    assert.deepEqual(resolution.delegateTask?.target.options, options, JSON.stringify(candidate));
+    assert.deepEqual(resolution.attempts[0]?.notes, notes, JSON.stringify(candidate));
+  }
+});
+
+test("a model with no effort option gets no options and a note", () => {
+  const resolution = resolveRole("r", role([{ driver: "cursor", model: "default", effort: "high" }]), caps());
+  assert.deepEqual(resolution.delegateTask?.target, { providerInstanceId: "cursor", model: "default" });
+  assert.deepEqual(resolution.attempts[0]?.notes, [
+    "effort high not applied: the model advertises no effort option",
+  ]);
+});
+
+test("raw options override the effort mapping and are validated", () => {
+  const ok = resolveRole(
+    "r",
+    role([
+      {
+        driver: "claudeAgent",
+        model: "claude-opus-5-5",
+        effort: "high",
+        options: { effort: "ultrathink", fastMode: true, contextWindow: "1m" },
+      },
+    ]),
+    caps(),
+  );
+  assert.deepEqual(ok.delegateTask?.target.options, { effort: "ultrathink", fastMode: true, contextWindow: "1m" });
+
+  const bad = resolveRole(
+    "r",
+    role([
+      {
+        driver: "claudeAgent",
+        model: "claude-opus-5-5",
+        options: { fastMode: "yes", contextWindow: "2m", temperature: "hot", effort: true },
+      },
+    ]),
+    caps(),
+  );
+  assert.equal(bad.status, "unavailable");
+  assert.equal(
+    bad.attempts[0]?.reason,
+    "invalid options: option fastMode needs a boolean, got \"yes\"; " +
+      "option contextWindow value \"2m\" is not one of: 200k, 1m; " +
+      "option temperature is not advertised by model claude-opus-5-5; " +
+      "option effort value true is not one of: low, medium, high, xhigh, max, ultrathink",
+  );
+});
+
+test("raw options on a model without descriptors are kept with a note", () => {
+  const resolution = resolveRole("r", role([{ driver: "cursor", model: "default", options: { speed: "fast" } }]), caps());
+  assert.deepEqual(resolution.delegateTask?.target.options, { speed: "fast" });
+  assert.deepEqual(resolution.attempts[0]?.notes, ["the model advertises no options; :3 Code will not check them"]);
+});
+
+test("unverified mode trusts the chain and uses driver targets", () => {
+  const resolution = resolveRole(
+    "r",
+    role([
+      { driver: "codex", model: "gpt-6.2-astra", effort: "minimal" },
+      { provider: "claudeWork", model: "claude-opus-5-5", effort: "high" },
+      { provider: "work-pi", driver: "pi", model: "m", effort: "off", options: { extra: true } },
+      { driver: "cursor", model: "composer-3", effort: "high" },
+    ]),
+  );
+  assert.equal(resolution.status, "unverified");
+  assert.deepEqual(resolution.delegateTask?.target, {
+    driverKind: "codex",
+    model: "gpt-6.2-astra",
+    options: { reasoningEffort: "low" },
+  });
+  assert.deepEqual(resolution.fallbacks, [
+    { providerInstanceId: "claudeWork", model: "claude-opus-5-5" },
+    { providerInstanceId: "work-pi", model: "m", options: { thinking: "off", extra: true } },
+    { driverKind: "cursor", model: "composer-3" },
+  ]);
+  assert.deepEqual(
+    resolution.attempts.map((a) => a.notes),
+    [
+      ["effort minimal mapped to low for option reasoningEffort"],
+      ["effort high not applied: unknown option for driver claudeWork"],
+      [],
+      ["effort high not applied: unknown option for driver cursor"],
+    ],
+  );
+});
+
+test("plan-mode parent makes edit and default-mode roles unavailable", () => {
+  const planParent = caps({ interactionMode: "plan" });
+  const reason = "the parent thread is in plan mode; this role needs default mode";
+  const chain: Candidate[] = [
+    { driver: "claudeAgent", model: "claude-opus-5-5" },
+    { driver: "codex", model: "gpt-6.2-astra" },
+  ];
+  for (const overrides of [
+    { access: "edit", interactionMode: "inherit" },
+    { access: "read-only", interactionMode: "default" },
+  ] as const) {
+    const resolution = resolveRole("r", role(chain, overrides), planParent);
+    assert.equal(resolution.status, "unavailable");
+    assert.deepEqual(
+      resolution.attempts.map((a) => [a.ok, a.reason]),
+      [
+        [false, reason],
+        [false, reason],
+      ],
+    );
+  }
+  assert.equal(resolveRole("r", role(chain), planParent).status, "resolved");
+  assert.equal(resolveRole("r", role(chain, { interactionMode: "inherit" }), planParent).status, "resolved");
+  assert.equal(resolveRole("r", role(chain, { access: "edit" }), caps()).status, "resolved");
+});
+
+test("a role runtime mode broader than the parent's is unavailable", () => {
+  const chain: Candidate[] = [{ driver: "claudeAgent", model: "claude-opus-5-5" }];
+  const broad = resolveRole("r", role(chain, { runtimeMode: "full-access" }), caps());
+  assert.equal(broad.status, "unavailable");
+  assert.equal(broad.attempts[0]?.reason, "role runtime mode full-access is broader than the parent's auto");
+  for (const runtimeMode of ["inherit", "approval-required", "auto-accept-edits", "auto"] as const) {
+    assert.equal(resolveRole("r", role(chain, { runtimeMode }), caps()).status, "resolved", runtimeMode);
+  }
+  const narrow = resolveRole("r", role(chain, { runtimeMode: "auto" }), caps({ runtimeMode: "approval-required" }));
+  assert.equal(narrow.attempts[0]?.reason, "role runtime mode auto is broader than the parent's approval-required");
+  assert.equal(resolveRole("r", role(chain, { runtimeMode: "full-access" })).status, "unverified");
+});
+
+test("driver-only candidates prefer the inherited provider instance", () => {
+  const base = caps();
+  const claude = provider(base, "claudeAgent");
+  const second: ProviderCapability = { ...claude, providerInstanceId: "claudeWork", displayName: "Claude Work" };
+  const withSecond = (inherited: string, mutate?: (c: Capabilities) => void): Capabilities => {
+    const c = caps({ inheritedProviderInstanceId: inherited });
+    c.providers.unshift(structuredClone(second));
+    mutate?.(c);
+    return c;
+  };
+  const pick = (c: Capabilities): string | undefined =>
+    resolveRole("r", role([{ driver: "claudeAgent", model: "claude-opus-5-5" }]), c).delegateTask?.target
+      .providerInstanceId;
+
+  assert.equal(pick(withSecond("claudeAgent")), "claudeAgent");
+  assert.equal(pick(withSecond("claudeWork")), "claudeWork");
+  assert.equal(pick(withSecond("codex")), "claudeWork");
+  assert.equal(
+    pick(
+      withSecond("claudeWork", (c) => {
+        provider(c, "claudeWork").canRunChildTask = false;
+      }),
+    ),
+    "claudeAgent",
+  );
+  assert.equal(
+    pick(
+      withSecond("codex", (c) => {
+        provider(c, "claudeWork").canRunChildTask = false;
+      }),
+    ),
+    "claudeAgent",
+  );
+  const allDisabled = withSecond("claudeAgent", (c) => {
+    provider(c, "claudeWork").canRunChildTask = false;
+    provider(c, "claudeAgent").canRunChildTask = false;
+  });
+  const resolution = resolveRole("r", role([{ driver: "claudeAgent", model: "claude-opus-5-5" }]), allDisabled);
+  assert.equal(resolution.attempts[0]?.reason, "provider claudeWork cannot run child tasks: no reason given");
+});
+
+test("every default role resolves when its models are advertised", () => {
+  const c = caps();
+  const expected: Record<string, [string, string, Record<string, string | boolean>]> = {
+    "explore": ["codex", "gpt-6.2-sol", {"reasoningEffort": "low", "serviceTier": "priority"}],
+    "research": ["codex", "gpt-6.2-sol", {"reasoningEffort": "medium", "serviceTier": "priority"}],
+    "plan-review": ["codex", "gpt-6.2-astra", {"reasoningEffort": "high", "serviceTier": "priority"}],
+    "execute": ["claudeAgent", "claude-opus-5-5", {"effort": "medium", "fastMode": false}],
+    "reproduce": ["claudeAgent", "claude-opus-5-5", {"effort": "medium", "fastMode": false}],
+    "review": ["codex", "gpt-6.2-sol", {"reasoningEffort": "xhigh", "serviceTier": "priority"}],
+    "oracle": ["codex", "gpt-6.2-sol", {"reasoningEffort": "xhigh", "serviceTier": "priority"}],
+    "qa": ["codex", "gpt-6.2-sol", {"reasoningEffort": "medium", "serviceTier": "priority"}],
+    "judge": ["codex", "gpt-6.2-sol", {"reasoningEffort": "medium", "serviceTier": "priority"}],
+    "writing": ["claudeAgent", "claude-opus-5-5", {"effort": "medium", "fastMode": false}],
+    "design": ["claudeAgent", "claude-fable-5-2", {"effort": "medium"}],
+    "ui": ["claudeAgent", "claude-fable-5-2", {"effort": "medium"}],
+  };
+  const report = resolveAll(DEFAULT_CONFIG, c);
+  assert.equal(report.version, 1);
+  assert.equal(report.verified, true);
+  assert.deepEqual(report.limits, DEFAULT_CONFIG.limits);
+  assert.deepEqual(Object.keys(report.roles), Object.keys(DEFAULT_CONFIG.roles));
+  assert.deepEqual(Object.keys(expected).sort(), Object.keys(DEFAULT_CONFIG.roles).sort());
+  for (const [name, [providerInstanceId, model, options]] of Object.entries(expected)) {
+    const resolution = report.roles[name];
+    const config = DEFAULT_CONFIG.roles[name];
+    assert.ok(resolution && config, name);
+    assert.equal(resolution.status, "resolved", name);
+    assert.deepEqual(resolution.delegateTask?.target, { providerInstanceId, model, options }, name);
+    assert.equal(resolution.delegateTask?.role, config.t3Role, name);
+    assert.equal(resolution.delegateTask?.interactionMode, config.interactionMode, name);
+    assert.equal(resolution.fallbacks.length, config.chain.length - 1, name);
+    assert.equal(resolution.attempts.filter((attempt) => !attempt.ok).length, 0, name);
+  }
+});
+
+test("every default role is unverified with provider instance targets without capabilities", () => {
+  const report = resolveAll(DEFAULT_CONFIG);
+  assert.equal(report.verified, false);
+  for (const [name, resolution] of Object.entries(report.roles)) {
+    const first = DEFAULT_CONFIG.roles[name]?.chain[0];
+    assert.ok(first, name);
+    assert.equal(resolution.status, "unverified", name);
+    const optionId = first.driver === "codex" ? "reasoningEffort" : "effort";
+    assert.deepEqual(
+      resolution.delegateTask?.target,
+      { providerInstanceId: first.driver, model: first.model, options: {
+        [optionId]: first.effort,
+        ...(first.driver === "codex" ? { serviceTier: first.fast === "ultrafast" ? "ultrafast" : "priority" } : {}),
+        ...(first.model.startsWith("claude-opus") ? { fastMode: false } : {}),
+      } },
+      name,
+    );
+    assert.equal(resolution.fallbacks[0]?.providerInstanceId, DEFAULT_CONFIG.roles[name]?.chain[1]?.driver, name);
+  }
+});
+
+test("resolveAll filters by name and rejects unknown roles", () => {
+  const report = resolveAll(DEFAULT_CONFIG, caps(), ["review", "explore", "review"]);
+  assert.deepEqual(Object.keys(report.roles), ["review", "explore"]);
+  assert.throws(
+    () => resolveAll(DEFAULT_CONFIG, caps(), ["review", "nope"]),
+    (error: unknown) =>
+      omc3Exit(1)(error) &&
+      error.code === "unknown_role" &&
+      error.message.includes("nope") &&
+      error.message.includes("execute"),
+  );
+  assert.throws(() => resolveAll(DEFAULT_CONFIG, undefined, ["toString"]), Omc3Error);
+});
+
+test("toRouteOutput numbers notes and reasons by candidate in chain order", () => {
+  const resolution = resolveRole(
+    "r",
+    role([
+      { driver: "grok", model: "grok-build" },
+      { driver: "codex", model: "gpt-6-luna", effort: "max" },
+      { driver: "cursor", model: "default", effort: "low" },
+    ]),
+    caps(),
+  );
+  const output = toRouteOutput(resolution);
+  assert.deepEqual(Object.keys(output), [
+    "role",
+    "status",
+    "description",
+    "access",
+    "result",
+    "delegateTask",
+    "fallbacks",
+    "notes",
+  ]);
+  assert.deepEqual(output.delegateTask, resolution.delegateTask);
+  assert.deepEqual(output.fallbacks, [{ providerInstanceId: "cursor", model: "default" }]);
+  assert.deepEqual(output.notes, [
+    "candidate 1: provider grok cannot run child tasks: Provider instance is disabled.; Provider executable is not installed.",
+    "candidate 2: effort max mapped to xhigh for option reasoningEffort",
+    "candidate 3: effort low not applied: the model advertises no effort option",
+  ]);
+
+  const unavailable = toRouteOutput(resolveRole("r", role([{ driver: "codex", model: "gpt-9" }]), caps()));
+  assert.equal(unavailable.status, "unavailable");
+  assert.equal("delegateTask" in unavailable, false);
+  assert.deepEqual(unavailable.notes, ["candidate 1: model gpt-9 is not advertised by codex"]);
+});
+
+test("resolveRole copies the role's :3 Code fields, also for an unavailable role", () => {
+  const custom = role([{ provider: "nope", model: "m" }], {
+    access: "edit",
+    t3Role: "design",
+    interactionMode: "plan",
+    runtimeMode: "auto",
+  });
+  const resolution = resolveRole("custom", custom, caps());
+  assert.equal(resolution.status, "unavailable");
+  assert.equal(resolution.t3Role, "design");
+  assert.equal(resolution.interactionMode, "plan");
+  assert.equal(resolution.runtimeMode, "auto");
+});

@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "bun:test";
+import { applyInstall, applyUninstall } from "../../src/install/apply.ts";
+import { buildInstallPlan, buildUninstallPlan } from "../../src/install/plan.ts";
+import { fakeContext, writeFile } from "../helpers.ts";
+import { makeFixture, snapshot } from "./fixture.ts";
+
+test("apply refuses a retired project hook removal whose settings file became an external link after planning", async () => {
+  const f = makeFixture();
+  const ctx = fakeContext({ root: f.root, packageRoot: f.packageRoot });
+  mkdirSync(join(ctx.cwd, ".git"));
+  const local = join(ctx.cwd, ".claude", "settings.local.json");
+  const settings = `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "omc3 hook # oh-my-colon3" }] }] } }, null, 2)}\n`;
+  writeFile(local, settings);
+  const plan = await buildInstallPlan(ctx, { scope: "project", targets: ["agents", "claude"], force: false });
+  assert.equal(plan.hooks[0]?.settingsPath, local);
+  writeFile(f.settings, settings);
+  rmSync(local);
+  symlinkSync(f.settings, local);
+  const before = snapshot(ctx.cwd);
+  await assert.rejects(applyInstall(plan, ctx.now()), /outside the project/);
+  assert.deepEqual(snapshot(ctx.cwd), before);
+  assert.equal(readFileSync(f.settings, "utf8"), settings);
+});
+
+test("apply refuses a gitignore restore redirected after planning", async () => {
+  const f = makeFixture();
+  const ctx = fakeContext({ root: f.root, packageRoot: f.packageRoot });
+  mkdirSync(join(ctx.cwd, ".git"));
+  const ignore = join(ctx.cwd, ".omc3", ".gitignore");
+  writeFile(ignore, "mine\n");
+  const install = await buildInstallPlan(ctx, { scope: "project", targets: ["agents"], gitExclude: false, force: false });
+  await applyInstall(install, ctx.now());
+  const uninstall = await buildUninstallPlan(ctx, { scope: "project", purge: false });
+  assert.ok(uninstall.project?.gitignore);
+  const target = join(f.root, "external-ignore");
+  const text = readFileSync(ignore, "utf8");
+  writeFile(target, text);
+  rmSync(ignore);
+  symlinkSync(target, ignore);
+  const before = snapshot(ctx.cwd);
+  await assert.rejects(applyUninstall(uninstall, ctx.now()), /outside the project/);
+  assert.equal(readFileSync(target, "utf8"), text);
+  assert.deepEqual(snapshot(ctx.cwd), before);
+});

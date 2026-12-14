@@ -1,0 +1,128 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+import { isManagedCommand, parseSettings, withoutHook } from "../../src/install/claudeHook.ts";
+import { mergeManifest } from "../../src/install/manifest.ts";
+import type { Manifest } from "../../src/install/manifest.ts";
+import { assertInstallSource } from "../../src/install/project.ts";
+import { classifySkill, listBundledSkills, writeMarker } from "../../src/install/skills.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
+import { hashDir } from "../../src/util/fs.ts";
+import { tempDir } from "../helpers.ts";
+
+// A user install records no CLI path, so only a project install, whose shim names the CLI, checks the source.
+test("assertInstallSource refuses a project install from a temp path, and allows every user install", () => {
+  const user = (cliPath: string, tempRoot = "/tmpx") => assertInstallSource(cliPath, {}, "user", tempRoot);
+  const project = (cliPath: string, tempRoot = "/tmpx") => assertInstallSource(cliPath, {}, "project", tempRoot);
+  assert.throws(() => project(join(tmpdir(), "x", "cli.js"), tmpdir()), Omc3Error);
+  assert.throws(() => project("/opt/t/cli.js", "/opt/t"), Omc3Error);
+  const npx = "/u/.npm/_npx/1/node_modules/oh-my-colon3/dist/cli.js";
+  assert.equal(project(npx), "npx");
+  const dlx = "/Users/u/Library/Caches/pnpm/dlx/abc123/198f-1a2b/node_modules/oh-my-colon3/src/cli.ts";
+  assert.equal(project(dlx), "pnpm");
+  assert.equal(project("/tmpx/bunx-501-omc3@0.1.0/node_modules/omc3/dist/cli.js"), "bunx");
+  assert.equal(project("/usr/local/lib/node_modules/oh-my-colon3/dist/cli.js"), undefined);
+  for (const cliPath of [join(tmpdir(), "x", "cli.js"), npx, dlx, "/home/u/.cache/pnpm/dlx/x/node_modules/oh-my-colon3/cli.js"]) {
+    assert.equal(user(cliPath, tmpdir()), undefined, cliPath);
+  }
+});
+
+test("withoutHook removes only the omc3 entry and keeps unrelated entries", () => {
+  const settings = {
+    hooks: {
+      UserPromptSubmit: [{ matcher: "", hooks: [{ type: "command", command: "echo a" }] }],
+      Stop: [{ hooks: [{ type: "command", command: "echo stop" }] }],
+    },
+  };
+  const withOmc3 = structuredClone(settings);
+  withOmc3.hooks.UserPromptSubmit.push({ matcher: "", hooks: [{ type: "command", command: "x # oh-my-colon3" }] });
+  assert.ok(isManagedCommand("x # oh-my-colon3"));
+  assert.ok(!isManagedCommand("echo hi"));
+  assert.deepEqual(withoutHook(withOmc3), settings);
+  assert.equal(withOmc3.hooks.UserPromptSubmit.length, 2, "the input is not mutated");
+  assert.deepEqual(withoutHook({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "z # oh-my-colon3" }] }] } }), {});
+
+  const shared = { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "echo a" }, { type: "command", command: "z # oh-my-colon3" }] }] } };
+  assert.deepEqual(withoutHook(shared), { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "echo a" }] }] } });
+});
+
+test("parseSettings rejects settings with the wrong shape", () => {
+  assert.deepEqual(parseSettings(undefined, "s"), {});
+  assert.throws(() => parseSettings("[]", "s"), /does not hold a JSON object/);
+  assert.throws(() => parseSettings('{"hooks": []}', "s"), /"hooks" in s is not an object/);
+  assert.throws(() => parseSettings('{"hooks": {"UserPromptSubmit": {}}}', "s"), /is not an array/);
+});
+
+test("classifySkill covers create, unchanged, update, and each conflict", async () => {
+  const root = tempDir();
+  const source = join(root, "source");
+  const target = join(root, "target");
+  mkdirSync(source);
+  writeFileSync(join(source, "SKILL.md"), "v1\n");
+  assert.equal((await classifySkill(source, target)).action, "create");
+
+  writeFileSync(join(root, "file"), "x");
+  assert.deepEqual(await classifySkill(source, join(root, "file")), {
+    action: "conflict",
+    sourceHash: await hashDir(source),
+    reason: "exists and is not a directory",
+  });
+
+  mkdirSync(target);
+  writeFileSync(join(target, "SKILL.md"), "v1\n");
+  assert.equal((await classifySkill(source, target)).reason, "exists and is not managed by omc3");
+  writeFileSync(join(target, ".omc3-managed.json"), "{ broken");
+  assert.equal((await classifySkill(source, target)).reason, "has an invalid omc3 marker");
+
+  const marker = { package: "oh-my-colon3", version: "0.1.0", skill: "s", hash: await hashDir(target) };
+  await writeMarker(target, marker);
+  assert.equal((await classifySkill(source, target)).action, "unchanged");
+  writeFileSync(join(source, "SKILL.md"), "v2\n");
+  assert.equal((await classifySkill(source, target)).action, "update");
+  writeFileSync(join(target, "SKILL.md"), "edited\n");
+  assert.equal((await classifySkill(source, target)).reason, "locally modified");
+});
+
+test("listBundledSkills returns sorted directories that hold SKILL.md", async () => {
+  const root = tempDir();
+  for (const name of ["zeta", "alpha", "empty"]) mkdirSync(join(root, "skills", name), { recursive: true });
+  writeFileSync(join(root, "skills", "zeta", "SKILL.md"), "z");
+  writeFileSync(join(root, "skills", "alpha", "SKILL.md"), "a");
+  writeFileSync(join(root, "skills", "file.md"), "f");
+  assert.deepEqual(
+    (await listBundledSkills(root)).map((skill) => skill.name),
+    ["alpha", "zeta"],
+  );
+  assert.deepEqual(await listBundledSkills(join(root, "missing")), []);
+});
+
+test("mergeManifest unions entries and keeps config.created", () => {
+  const base: Manifest = {
+    package: "oh-my-colon3",
+    version: "0.1.0",
+    installedAt: "a",
+    skillsRoot: "/s",
+    skills: ["omc3", "omc3-ulw"],
+    links: [{ path: "/c/omc3", target: "../s/omc3" }],
+    config: { path: "/cfg", created: true },
+    hooks: [{ kind: "claude-user-prompt-submit", settingsPath: "/set", command: "old" }],
+    backups: ["/b1"],
+  };
+  const merged = mergeManifest(base, {
+    ...base,
+    installedAt: "b",
+    skills: ["omc3", "omc3-plan"],
+    links: [{ path: "/g/omc3", target: "../s/omc3" }],
+    config: { path: "/cfg", created: false },
+    hooks: [{ kind: "claude-user-prompt-submit", settingsPath: "/set", command: "new" }],
+    backups: ["/b2"],
+  });
+  assert.equal(merged.installedAt, "b");
+  assert.deepEqual(merged.skills, ["omc3", "omc3-plan", "omc3-ulw"]);
+  assert.deepEqual(merged.links.map((link) => link.path), ["/c/omc3", "/g/omc3"]);
+  assert.deepEqual(merged.config, { path: "/cfg", created: true });
+  assert.deepEqual(merged.hooks.map((hook) => hook.command), ["new"]);
+  assert.deepEqual(merged.backups, ["/b1", "/b2"]);
+});
