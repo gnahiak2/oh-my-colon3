@@ -42,15 +42,16 @@ Check: you know the value of `parentThreadId`, or you know that the tools are mi
 
 ## 3. Install the omc3 CLI
 
-The fork is not published on npm and has no GitHub release yet, so the only working channel is a clone of `gnahiak2/oh-my-colon3`. Clone it, run `mise install` (the Bun version that `mise.toml` pins) and `bun install` in the clone, and run `bin/omc3 --version` from there. The registry and release channels in the table below are the plan for the first publish; use them only when the user's registry shows the package.
+The npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`. The primary install is `npm i -g oh-my-colon3`, which needs Node 22 or later. The mise channel and the release binary wait for the first GitHub release, which does not exist yet. The clone is for contributors only.
 
 | The machine has | Install command | Check |
 | --- | --- | --- |
-| the clone of this repository | `git clone https://github.com/gnahiak2/oh-my-colon3`, then `mise install` and `bun install` in it | `bin/omc3 --version` from the clone |
-| `mise` on `PATH`, after the first release | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3 --version` |
 | `npm` on `PATH`, and `node --version` prints v22 or later | `npm i -g oh-my-colon3` | `omc3 --version` |
+| no global install, and Node 22 or later for a one-shot run | none; run `npx oh-my-colon3` | `npx oh-my-colon3 --version` |
 | `pnpm` on `PATH`, and `node --version` prints v22 or later | `pnpm add -g oh-my-colon3` | `omc3 --version` |
 | `bun` on `PATH`, and `bun --version` prints 1.4.4 or later | `bun add -D oh-my-colon3` in the project root | `bunx omc3 --version` |
+| the clone of this repository (contributor) | `git clone https://github.com/gnahiak2/oh-my-colon3`, then `mise install` and `bun install` in it | `bin/omc3 --version` from the clone |
+| `mise` on `PATH`, after the first GitHub release | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3 --version` |
 
 The check prints the omc3 version, such as `0.1.0`. If it fails, the channel does not work on this machine. Tell the user the error, and try the next row that fits.
 
@@ -60,13 +61,13 @@ The user can also pick another channel. A global install puts `omc3` on `PATH` f
 
 | Channel | Command |
 | --- | --- |
-| mise, release binary | `mise use -g github:gnahiak2/oh-my-colon3` |
-| mise, npm package | `mise use -g npm:oh-my-colon3` |
-| npm, global | `npm i -g oh-my-colon3` |
+| npm, global (primary) | `npm i -g oh-my-colon3` |
 | pnpm, global | `pnpm add -g oh-my-colon3` |
 | Bun, global | `bun add -g oh-my-colon3` |
+| mise, npm package | `mise use -g npm:oh-my-colon3` |
+| mise, release binary (after the first GitHub release) | `mise use -g github:gnahiak2/oh-my-colon3` |
 
-The release binary holds the skills and needs neither Node nor Bun. It runs on macOS and Linux, on arm64 and x64. The `omc3` command of the npm package needs Node 22 or later on `PATH`, also after `bun add -g`. To make mise install the npm package with Bun, run `mise settings set npm.package_manager bun` before `mise use -g npm:oh-my-colon3`. The `omc3` command then still needs Node.
+The release binary holds the skills and needs neither Node nor Bun. It runs on macOS and Linux, on arm64 and x64, and becomes available after the first GitHub release. The `omc3` command of the npm package needs Node 22 or later on `PATH`, also after `bun add -g`. To make mise install the npm package with Bun, run `mise settings set npm.package_manager bun` before `mise use -g npm:oh-my-colon3`. The `omc3` command then still needs Node.
 
 mise puts `omc3` on `PATH` only in a shell where mise is active, or where the mise shims directory is on `PATH`. If `omc3` is not found after a mise install, `mise which omc3` prints its path.
 

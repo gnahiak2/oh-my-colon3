@@ -2,7 +2,7 @@
 
 If your user asks you to evaluate, install, or use omc3, follow [docs/agents/quickstart.md](docs/agents/quickstart.md) and stop reading here. The rest of this file is for agents that change omc3.
 
-`omc3` is a TypeScript CLI plus a set of skills for :3 Code. In a clone, Bun runs the TypeScript sources directly. The fork is not published yet, so a clone is the only install. After the first release, users install the npm bundle or the release binary.
+`omc3` is a TypeScript CLI plus a set of skills for :3 Code. In a clone, Bun runs the TypeScript sources directly. Users install the npm packages `oh-my-colon3` and `omc3` with `npm i -g oh-my-colon3` (Node 22 or later), or run `npx oh-my-colon3` for one-shot use. A clone is for contributors; the mise channel and the release binary wait for the first GitHub release.
 
 ## Setup
 

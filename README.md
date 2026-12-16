@@ -4,32 +4,23 @@ oh-my-colon3 is a fork of [oh-my-t3](https://github.com/gabimoncha/oh-my-t3) (MI
 
 [Install](#install) · [Docs](docs/README.md)
 
-The fork is not published on npm and has no GitHub release yet. Install it from a clone for now.
-
 ## Names
 
 | Name | What it is |
 | --- | --- |
-| `oh-my-colon3` | The project, GitHub repository, and primary npm package. The package name is reserved for the first publish. |
-| `omc3` | The command that every install gives you, and the short npm package alias for one-shot runs: `npx omc3` or `bunx omc3`. |
+| `oh-my-colon3` | The project, GitHub repository, and primary npm package. The primary package and its alias are published on npm at `0.1.0`. |
+| `omc3` | The command that every install gives you, and the short npm package alias for one-shot runs: `npx omc3` or `bunx omc3`. The alias publishes the same build as `oh-my-colon3`. |
 | `omc3-ulw`, `omc3-plan`, and the other `omc3-*` names | The skills that the agent runs. |
 
 ## Install
 
-Until the first publish, install from a clone (the repository is `gnahiak2/oh-my-colon3`; until it is pushed, clone the local copy):
+Install the CLI from npm. It needs Node 22 or later:
 
 ```sh
-git clone https://github.com/gnahiak2/oh-my-colon3
-cd oh-my-colon3
-mise install        # the Bun version that mise.toml pins
-bun install
+npm i -g oh-my-colon3
 ```
 
-With mise active, the checkout puts `bin/omc3` on `PATH`, and that wrapper runs `src/cli.ts` of the checkout or worktree you are in. Without mise, run `bun src/cli.ts` from the clone, or add the clone's `bin/` to `PATH` yourself.
-
-Once the packages are published, the one-shot run is `npx oh-my-colon3` or `npx omc3`, and the global install is `npm i -g oh-my-colon3`.
-
-To check the clone, run `omc3 --version`. Then turn on **Settings → Labs → Workflows** in :3 Code, and install omc3 into your project:
+Then install the omc3 skills for your user, and into your project:
 
 ```sh
 omc3 install
@@ -38,11 +29,24 @@ omc3 install --project
 omc3 doctor --project
 ```
 
+For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The `omc3` package is the short alias of the same build; the global command is always `omc3`.
+
 The install lists the files that it will write and asks before it writes them. It hides the project files from git. It also checks which harnesses you can run, Claude Code and Codex. When one is missing, the new config gets a `"harnesses"` key that skips the models of the missing harness. `doctor` must print no `FAIL` line.
 
 Restart the :3 Code agent sessions of the project. A running session does not load new skills.
 
-The [install guide](docs/install.md) shows the other channels (pnpm, Bun, dev dependency, and an install for all projects), the files that each install writes, and the uninstall. Those channels need the first publish.
+The mise channel and the release binary need a GitHub release, which does not exist yet. They become available after the first GitHub release. The [install guide](docs/install.md) shows those channels, plus pnpm, Bun, dev dependency, and an install for all projects, the files that each install writes, and the uninstall.
+
+To change omc3 itself, use a clone of the repository as a contributor:
+
+```sh
+git clone https://github.com/gnahiak2/oh-my-colon3
+cd oh-my-colon3
+mise install        # the Bun version that mise.toml pins
+bun install
+```
+
+With mise active, the checkout puts `bin/omc3` on `PATH`, and that wrapper runs `src/cli.ts` of the checkout or worktree you are in. Without mise, run `bun src/cli.ts` from the clone, or add the clone's `bin/` to `PATH` yourself. An install does not need the clone.
 
 To let your coding agent do the install, paste this prompt into Codex or Claude Code in your project:
 
@@ -67,7 +71,7 @@ Do not use omc3 in these cases:
 - The latest [:3 Code](https://github.com/SouthbagHQ/colon3code) release. omc3 is tested only on the latest release.
 - Claude Code, Codex, or both, enabled in :3 Code under **Settings** > **Providers**. Design and UI tasks can run with either provider.
 - git.
-- Node 22 or later for the npm package, once it is published. Use a patched supported release: 22.23.4 or 24.22.1 LTS. A clone needs Bun 1.4.4, which `mise install` provides.
+- Node 22 or later for the npm package. Use a patched supported release: 22.23.4 or 24.22.1 LTS. A clone needs Bun 1.4.4, which `mise install` provides.
 - [Bun 1.4.4](https://bun.com/blog/bun-v1.4.4) blocks the compromised emSign intermediate keys. Rebuild release binaries with this version to include the fix.
 
 ## First run
@@ -156,7 +160,7 @@ The [walkthrough](docs/walkthrough.md) follows two real runs on the upstream rep
 
 oh-my-colon3 is a fork of [oh-my-t3](https://github.com/gabimoncha/oh-my-t3) by gabimoncha, used under the MIT license. The rename covers the repository, the package names, the `omc3` command, the skills, and the paths; the workflow engine, the spec, and the design notes are upstream work.
 
-The upstream project uses ideas from [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) (fallback chains, the ultrawork loop, plan reviews), [oh-my-pi](https://github.com/can1357/oh-my-pi) (model roles and the review recipe), and [:3 Code](https://github.com/pingdotgg/t3code) (orchestrator v2, which runs the child tasks). The license of oh-my-openagent does not allow copies of its code or prompts, so oh-my-colon3 copies neither.
+The upstream project uses ideas from [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) (fallback chains, the ultrawork loop, plan reviews), [oh-my-pi](https://github.com/can1357/oh-my-pi) (model roles and the review recipe), and [T3 Code](https://github.com/pingdotgg/t3code) (orchestrator v2, which runs the child tasks). The license of oh-my-openagent does not allow copies of its code or prompts, so oh-my-colon3 copies neither.
 
 ## License
 

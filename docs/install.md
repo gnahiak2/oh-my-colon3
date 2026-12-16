@@ -1,6 +1,24 @@
 # Install oh-my-colon3
 
-The fork is not published on npm and has no GitHub release yet. Until the first publish, install from a clone:
+Install the CLI from npm. It needs Node 22 or later:
+
+```sh
+npm i -g oh-my-colon3
+```
+
+Then install the omc3 skills for your user, and into your project:
+
+```sh
+omc3 install
+cd /path/to/your-project
+omc3 install --project
+```
+
+For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`; `omc3` is the short alias of the same build.
+
+The mise channel and the release binary need a GitHub release, which does not exist yet. They become available after the first GitHub release; until then, use the npm package.
+
+To change omc3 itself, use a clone as a contributor:
 
 ```sh
 git clone https://github.com/gnahiak2/oh-my-colon3
@@ -9,7 +27,7 @@ mise install        # the Bun version that mise.toml pins
 bun install
 ```
 
-With mise active, `bin/omc3` of the clone is on `PATH`. Without mise, run `bun src/cli.ts` from the clone. The channels below are the plan for the first publish.
+With mise active, `bin/omc3` of the clone is on `PATH`. Without mise, run `bun src/cli.ts` from the clone. An install does not need the clone.
 
 You install omc3 in two parts. First, install the `omc3` CLI from a package registry or as a release binary. You do not clone the repository. Then let the CLI install the skills, in one of two modes:
 
@@ -35,23 +53,24 @@ Pick one channel. The last column shows how to run omc3 from that channel.
 
 | Channel | Command | Run omc3 as |
 | --- | --- | --- |
-| mise, release binary | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3` |
-| mise, npm package | `mise use -g npm:oh-my-colon3` | `omc3` |
-| npm, global | `npm i -g oh-my-colon3` | `omc3` |
+| npm, global (primary) | `npm i -g oh-my-colon3` | `omc3` |
+| one-shot | none | `npx oh-my-colon3` |
 | pnpm, global | `pnpm add -g oh-my-colon3` | `omc3` |
 | Bun, global | `bun add -g oh-my-colon3` | `omc3` |
 | npm, dev dependency | `npm i -D oh-my-colon3` | `npx omc3` |
 | pnpm, dev dependency | `pnpm add -D oh-my-colon3` | `pnpm exec omc3` |
 | Bun, dev dependency | `bun add -D oh-my-colon3` | `bunx omc3` |
-| One-shot | none | `npx oh-my-colon3`, `bunx oh-my-colon3`, or `pnpm dlx oh-my-colon3` |
+| mise, npm package | `mise use -g npm:oh-my-colon3` | `omc3` |
+| mise, release binary (after the first GitHub release) | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3` |
+| release binary (after the first GitHub release) | download from the GitHub release | `omc3` |
 
 To check the install, run the command of the last column with `--version`. It prints the omc3 version, such as `0.1.0`.
 
-The `omc3` command of the npm package needs `node` on `PATH`. This applies to the mise npm channel and to the global npm, pnpm, and Bun channels. On a machine with Bun but no Node, use the release binary, or run the package as [Run the npm package with Bun only](#run-the-npm-package-with-bun-only) shows.
+The `omc3` command of the npm package needs `node` on `PATH`. This applies to the mise npm channel and to the global npm, pnpm, and Bun channels. On a machine with Bun but no Node, use the release binary after the first GitHub release, or run the package as [Run the npm package with Bun only](#run-the-npm-package-with-bun-only) shows.
 
 ### Release binary
 
-`mise use -g github:gnahiak2/oh-my-colon3` downloads a binary from the GitHub release. The binary holds the skills and needs neither Node nor Bun. The release has binaries for macOS on arm64 and x64, and for Linux on arm64 and x64, with glibc or musl. Windows has no binary yet.
+This channel becomes available after the first GitHub release. `mise use -g github:gnahiak2/oh-my-colon3` downloads a binary from the GitHub release. The binary holds the skills and needs neither Node nor Bun. The release has binaries for macOS on arm64 and x64, and for Linux on arm64 and x64, with glibc or musl. Windows has no binary yet.
 
 To pin a version, add it after `@`. For example, `mise use -g github:gnahiak2/oh-my-colon3@0.1.0` installs version 0.1.0.
 
@@ -95,7 +114,7 @@ A global install from a one-shot run leaves no `omc3` command on `PATH`. The ski
 
 ### Run the npm package with Bun only
 
-On a machine with Bun 1.4.4 or later and no Node, the bare `omc3` command fails with `env: node: No such file or directory` and exit code 127. The release binary is the best channel for this machine, because it needs neither Node nor Bun. To use the npm package, run it through Bun:
+On a machine with Bun 1.4.4 or later and no Node, the bare `omc3` command fails with `env: node: No such file or directory` and exit code 127. The release binary (after the first GitHub release) is the best channel for this machine, because it needs neither Node nor Bun. To use the npm package, run it through Bun:
 
 | Channel | Run omc3 as |
 | --- | --- |
@@ -108,7 +127,7 @@ When `node` is not on `PATH`, `bunx` runs the package with Bun. To run it with B
 
 An install that runs through Bun records Bun in the shim, so `.omc3/bin/omc3` works with no Node. A one-shot shim runs `bunx omc3@<version>`, which also works with no Node.
 
-The global install through Bun works too: `bun "$(bun pm bin -g)/omc3" install`. But the skills look for `omc3` on `PATH` before `.omc3/bin/omc3`, and with no Node, that `omc3` fails. This happens when the directory that `bun pm bin -g` prints is on `PATH`. On a machine with only Bun, use the release binary, a Bun dev dependency, or a one-shot run.
+The global install through Bun works too: `bun "$(bun pm bin -g)/omc3" install`. But the skills look for `omc3` on `PATH` before `.omc3/bin/omc3`, and with no Node, that `omc3` fails. This happens when the directory that `bun pm bin -g` prints is on `PATH`. On a machine with only Bun, use the release binary after the first GitHub release, a Bun dev dependency, or a one-shot run.
 
 ## Install into one project
 

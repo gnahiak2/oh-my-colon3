@@ -2,7 +2,17 @@
 
 The public name is **oh-my-colon3**. The descriptor is "CLI and skills for :3 Code". The repository is `gnahiak2/oh-my-colon3`. `src/brand.ts` defines the CLI's primary package, the short alias, and the repository identity.
 
-The fork is not published on npm and has no GitHub release yet, so the install is a clone:
+The npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`, so the primary install is:
+
+```sh
+npm i -g oh-my-colon3   # Node 22 or later
+omc3 install
+cd /path/to/your-project
+omc3 install --project
+omc3 --version
+```
+
+For a one-shot run, use `npx oh-my-colon3`. The mise channel and the release binary wait for the first GitHub release, which does not exist yet. Contributors change omc3 from a clone:
 
 ```sh
 git clone https://github.com/gnahiak2/oh-my-colon3
@@ -10,14 +20,6 @@ cd oh-my-colon3
 mise install
 bun install
 bin/omc3 --version
-```
-
-After the first publish, the same commands work from a registry:
-
-```sh
-npm i -g oh-my-colon3
-omc3 --version
-npx oh-my-colon3 --version
 ```
 
 The `omc3` command is the same in every channel. `omc3` is the short npm alias of the package `oh-my-colon3`, and both publish the same build with the `omc3` and `oh-my-colon3` commands. The fork keeps no third package name and no deprecation path.

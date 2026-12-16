@@ -39,7 +39,6 @@ The package is named `oh-my-colon3` and is `private`, so nobody publishes the re
 .github/
   CODEOWNERS             names @gnahiak2 as the owner of every path
   workflows/             ci.yml (CI) and release.yml (release on a v* tag) (section 17.1)
-assets/                  icon.svg (the omc3 icon) and banner.png (the README banner); both ship in the npm packages
 mise.toml                pins Bun 1.4.4, Node 24.22.1, and npm 11.21.1
 package.json             scripts (section 1), packageManager bun@1.4.4, dev dependencies @types/bun and tsrs
 bun.lock                 Bun lockfile
@@ -2394,7 +2393,7 @@ The npm packages get only the files that `git ls-files -- skills` lists.
 
 The script writes these paths under `<outdir>`:
 
-- `npm/oh-my-colon3/` and `npm/omc3/`. The two directories are identical except the `name` field. Each holds `package.json`, `dist/cli.js` (mode 0755), `skills/`, `assets/icon.svg`, `assets/banner.png`, `README.md`, and `LICENSE`. The `package.json` has the repository version, the description, `type: "module"`, the license, the repository, `bin: { "omc3": "dist/cli.js", "oh-my-colon3": "dist/cli.js" }`, `files: ["dist", "skills", "assets", "README.md", "LICENSE"]`, and `engines.node: ">=22"`. It has no dependencies and no scripts. `dist/cli.js` reads `skills/` from the package root (section 5). The packages hold no `templates/`, because `dist/cli.js` inlines the worktree setup runner (section 5.11).
+- `npm/oh-my-colon3/` and `npm/omc3/`. The two directories are identical except the `name` field. Each holds `package.json`, `dist/cli.js` (mode 0755), `skills/`, `README.md`, and `LICENSE`. The `package.json` has the repository version, the description, `type: "module"`, the license, the repository, `bin: { "omc3": "dist/cli.js", "oh-my-colon3": "dist/cli.js" }`, `files: ["dist", "skills", "workflows", "README.md", "LICENSE"]`, and `engines.node: ">=22"`. It has no dependencies and no scripts. `dist/cli.js` reads `skills/` from the package root (section 5). The packages hold no `templates/`, because `dist/cli.js` inlines the worktree setup runner (section 5.11).
 - `github/oh-my-colon3-v<version>-<platform>.tar.gz` for each platform. The archive holds only `omc3` (mode 0755) at its root.
 - `github/SHA256SUMS`, with one `<sha256>  <archive name>` line per archive, so `shasum -a 256 -c SHA256SUMS` checks them.
 

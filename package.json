@@ -1,6 +1,6 @@
 {
   "name": "oh-my-colon3",
-  "version": "0.10.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Roles, briefs, plans, and review loops for agents that run in :3 Code.",
   "type": "module",
@@ -16,7 +16,6 @@
     "skills",
     "workflows",
     "schema",
-    "assets",
     "README.md",
     "LICENSE"
   ],

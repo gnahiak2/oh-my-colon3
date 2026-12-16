@@ -42,7 +42,8 @@ test("the README and the install docs teach the clone install and credit the ups
   const readme = read("README.md");
   assert.match(readme, /^# oh-my-colon3$/m);
   assert.ok(readme.includes("https://github.com/gabimoncha/oh-my-t3"), "the README must credit oh-my-t3");
-  assert.ok(readme.includes("not published on npm"), "the README must not claim a published package");
+  assert.ok(readme.includes(`npm i -g ${PACKAGE_NAME}`), "the README must teach the npm install");
+  assert.doesNotMatch(readme, /not published on npm/, "the README must not claim the packages are unpublished");
   assert.ok(read("docs/releasing.md").includes(`--repo ${REPOSITORY}`));
 });
 

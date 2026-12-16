@@ -165,13 +165,14 @@ Use these steps when the workflow cannot publish, or when it stops partway. Do s
 
 ## The first release of the fork
 
-Nothing is published yet. The fork has no npm packages, no GitHub repository, and no GitHub release, so the install is a clone ([the install guide](install.md)). Before the first automated release:
+The fork's npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`, and the GitHub repository `gnahiak2/oh-my-colon3` exists. There is no GitHub release yet, so the mise channel and the release binary become available only after the first GitHub release.
 
-1. Create the GitHub repository `gnahiak2/oh-my-colon3`, and push `main` to it.
-2. Do [Set up once](#set-up-once) on npmjs.com and on GitHub. The trusted publishers name this repository, `release.yml`, and the `npm` environment.
-3. Run [Publish a release](#publish-a-release) with the first version.
+Before the first automated release:
 
-Until that release exists, do not claim on npm, in the README, or in the landing copy that the packages are published.
+1. Confirm [Set up once](#set-up-once) is done on npmjs.com and on GitHub. The trusted publishers name this repository, `release.yml`, and the `npm` environment.
+2. Run [Publish a release](#publish-a-release) with the new version. The `npm` job skips a package whose version is already published, so the first run can publish `omc3` and `oh-my-colon3` for a new version and create the GitHub release.
+
+The GitHub release `v0.1.0` has not been created yet. The install guide marks the mise and release-binary channels as available after the first GitHub release.
 
 ## If mise installs the binary under another name
 

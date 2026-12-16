@@ -36,8 +36,6 @@ The plan header sets `max-tasks=40` and `max-parallel=2`. The planner expected 2
 
 This is the Units tab of the plan page from before the run, so every unit shows as open. It shows the 4 units and their dependencies as a flowchart and as a table. omc3 drew such pages at the time of this run. It no longer does, and `omc3-plan` now writes the plan summary in its reply.
 
-![The Units tab of the code-health plan page: a flowchart of U1 to U4, each unit depending on the one before it, and a table of the units with their dependencies](assets/walkthrough-plan.png)
-
 ### What ran
 
 The conductor dispatched 29 child tasks:
