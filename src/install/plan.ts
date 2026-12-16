@@ -574,7 +574,7 @@ async function planHarnesses(ctx: CliContext, scope: InstallScope, config: Confi
     return step;
   }
   const effective = loaded.config.harnesses ?? DEFAULT_HARNESSES;
-  return sameDrivers(effective, report.recommended) || report.recommended.length === 0
+  return sameDrivers(effective, report.recommended) || !anyDetected(report)
     ? step
     : { ...step, hint: "run omc3 detect --write" };
 }

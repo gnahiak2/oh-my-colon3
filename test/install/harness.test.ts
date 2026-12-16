@@ -217,6 +217,30 @@ test("install plan still names the differ hint when the config has no harnesses 
   assert.match(plan.stdout, /differ from the recommendation \["claudeAgent"\]; run omc3 detect --write/);
 });
 
+// Neither default driver is on PATH, so detection recommends only the configured opencode driver.
+function noDriverMachine() {
+  const root = tempDir();
+  const project = join(root, "project");
+  const bin = join(root, "bin");
+  mkdirSync(join(project, ".git"), { recursive: true });
+  mkdirSync(bin, { recursive: true });
+  const env: NodeJS.ProcessEnv = { ...childEnv(root), PWD: project, PATH: bin };
+  writeFile(join(env.COLON3CODE_HOME as string, "userdata", "settings.json"), "{}\n");
+  const projectConfig = join(project, ".omc3", "config.jsonc");
+  const cli = (args: string[]) => spawnOmc3(args, { root, cwd: project, env });
+  return { projectConfig, cli };
+}
+
+test("install plan has no differ hint when no default harness is detected", () => {
+  const f = noDriverMachine();
+  writeFile(f.projectConfig, opencodeConfig(["claudeAgent", "opencode"]));
+  const plan = f.cli(["install", "--project", "--dry-run"]);
+  assert.equal(plan.code, 0, plan.stderr);
+  assert.equal(plan.stderr, "");
+  assert.match(plan.stdout, /no harness detected; sign in to Claude Code or Codex/);
+  assert.doesNotMatch(plan.stdout, /differ from the recommendation/);
+});
+
 test("detect --write adds a newly detected codex next to a configured opencode driver", () => {
   const f = claudeOnlyMachine();
   const text = opencodeConfig(["claudeAgent", "opencode"]);
