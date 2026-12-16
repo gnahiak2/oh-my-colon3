@@ -256,7 +256,7 @@ export interface HarnessStatus {
 export interface HarnessReport {
   source: "capabilities" | "local";
   harnesses: HarnessStatus[]; // claudeAgent, then codex
-  recommended: string[]; // the detected drivers, in the order of harnesses
+  recommended: string[]; // the detected drivers, then any configured driver that detection cannot check
 }
 
 // How the CLI runs: the TypeScript sources with Bun, the JavaScript bundle dist/cli.js, or a compiled binary.

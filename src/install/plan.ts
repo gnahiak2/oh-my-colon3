@@ -19,6 +19,7 @@ import {
   skillRoots,
   userConfigPath,
 } from "../paths.ts";
+import { activeDefaults } from "../config/defaultsState.ts";
 import { loadConfig } from "../config/load.ts";
 import type { Capabilities, CliContext, HarnessReport, RoleConfig, Workflow } from "../types.ts";
 import { Omc3Error, usageError } from "../util/errors.ts";
@@ -27,7 +28,7 @@ import { plural } from "../util/output.ts";
 import { planHookRemoval } from "./claudeHook.ts";
 import type { HookChange } from "./claudeHook.ts";
 import { projectWriteTarget, resolveReal } from "./fsops.ts";
-import { allDetected, DEFAULT_HARNESSES, detectHarnesses, formatHarnessLine, formatHarnessValue, harnessContext, harnessEffects } from "./harness.ts";
+import { allDetected, anyDetected, DEFAULT_HARNESSES, detectHarnesses, formatHarnessLine, formatHarnessValue, harnessContext, harnessEffects, hasExtraDrivers } from "./harness.ts";
 import { classifyLink, planLinks } from "./links.ts";
 import type { LinkRoot, LinkRootName, SkippedRoot } from "./links.ts";
 import { manifestText, readManifest, rebaseManifest } from "./manifest.ts";
@@ -553,13 +554,23 @@ function sameDrivers(a: readonly string[], b: readonly string[]): boolean {
 
 // A created config gets the recommended harnesses when a default harness is missing. An existing config
 // is never edited; the step only says when its effective value differs from the recommendation.
-async function planHarnesses(ctx: CliContext, config: ConfigStep, capabilities?: Capabilities): Promise<HarnessStep> {
-  const report = await detectHarnesses({ env: ctx.env, homedir: ctx.homedir, capabilities });
-  const loaded = await loadConfig(ctx);
+// The recommendation keeps a configured driver that detection cannot check, so it never drops one.
+async function planHarnesses(ctx: CliContext, scope: InstallScope, config: ConfigStep, capabilities?: Capabilities): Promise<HarnessStep> {
+  // A new user config applies to every project, so it takes nothing from the current project's config.
+  // A new project config inherits the user config, so it keeps the drivers and roles that apply there.
+  const loaded = scope === "user" && config.action === "create"
+    ? { config: (await activeDefaults(ctx)).config }
+    : await loadConfig(ctx);
+  const report = await detectHarnesses({
+    env: ctx.env,
+    homedir: ctx.homedir,
+    capabilities,
+    configured: loaded.config.harnesses,
+  });
   const context = harnessContext(loaded.config);
   const step: HarnessStep = { report, ...context };
   if (config.action === "create") {
-    if (!allDetected(report) && report.recommended.length > 0) config.harnesses = report.recommended;
+    if (!allDetected(report) && anyDetected(report)) config.harnesses = report.recommended;
     return step;
   }
   const effective = loaded.config.harnesses ?? DEFAULT_HARNESSES;
@@ -628,7 +639,7 @@ export async function buildInstallPlan(ctx: CliContext, options: InstallOptions)
       link.reason = "points at a skill that omc3 does not manage";
     }
   }
-  if (!sync) plan.harnesses = await planHarnesses(ctx, plan.config, options.capabilities);
+  if (!sync) plan.harnesses = await planHarnesses(ctx, scope, plan.config, options.capabilities);
   if (paths.root !== undefined) {
     plan.project = await planProjectInstall(ctx, plan, paths.root, options.gitExclude !== false, from, runner, sync);
     if (plan.project.gitignore.action === "create" || plan.project.gitignore.action === "update") {
@@ -1118,9 +1129,10 @@ function renderHarnesses(step: HarnessStep, config: ConfigStep): string {
     text += `    the starter config gets "harnesses": ${formatHarnessValue(config.harnesses)}\n`;
     for (const effect of harnessEffects(config.harnesses, step.roles, step.workflow)) text += `    ${effect}\n`;
   }
-  if (report.recommended.length === 0) text += "    no harness detected; sign in to Claude Code or Codex, then run omc3 detect\n";
+  if (!anyDetected(report)) text += "    no harness detected; sign in to Claude Code or Codex, then run omc3 detect\n";
   if (step.hint !== undefined) {
-    text += `    the config's harnesses differ from the recommendation ${allDetected(report) ? "(no key)" : formatHarnessValue(report.recommended)}; ${step.hint}\n`;
+    const noKey = allDetected(report) && !hasExtraDrivers(report);
+    text += `    the config's harnesses differ from the recommendation ${noKey ? "(no key)" : formatHarnessValue(report.recommended)}; ${step.hint}\n`;
   }
   return text;
 }

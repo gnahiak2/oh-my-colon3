@@ -4,11 +4,13 @@ import { mergeConfigLayers, readConfigLayers } from "../config/load.ts";
 import { confirmApply } from "../install/confirm.ts";
 import {
   allDetected,
+  anyDetected,
   detectHarnesses,
   formatHarnessLine,
   formatHarnessValue,
   harnessContext,
   harnessEffects,
+  hasExtraDrivers,
 } from "../install/harness.ts";
 import type { CommandRun, HarnessReport } from "../types.ts";
 import { parseArgs } from "../util/args.ts";
@@ -29,6 +31,8 @@ the "harnesses" value that fits, and compare it with one config file.
 Without --capabilities, a harness is detected when :3 Code does not disable it
 and its executable (claude or codex) is on PATH. With --capabilities, a
 harness is detected when a provider of that driver can run child tasks.
+A driver in the effective config outside claudeAgent and codex is kept, in
+its configured order, because detection cannot check it.
 
 Options:
   --capabilities <file>  orchestrator_capabilities output (- for stdin)
@@ -49,9 +53,19 @@ function harnessesOf(text: string | undefined, path: string): unknown {
   return isRecord(root) ? root.harnesses : undefined;
 }
 
+// Whether the file's value already holds the wanted drivers. A harnesses value is a set, so the
+// order alone is no change.
+function sameHarnesses(current: unknown, wanted: string[] | undefined): boolean {
+  if (wanted === undefined) return current === undefined;
+  return Array.isArray(current)
+    && current.length === wanted.length
+    && current.every((driver) => typeof driver === "string" && wanted.includes(driver));
+}
+
 // The harnesses value that the target file should hold. undefined means no key.
+// A driver that detection cannot check keeps the key: without a key omc3 allows every candidate.
 function wantedValue(report: HarnessReport, target: ConfigTarget, userHarnesses: string[] | undefined): string[] | undefined {
-  if (!allDetected(report)) return report.recommended;
+  if (!allDetected(report) || hasExtraDrivers(report)) return report.recommended;
   const excludes = userHarnesses !== undefined && report.recommended.some((driver) => !userHarnesses.includes(driver));
   return target.scope === "project" && excludes ? report.recommended : undefined;
 }
@@ -71,26 +85,34 @@ export const run: CommandRun = async (ctx) => {
   if (!write && (values["dry-run"] !== undefined || values.yes !== undefined)) throw usageError("--dry-run and --yes need --write");
   const target = await configTarget(ctx, values);
   const caps = await readCapabilities(ctx, values.capabilities);
-  const report = await detectHarnesses({ env: ctx.env, homedir: ctx.homedir, capabilities: caps });
+  const layers = await readConfigLayers(ctx);
+  // The user config applies to every project, so the current project's config has no say in it.
+  const targetLayers = target.scope === "user" ? layers.filter((file) => file.kind === "user") : layers;
+  const config = mergeConfigLayers(targetLayers, await activeDefaults(ctx)).config;
+  const report = await detectHarnesses({
+    env: ctx.env,
+    homedir: ctx.homedir,
+    capabilities: caps,
+    configured: config.harnesses,
+  });
 
   const text = write ? await readConfigTarget(target) : await readFileIfExists(target.path);
   const current = harnessesOf(text, target.path);
-  const layers = await readConfigLayers(ctx);
   const user = layers.find((file) => file.kind === "user");
   const project = layers.find((file) => file.kind === "project");
   const wanted = wantedValue(report, target, user?.layer.harnesses);
-  const none = report.recommended.length === 0;
-  const changed = !none && JSON.stringify(current) !== JSON.stringify(wanted);
+  const none = !anyDetected(report);
+  const changed = !none && !sameHarnesses(current, wanted);
   const overriddenBy =
     changed && target.scope === "user" && project?.layer.harnesses !== undefined ? project : undefined;
-  const context = harnessContext(mergeConfigLayers(layers, await activeDefaults(ctx)).config);
+  const context = harnessContext(config);
   const effects = harnessEffects(report.recommended, context.roles, context.workflow);
 
   if (!json) {
     for (const harness of report.harnesses) ctx.stdout(formatHarnessLine(harness));
     if (!none) {
       ctx.stdout(
-        allDetected(report)
+        allDetected(report) && !hasExtraDrivers(report)
           ? "recommended: no harnesses key (every default harness is detected)\n"
           : `recommended: harnesses ${formatHarnessValue(report.recommended)}\n`,
       );

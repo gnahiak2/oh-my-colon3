@@ -88,10 +88,12 @@ function fromCapabilities(driver: string, caps: Capabilities): HarnessStatus {
 }
 
 // Detects the harnesses that can run omc3's child tasks. Capabilities, when given, decide alone.
+// A driver outside DEFAULT_HARNESSES cannot be detected, so `configured` drivers are kept as they are.
 export async function detectHarnesses(opts: {
   env: Record<string, string | undefined>;
   homedir: string;
   capabilities?: Capabilities | undefined;
+  configured?: readonly string[] | undefined;
 }): Promise<HarnessReport> {
   const { capabilities } = opts;
   let harnesses: HarnessStatus[];
@@ -115,13 +117,30 @@ export async function detectHarnesses(opts: {
       harnesses.push({ driver, detected, t3: status, executable, reason });
     }
   }
-  const recommended = harnesses.filter((harness) => harness.detected).map((harness) => harness.driver);
-  return { source: capabilities === undefined ? "local" : "capabilities", harnesses, recommended };
+  const detected = harnesses.filter((harness) => harness.detected).map((harness) => harness.driver);
+  // Detection knows only the default drivers, so a configured driver outside them is kept, in its
+  // configured order, after the detected ones.
+  const extras = [...new Set(opts.configured ?? [])].filter((driver) => !DEFAULT_HARNESSES.includes(driver));
+  return {
+    source: capabilities === undefined ? "local" : "capabilities",
+    harnesses,
+    recommended: [...detected, ...extras],
+  };
 }
 
-// Whether every default driver is detected, so that no harnesses key is needed.
+// Whether every default driver is detected.
 export function allDetected(report: HarnessReport): boolean {
-  return report.recommended.length === DEFAULT_HARNESSES.length;
+  return DEFAULT_HARNESSES.every((driver) => report.recommended.includes(driver));
+}
+
+// Whether the recommendation keeps a driver that detection cannot check, so a harnesses key stays.
+export function hasExtraDrivers(report: HarnessReport): boolean {
+  return report.recommended.some((driver) => !DEFAULT_HARNESSES.includes(driver));
+}
+
+// Whether at least one default driver is detected, so there is something to recommend.
+export function anyDetected(report: HarnessReport): boolean {
+  return report.harnesses.some((harness) => harness.detected);
 }
 
 export interface HarnessContext {
