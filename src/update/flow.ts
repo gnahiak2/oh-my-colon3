@@ -63,7 +63,7 @@ interface Resolved {
 type Say = (text: string) => void;
 
 const REGISTRY_TIMEOUT_MS = 10_000;
-const NPM_LAG = "npm publishes oh-my-colon3, omc3, and oh-my-colon3 one after the other; try again in a minute";
+const NPM_LAG = "npm publishes oh-my-colon3 and omc3 one after the other; try again in a minute";
 
 // Like spawnCommand, with ctx.env, and with the child's stderr passed on, so its messages stay visible.
 function spawnFor(ctx: CliContext): RunCommand {

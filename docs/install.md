@@ -50,7 +50,7 @@ mise checks the archive against the `SHA256SUMS` file of the release. mise puts 
 
 ### npm package
 
-The release script builds the same JavaScript file, `dist/cli.js`, and skills for the npm packages `oh-my-colon3`, `oh-my-colon3`, and `omc3`. They have no dependencies. `oh-my-colon3` is deprecated, and `omc3 update` moves an install of it to `oh-my-colon3`. From version `0.5.0`, `oh-my-colon3` is another name for the package. The `oh-my-colon3` package gives four commands: `omc3`, `omc3`, `oh-my-colon3`, and `oh-my-colon3`. All four run the same file. The file starts with `#!/usr/bin/env node`, so these commands need Node 22 or later on `PATH`. Bun 1.4.4 or later can also run the file, through `bunx` or `bun`.
+The release script builds the same JavaScript file, `dist/cli.js`, and skills for the npm packages `oh-my-colon3` and `omc3`. They have no dependencies. The old package `oh-my-colon3` is deprecated, and 0.6.0 was its last release. `omc3 update` moves an install of it to `oh-my-colon3`. The `oh-my-colon3` package gives four commands: `omc3`, `omc3`, `oh-my-colon3`, and `oh-my-colon3`. All four run the same file. The file starts with `#!/usr/bin/env node`, so these commands need Node 22 or later on `PATH`. Bun 1.4.4 or later can also run the file, through `bunx` or `bun`.
 
 `mise use -g npm:oh-my-colon3` installs the npm package through mise. To make mise install it with Bun instead of npm, set the mise setting first:
 
