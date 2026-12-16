@@ -97,13 +97,13 @@ If you do not know what to do next, or you want to change the setup, type `$omc3
 | `omc3-ulw` | You want a task built, fixed, or shipped from start to end. The main thread builds, and one review task and one qa task check the work. |
 | `omc3-plan` | You want a reviewed plan before any code changes. For a vague goal, it first finds the edge cases and open questions. |
 | `omc3-design` | You want designs or mockups before UI work. |
-| `omc3-code-review` | You want a review of uncommitted changes, a branch, a commit, or a pull request. It replaces `omc3-review`. |
+| `omc3-code-review` | You want a review of uncommitted changes, a branch, a commit, or a pull request. |
 | `omc3-setup` | You want to know what omc3 can do, which skill to use, or what to do next, or you want omc3 set up, configured, or updated: the harnesses, the defaults, models, roles, or profiles. It asks before each write. |
 | `omc3-climb` | You want a score raised to a target in rounds: an eval, a benchmark, or the look of a UI that judges score blind. |
 
 The agent can start each skill itself, except `omc3-climb`, which you start by name. For a question with no change, ask it in the thread: :3 Code answers it, or sends it to a `research` child.
 
-`omc3-grill`, `omc3-help`, `omc3-loop`, `omc3-research`, `omc3-show`, `omc3-swarm`, and the `omc3` router were removed. `omc3-plan` runs the stress test of `omc3-grill`, and `omc3-setup` answers the questions of `omc3-help` and lists the workflows. `omc3 install` and `omc3 update` remove the old folders. The `omc3` folder stays, without a workflow, because it holds the references that the other skills share.
+`omc3 install` also writes an `omc3` folder. You do not run it as a skill: it holds the references that the other skills share.
 
 omc3 needs :3 Code Workflows. Turn on **Settings → Labs → Workflows** in :3 Code. The review and QA steps of `omc3-ulw`, the reviewers of `omc3-code-review`, and every round of `omc3-climb` run only as durable :3 Code workflows. `omc3 install` copies the workflow file into `~/.colon3code/workflows`. `omc3 doctor` fails its `workflows` line until the file is in place and Workflows is on. Without Workflows, these skills stop and say how to turn it on. See [Run the review and QA steps as :3 Code workflows](docs/workflows.md#run-the-review-and-qa-steps-as-3-code-workflows).
 
