@@ -6,8 +6,8 @@ import { loadConfigReporting, loadEffectiveConfigReporting } from "./shared.ts";
 
 export const summary = "List workflow profiles and show their effective config.";
 
-export const usage = `Usage: omt profile list [--json]
-       omt profile show [<name>] [--plan <slug>] [--profile <name>] [--json]
+export const usage = `Usage: omc3 profile list [--json]
+       omc3 profile show [<name>] [--plan <slug>] [--profile <name>] [--json]
 
 Subcommands:
   list              print profile names and descriptions

@@ -3,13 +3,13 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "bun:test";
 import type { ExplainReport } from "../../src/config/explain.ts";
-import { spawnOmt, tempDir, writeFile } from "../helpers.ts";
+import { spawnOmc3, tempDir, writeFile } from "../helpers.ts";
 
 test("config explain reports default, user, project, and profile sources in text and JSON", () => {
-  const root = tempDir("omt-config-explain-");
+  const root = tempDir("omc3-config-explain-");
   const project = join(root, "project");
-  const userPath = join(root, "home", ".config", "oh-my-t3", "config.jsonc");
-  const projectPath = join(project, ".omt3", "config.jsonc");
+  const userPath = join(root, "home", ".config", "oh-my-colon3", "config.jsonc");
+  const projectPath = join(project, ".omc3", "config.jsonc");
   mkdirSync(join(project, ".git"), { recursive: true });
   writeFile(userPath, JSON.stringify({
     version: 1,
@@ -26,7 +26,7 @@ test("config explain reports default, user, project, and profile sources in text
   writeFile(projectPath, JSON.stringify({ version: 1, models: { "gpt-6.2-sol": { fast: false } } }));
 
   const options = { root, cwd: project, env: { PWD: project } };
-  const text = spawnOmt(["config", "explain"], options);
+  const text = spawnOmc3(["config", "explain"], options);
   assert.equal(text.code, 0, text.stderr);
   assert.equal(text.stderr, "");
   const lines = text.stdout.split("\n");
@@ -48,7 +48,7 @@ test("config explain reports default, user, project, and profile sources in text
     "effective output must attribute maxDepth to profile fast-proto (user)",
   );
 
-  const json = spawnOmt(["config", "explain", "--profile", "fast-proto", "--json"], options);
+  const json = spawnOmc3(["config", "explain", "--profile", "fast-proto", "--json"], options);
   assert.equal(json.code, 0, json.stderr);
   assert.equal(json.stderr, "");
   const report = JSON.parse(json.stdout) as ExplainReport;

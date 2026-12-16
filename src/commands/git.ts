@@ -6,8 +6,8 @@ import { usageError } from "../util/errors.ts";
 
 export const summary = "Record the files a run starts with, and commit only the files the run changed.";
 
-export const usage = `Usage: omt git start (--plan <slug> | --run <id>) [--force]
-       omt git commit --message <text> (--plan <slug> | --run <id>)
+export const usage = `Usage: omc3 git start (--plan <slug> | --run <id>) [--force]
+       omc3 git commit --message <text> (--plan <slug> | --run <id>)
                       [--path <path>]... [--include <path>]...
 
 Subcommands:

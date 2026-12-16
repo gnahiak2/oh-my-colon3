@@ -6,7 +6,7 @@ const MIN_WIDTHS = [13, 12, 47, 11, 9];
 const GAPS = [2, 1, 2, 2, 2];
 
 export const VERIFIED_FOOTER = "verified against orchestrator_capabilities";
-export const UNVERIFIED_FOOTER = "unverified: pass --capabilities <file> to check the chains against T3";
+export const UNVERIFIED_FOOTER = "unverified: pass --capabilities <file> to check the chains against :3 Code";
 
 export function formatTarget(target: ResolvedTarget): string {
   const head =

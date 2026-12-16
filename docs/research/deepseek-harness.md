@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # deepseek-harness (dsh) research for oh-my-t3code
 
 Snapshot: deepseek-harness clone at commit `5badb15` (`git -C deepseek-harness log --oneline -1`), version `0.2.1-alpha.1` (`dsh:package.json:3`). Research date: 2026-10-07.

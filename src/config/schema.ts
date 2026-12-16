@@ -26,7 +26,7 @@ function limit(name: keyof typeof LIMIT_RANGES, description: string) {
   return { type: "integer", minimum, maximum, description };
 }
 
-const RETIRED = { deprecated: true, description: "No longer used. omt ignores this key." };
+const RETIRED = { deprecated: true, description: "No longer used. omc3 ignores this key." };
 const FAST = {
   enum: [true, false, "ultrafast"],
   description: "true asks for fast mode. \"ultrafast\" asks for the Codex ultrafast service tier, or fast mode where the model has no ultrafast tier.",
@@ -49,8 +49,8 @@ function workflowGroup(rules: (typeof WORKFLOW_RULES)[keyof typeof WORKFLOW_RULE
 export const CONFIG_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: SCHEMA_URL,
-  title: "oh-my-t3 config",
-  description: "A user (~/.config/oh-my-t3/config.jsonc) or project (.omt3/config.jsonc) config layer.",
+  title: "oh-my-colon3 config",
+  description: "A user (~/.config/oh-my-colon3/config.jsonc) or project (.omc3/config.jsonc) config layer.",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -93,7 +93,7 @@ export const CONFIG_SCHEMA = {
     visuals: RETIRED,
     update: {
       enum: [...UPDATE_VALUES],
-      description: "Check for a new omt once a day in omt install and omt doctor (asks the npm registry). apply also applies a found update. Read only from the user config. Default check; off when CI or NO_UPDATE_NOTIFIER is set.",
+      description: "Check for a new omc3 once a day in omc3 install and omc3 doctor (asks the npm registry). apply also applies a found update. Read only from the user config. Default check; off when CI or NO_UPDATE_NOTIFIER is set.",
     },
     harnesses: {
       type: "array",
@@ -101,7 +101,7 @@ export const CONFIG_SCHEMA = {
       maxItems: HARNESSES_MAX,
       uniqueItems: true,
       items: { type: "string", pattern: PROVIDER_PATTERN },
-      description: "T3 driver kinds that routing may use, for example [\"codex\"]. A candidate of another driver fails. Without it, every driver may run. Run omt detect to set it.",
+      description: ":3 Code driver kinds that routing may use, for example [\"codex\"]. A candidate of another driver fails. Without it, every driver may run. Run omc3 detect to set it.",
     },
   },
   $defs: {
@@ -134,8 +134,8 @@ export const CONFIG_SCHEMA = {
       required: ["model"],
       anyOf: [{ required: ["provider"] }, { required: ["driver"] }],
       properties: {
-        provider: { type: "string", pattern: PROVIDER_PATTERN, description: "T3 provider instance id." },
-        driver: { type: "string", pattern: PROVIDER_PATTERN, description: "T3 driver kind." },
+        provider: { type: "string", pattern: PROVIDER_PATTERN, description: ":3 Code provider instance id." },
+        driver: { type: "string", pattern: PROVIDER_PATTERN, description: ":3 Code driver kind." },
         model: { type: "string", minLength: 1, maxLength: MODEL_MAX },
         effort: { enum: [...EFFORT_LADDER] },
         fast: FAST,

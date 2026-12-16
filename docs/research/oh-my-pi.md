@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # oh-my-pi (omp) research for oh-my-t3code
 
 Snapshot: oh-my-pi clone at commit `d0cc523` (`git -C oh-my-pi log --oneline -1`). Upstream pi clone at commit `1144973`. Research date: 2026-10-06.

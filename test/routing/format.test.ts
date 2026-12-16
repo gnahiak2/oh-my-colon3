@@ -3,7 +3,7 @@ import { test } from "bun:test";
 import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
 import { formatRolesTable, formatTarget } from "../../src/routing/format.ts";
 import { resolveAll } from "../../src/routing/resolve.ts";
-import type { OmtConfig } from "../../src/types.ts";
+import type { Omc3Config } from "../../src/types.ts";
 import { caps } from "./shared.ts";
 
 test("formatTarget prints instance and driver targets with sorted options", () => {
@@ -23,7 +23,7 @@ test("formatTarget prints instance and driver targets with sorted options", () =
 });
 
 test("formatRolesTable shows skipped candidates and the chosen candidate's notes, not later candidates", () => {
-  const config: OmtConfig = {
+  const config: Omc3Config = {
     ...DEFAULT_CONFIG,
     roles: {
       execute: {
@@ -48,11 +48,11 @@ test("formatRolesTable shows skipped candidates and the chosen candidate's notes
 test("formatRolesTable widens columns and prints the unverified footer", () => {
   const output = formatRolesTable(resolveAll(DEFAULT_CONFIG));
   const lines = output.split("\n");
-  assert.ok(output.endsWith("\nunverified: pass --capabilities <file> to check the chains against T3\n"));
+  assert.ok(output.endsWith("\nunverified: pass --capabilities <file> to check the chains against :3 Code\n"));
   assert.equal(lines.length, 1 + Object.keys(DEFAULT_CONFIG.roles).length + 3);
   const planReview = lines.find((line) => line.startsWith("plan-review"));
   assert.match(planReview ?? "", /^plan-review\s+unverified\s+codex\/gpt-6.2-astra reasoningEffort=high serviceTier=priority\s+read-only\s+plan\s+yes$/);
-  const long: OmtConfig = {
+  const long: Omc3Config = {
     ...DEFAULT_CONFIG,
     roles: {
       "a-very-long-role-name": {
@@ -73,7 +73,7 @@ test("formatRolesTable widens columns and prints the unverified footer", () => {
 });
 
 test("formatRolesTable takes MODE from the role's interactionMode, also when unavailable", () => {
-  const config: OmtConfig = {
+  const config: Omc3Config = {
     ...DEFAULT_CONFIG,
     roles: {
       odd: {

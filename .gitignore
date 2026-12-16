@@ -1,9 +1,6 @@
 node_modules/
 dist/
 coverage/
-.omt3/ledger.jsonl
-.omt3/evidence/
+.omc3/ledger.jsonl
+.omc3/evidence/
 .DS_Store
-.cloudflare/
-test-results/
-playwright-report/

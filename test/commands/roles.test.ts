@@ -70,7 +70,7 @@ test("roles --html shows ultrafast, fast, and off per target, and counts hidden 
   assert.ok(html.startsWith("<!doctype html>"));
   const qa = html.split("\n").find((line) => line.includes('class="role">qa<')) ?? "";
   assert.match(qa, /gpt-6\.2-sol<\/td><td>medium<\/td><td><span class="chip ultrafast">ultrafast<\/span>.*gpt-6\.2-astra <span class="dim">\+1<\/span><\/td><td>default<\/td><td><span class="chip fast">fast/);
-  assert.match(html, /profile normal · verified against T3/);
+  assert.match(html, /profile normal · verified against :3 Code/);
   const execute = html.split("\n").find((line) => line.includes('class="role">execute<')) ?? "";
   assert.match(execute, /claude-opus-5-5<\/td><td>medium<\/td><td><span class="chip off">off/);
 

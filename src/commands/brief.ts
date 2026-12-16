@@ -9,7 +9,7 @@ import { candidateFamily, workerFamily } from "../routing/family.ts";
 import { findRole, harnessOptions, resolveRole, toRouteOutput } from "../routing/resolve.ts";
 import type { BriefJsonOutput, CliContext, CommandRun, ResolvedTarget, RoleResolution, Candidate } from "../types.ts";
 import { parseArgs, positiveInt } from "../util/args.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { pathExists, writeFileAtomic } from "../util/fs.ts";
 import { requestId } from "../util/ids.ts";
 import { formatJson } from "../util/output.ts";
@@ -17,7 +17,7 @@ import { againstOptions, checkAgainst, loadEffectiveConfigReporting, readCapabil
 
 export const summary = "Render a task brief for a role, or a delegate_task payload.";
 
-export const usage = `Usage: omt brief <role> (--task <text> | --task-file <file>) [options]
+export const usage = `Usage: omc3 brief <role> (--task <text> | --task-file <file>) [options]
 
 Render the brief that a child agent gets for one task.
 
@@ -38,7 +38,7 @@ Options:
   --unit <id>              unit id for the header and the request id
   --attempt <n>            attempt number for the request id (default 1)
   --title <text>           thread title for --json output
-  --capabilities <file>    with --json: resolve the target against T3
+  --capabilities <file>    with --json: resolve the target against :3 Code
   --against <value>        the provider or driver of the worker whose change the task
                            reviews, used with --json
   --json                   print a ready delegate_task payload
@@ -50,7 +50,7 @@ Options:
   --strict                 with --against: exit 1 when the chosen target is in
                            the family of the --against worker, and leave that
                            family out of the fallbacks
-  --workflow               the child is a T3 workflow agent: it works in its own
+  --workflow               the child is a :3 Code workflow agent: it works in its own
                            worktree, commits its edits there, and submits its
                            result as structured output
   -h, --help               print this help
@@ -100,7 +100,7 @@ function sameOptions(a: ResolvedTarget, b: ResolvedTarget): boolean {
 }
 
 // The resolved order, with one more target for each candidate that names only a driver: the same candidate with
-// providerInstanceId set to the driver. T3 checks a named instance again before it refuses it. Targets that share a
+// providerInstanceId set to the driver. :3 Code checks a named instance again before it refuses it. Targets that share a
 // key but differ in options, such as Sol at the ultrafast and the priority tier, get the key <key>@<speed>, so
 // that --tried of one does not skip the other. A target with the same key and options as an earlier one is dropped.
 function targetChoices(resolution: RoleResolution): TargetChoice[] {
@@ -134,7 +134,7 @@ function targetChoices(resolution: RoleResolution): TargetChoice[] {
 function pick(name: string, list: TargetChoice[], tried: Set<string>): TargetChoice {
   const chosen = list.find((choice) => !tried.has(choice.key));
   if (chosen === undefined) {
-    throw new OmtError("no_fallback", `no fallback left for ${name}; tried: ${[...tried].join(", ") || "none"}`);
+    throw new Omc3Error("no_fallback", `no fallback left for ${name}; tried: ${[...tried].join(", ") || "none"}`);
   }
   return chosen;
 }
@@ -224,7 +224,7 @@ export const run: CommandRun = async (ctx) => {
 
   const projectRoot = findProjectRoot(ctx.cwd);
   const localCli = projectShimPath(projectRoot);
-  const cliCommand = await pathExists(localCli) ? shellWord(localCli) : "omt";
+  const cliCommand = await pathExists(localCli) ? shellWord(localCli) : "omc3";
   input.cliCommand = cliCommand;
   if (role.access === "edit") input.evidenceDir = `${evidenceDir(projectRoot)}/`;
 
@@ -233,7 +233,7 @@ export const run: CommandRun = async (ctx) => {
   const contract = await loadResultContract(ctx.packageRoot, role.result);
   const brief = renderBrief(input, persona.content, contract);
   if (brief.length > BRIEF_MAX_CHARS) {
-    throw new OmtError("brief_too_long", `the brief has ${brief.length} characters; the limit is ${BRIEF_MAX_CHARS}`, {
+    throw new Omc3Error("brief_too_long", `the brief has ${brief.length} characters; the limit is ${BRIEF_MAX_CHARS}`, {
       hint: "shorten --context or --prior-file, or point the child at files instead",
     });
   }
@@ -260,7 +260,7 @@ export const run: CommandRun = async (ctx) => {
   for (const note of toRouteOutput(resolution).notes) ctx.stderr(`note: ${note}\n`);
   const args = resolution.delegateTask;
   if (args === undefined) {
-    throw new OmtError("role_unavailable", `role ${name} is unavailable: no candidate in its chain can run`, {
+    throw new Omc3Error("role_unavailable", `role ${name} is unavailable: no candidate in its chain can run`, {
       hint: toRouteOutput(resolution).notes.join("\n      "),
     });
   }
@@ -271,7 +271,7 @@ export const run: CommandRun = async (ctx) => {
     strictFamily !== undefined && candidateFamily(choice.candidate, caps, against.drivers) === strictFamily;
   const checkStrict = (chosen: TargetChoice) => {
     if (sameFamily(chosen)) {
-      throw new OmtError("same_family", `no ${name} target outside ${strictFamily} is left`, {
+      throw new Omc3Error("same_family", `no ${name} target outside ${strictFamily} is left`, {
         hint: "a review from the author's own family does not count; tell the user which targets failed",
       });
     }

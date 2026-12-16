@@ -34,7 +34,7 @@ test("brief prints the rendered brief with every given section", async () => {
     "2",
   ]);
   const text = ctx.out();
-  assert.match(text, /^<!-- omt-brief v1 role=execute round=2 depth=1\/1 plan=auth unit=U3 -->\n/);
+  assert.match(text, /^<!-- omc3-brief v1 role=execute round=2 depth=1\/1 plan=auth unit=U3 -->\n/);
   for (const heading of ["# Role: execute", "# Task", "# Context", "# Scope", "# Constraints", "# Done when", "# Verify", "# Final message"]) {
     assert.match(text, new RegExp(`^${heading}$`, "m"), heading);
   }
@@ -57,7 +57,7 @@ test("brief --json holds exactly the delegate_task fields, without clientRequest
     { providerInstanceId: "codex", model: "gpt-6.2-sol", options: { reasoningEffort: "xhigh", serviceTier: "priority" } },
     { providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: { effort: "high", fastMode: false } },
   ]);
-  assert.match(output.delegateTask.task, /^<!-- omt-brief v1 role=review round=1 depth=1\/1 -->/);
+  assert.match(output.delegateTask.task, /^<!-- omc3-brief v1 role=review round=1 depth=1\/1 -->/);
   assert.equal(ctx.err(), "");
 });
 
@@ -67,7 +67,7 @@ test("brief --json adds clientRequestId only with both --plan and --unit", async
     (await project.runOk(["brief", "review", "--task", "x", "--plan", "auth", "--unit", "U3", "--round", "2", "--attempt", "3", "--json"])).ctx.out(),
   );
   assert.equal(both.delegateTask.clientRequestId, requestId("auth", "U3", "review", 2, 3));
-  assert.equal(both.delegateTask.clientRequestId, "omt:auth:U3:review:r2:a3");
+  assert.equal(both.delegateTask.clientRequestId, "omc3:auth:U3:review:r2:a3");
   assert.deepEqual(Object.keys(both.delegateTask).sort(), [...DELEGATE_TASK_FIELDS, "clientRequestId"].sort());
 
   const planOnly = parse((await project.runOk(["brief", "review", "--task", "x", "--plan", "auth", "--json"])).ctx.out());
@@ -78,13 +78,13 @@ test("brief --json adds clientRequestId only with both --plan and --unit", async
 
 test("brief --json accepts a plan id without a plan file and keeps it in the request id and header", async () => {
   const project = makeProject();
-  const plan = join(project.cwd, ".omt3", "plans", "review-x.md");
+  const plan = join(project.cwd, ".omc3", "plans", "review-x.md");
   assert.equal(existsSync(plan), false);
   const { code, ctx } = await project.run(["brief", "review", "--task", "t", "--plan", "review-x", "--unit", "G1", "--json"]);
   assert.equal(code, 0, ctx.err());
   const output = parse(ctx.out());
-  assert.equal(output.delegateTask.clientRequestId, "omt:review-x:G1:review:r1:a1");
-  assert.match(output.delegateTask.task, /^<!-- omt-brief v1 role=review round=1 depth=1\/1 plan=review-x unit=G1 -->\n/);
+  assert.equal(output.delegateTask.clientRequestId, "omc3:review-x:G1:review:r1:a1");
+  assert.match(output.delegateTask.task, /^<!-- omc3-brief v1 role=review round=1 depth=1\/1 plan=review-x unit=G1 -->\n/);
   assert.equal(existsSync(plan), false);
 });
 
@@ -155,7 +155,7 @@ test("brief --max-depth overrides the config max depth, and a deeper --depth is 
   const project = makeProject();
   const raised = await project.runOk(["brief", "execute", "--task", "x", "--depth", "2", "--max-depth", "3"]);
   assert.match(raised.ctx.out(), /depth=2\/3/);
-  assert.match(raised.ctx.out(), /You may delegate with the T3 delegate_task tool\. Give each child depth 3, and pass --max-depth 3 to omt brief\.$/m);
+  assert.match(raised.ctx.out(), /You may delegate with the :3 Code delegate_task tool\. Give each child depth 3, and pass --max-depth 3 to omc3 brief\.$/m);
 
   const tooDeep = await project.run(["brief", "execute", "--task", "x", "--depth", "2"]);
   assert.equal(tooDeep.code, 2);
@@ -172,7 +172,7 @@ test("brief --max-depth overrides the config max depth, and a deeper --depth is 
 test("brief adds the evidence line for edit roles only", async () => {
   const project = makeProject();
   const edit = await project.runOk(["brief", "execute", "--task", "x"]);
-  const line = `- Evidence: save command output and logs under ${join(project.cwd, ".omt3", "evidence")}/.`;
+  const line = `- Evidence: save command output and logs under ${join(project.cwd, ".omc3", "evidence")}/.`;
   assert.ok(edit.ctx.out().split("\n").includes(line), edit.ctx.out());
   const readOnly = await project.runOk(["brief", "explore", "--task", "x"]);
   assert.doesNotMatch(readOnly.ctx.out(), /Evidence:/);
@@ -213,12 +213,12 @@ test("brief --against auto is a usage error", async () => {
   assert.match(ctx.err(), /--against auto is no longer supported/);
 });
 
-test("plan and brief warn when no .omt3 or .git is above the current folder", async () => {
+test("plan and brief warn when no .omc3 or .git is above the current folder", async () => {
   const project = makeProject();
   const outside = join(project.root, "outside");
   mkdirSync(outside, { recursive: true });
   const warned = await project.runOk(["brief", "execute", "--task", "x"], { cwd: outside });
-  assert.match(warned.ctx.err(), /^warning: no \.omt3, \.omt, or \.git found above .*; omt uses it as the project root\./m);
+  assert.match(warned.ctx.err(), /^warning: no \.omc3 or \.git found above .*; omc3 uses it as the project root\./m);
   const inside = await project.run(["brief", "execute", "--task", "x"]);
-  assert.doesNotMatch(inside.ctx.err(), /no \.omt3 or \.git found/);
+  assert.doesNotMatch(inside.ctx.err(), /no \.omc3 or \.git found/);
 });

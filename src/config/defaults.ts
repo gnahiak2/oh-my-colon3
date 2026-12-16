@@ -1,21 +1,21 @@
-import type { ConfigLayer, DefaultsChange, OmtConfig } from "../types.ts";
+import type { ConfigLayer, DefaultsChange, Omc3Config } from "../types.ts";
 import { isRecord } from "../util/json.ts";
 import { defaultsText } from "./defaultsText.ts" with { type: "macro" };
 import { parseJsonc } from "./jsonc.ts";
 
 export const RETIRED_BUILD_KEYS: readonly string[] = ["verify", "checkpoint", "stallMinutes"];
 export const RETIRED_REVIEW_KEYS: readonly string[] = ["guardrails"];
-// workflow.git held the git policy of the retired check, pr, and stack subcommands of omt git.
+// workflow.git held the git policy of the retired check, pr, and stack subcommands of omc3 git.
 export const RETIRED_WORKFLOW_GROUPS: readonly string[] = ["git"];
-// The ledger's parallel-limit check read maxParallel; T3 now tracks child tasks.
+// The ledger's parallel-limit check read maxParallel; :3 Code now tracks child tasks.
 export const RETIRED_LIMIT_KEYS: readonly string[] = ["maxTasksPerRun", "maxParallel"];
 export const RETIRED_ROLES: readonly string[] = ["verify", "quick", "deep", "plan", "grill", "guardrail"];
-// t3Workflow chose between T3 workflows and child tasks for the review and QA steps, which now run only as workflows.
+// t3Workflow chose between :3 Code workflows and child tasks for the review and QA steps, which now run only as workflows.
 export const RETIRED_PROFILE_KEYS: readonly string[] = ["t3Workflow"];
 // A selection of a retired profile resolves to normal, which now runs the PR review steps.
 export const RETIRED_PROFILES: readonly string[] = ["pr-review"];
 
-// omt update of v0.7.1 rejects defaults without limits.maxParallel, both in `config show --defaults` and in the
+// omc3 update of v0.7.1 rejects defaults without limits.maxParallel, both in `config show --defaults` and in the
 // acceptedDefaults snapshot of an install manifest. Every later release drops the retired key with a warning, so it
 // has no effect. Remove this once no supported install runs v0.7.1.
 export function withUpdaterLimits<T extends { limits: object }>(config: T): T {
@@ -23,7 +23,7 @@ export function withUpdaterLimits<T extends { limits: object }>(config: T): T {
 }
 
 // The values live in defaults.jsonc. test/defaults.test.ts checks that the file is a complete, valid config.
-export const DEFAULT_CONFIG: OmtConfig = parseJsonc(defaultsText(), "src/config/defaults.jsonc") as OmtConfig;
+export const DEFAULT_CONFIG: Omc3Config = parseJsonc(defaultsText(), "src/config/defaults.jsonc") as Omc3Config;
 
 function formatChain(chain: unknown[]): string {
   return chain.map((candidate) => {
@@ -88,8 +88,8 @@ export function overrides(layer: unknown, segments: string[]): boolean {
 
 // `overrides` come in precedence order: the user layer first, then the project layer.
 export function diffDefaults(
-  from: OmtConfig,
-  to: OmtConfig,
+  from: Omc3Config,
+  to: Omc3Config,
   overrideLayers: { source: string; layer: ConfigLayer }[],
 ): DefaultsChange[] {
   const raw: { segments: string[]; from: unknown; to: unknown }[] = [];

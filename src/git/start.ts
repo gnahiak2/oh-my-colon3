@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, readlink } from "node:fs/promises";
 import { join } from "node:path";
 import { errorCode, readFileIfExists, writeFileAtomic } from "../util/fs.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { checkPlanSlug } from "../util/ids.ts";
 import { git, ok, runTool, trimEnd } from "./exec.ts";
 import type { ToolContext } from "./exec.ts";
@@ -27,10 +27,10 @@ export interface Checkout {
 export function readCheckout(ctx: ToolContext): Checkout {
   const probe = runTool(ctx, "git", ["rev-parse", "--is-inside-work-tree"]);
   if (!ok(probe) || probe.stdout.trim() !== "true") {
-    throw new OmtError("not_a_repo", "the current folder is not in a git work tree");
+    throw new Omc3Error("not_a_repo", "the current folder is not in a git work tree");
   }
   const [top, gitDir, prefix] = trimEnd(git(ctx, ["rev-parse", "--show-toplevel", "--absolute-git-dir", "--show-prefix"])).split("\n");
-  if (top === undefined || gitDir === undefined) throw new OmtError("git_failed", "git rev-parse printed no top folder");
+  if (top === undefined || gitDir === undefined) throw new Omc3Error("git_failed", "git rev-parse printed no top folder");
   return { top, gitDir, prefix: prefix ?? "" };
 }
 
@@ -85,7 +85,7 @@ export function startHash(record: StartRecord, path: string): string | undefined
 }
 
 export function startPath(checkout: Checkout, id: string): string {
-  return join(checkout.gitDir, "omt", `start-${id}.json`);
+  return join(checkout.gitDir, "omc3", `start-${id}.json`);
 }
 
 export async function readStart(checkout: Checkout, id: string): Promise<StartRecord | undefined> {
@@ -97,8 +97,8 @@ export async function readStart(checkout: Checkout, id: string): Promise<StartRe
     if (record.version !== 1 || typeof record.paths !== "object" || record.paths === null) throw new Error("unknown format");
     return record;
   } catch (error) {
-    throw new OmtError("bad_start", `cannot read the start record ${path}: ${(error as Error).message}`, {
-      hint: "run omt git start --force to write it again",
+    throw new Omc3Error("bad_start", `cannot read the start record ${path}: ${(error as Error).message}`, {
+      hint: "run omc3 git start --force to write it again",
     });
   }
 }

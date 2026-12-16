@@ -7,13 +7,13 @@ import { confirmApply } from "../install/confirm.ts";
 import { oneShotRunner, runnerCommand, shimContent } from "../install/project.ts";
 import type { Runner } from "../install/project.ts";
 import { findProjectRoot, updateStatePath } from "../paths.ts";
-import type { CliContext, DefaultsChange, OmtConfig } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import type { CliContext, DefaultsChange, Omc3Config } from "../types.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists, realOrSelf, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { formatJson } from "../util/output.ts";
-import { confirmChannel, confirmedGlobalEnv, detectChannel, linksProjectCli, newCliCommand, offlineChannel, updateAction, updatedChannel } from "./channel.ts";
-import type { Channel, ChannelInput, PackageSwitch, RunCommand, RunSwitch, UpdateAction } from "./channel.ts";
+import { confirmChannel, confirmedGlobalEnv, detectChannel, linksProjectCli, newCliCommand, offlineChannel, updateAction } from "./channel.ts";
+import type { Channel, ChannelInput, RunCommand, UpdateAction } from "./channel.ts";
 import { compareVersions, fetchLatest } from "./check.ts";
 import { applySync, pathShimChannel, planSync, readProjectShim, renderSyncPlan, syncHasChanges } from "./sync.ts";
 import type { ProjectShim, ScopeResult, SyncEntry, SyncOptions } from "./sync.ts";
@@ -63,7 +63,7 @@ interface Resolved {
 type Say = (text: string) => void;
 
 const REGISTRY_TIMEOUT_MS = 10_000;
-const NPM_LAG = "npm publishes oh-my-t3code, omt3, and oh-my-t3 one after the other; try again in a minute";
+const NPM_LAG = "npm publishes oh-my-colon3 and omc3 one after the other; try again in a minute";
 
 // Like spawnCommand, with ctx.env, and with the child's stderr passed on, so its messages stay visible.
 function spawnFor(ctx: CliContext): RunCommand {
@@ -122,11 +122,11 @@ function repinOf(root: string, shim: ProjectShim & { kind: "runner" }): Repin {
 async function projectShim(ctx: CliContext): Promise<{ root: string; shim: ProjectShim }> {
   const root = findProjectRoot(ctx.cwd);
   const shim = await readProjectShim(root);
-  if (shim === undefined) throw new OmtError("update_no_shim", `no managed shim in ${root}`, { hint: "run omt install --project" });
+  if (shim === undefined) throw new Omc3Error("update_no_shim", `no managed shim in ${root}`, { hint: "run omc3 install --project" });
   return { root, shim };
 }
 
-// The channel to update, or the message for a project that runs another omt. With --project, the shim of the
+// The channel to update, or the message for a project that runs another omc3. With --project, the shim of the
 // project decides. confirmChannel starts the package manager, so --skills-only passes confirm: false and uses
 // offlineChannel, which settles a shared pnpm store path from local files.
 async function resolveChannel(ctx: CliContext, options: UpdateOptions, run: RunCommand, confirm: boolean): Promise<Resolved | { other: string; channel: Channel }> {
@@ -134,7 +134,7 @@ async function resolveChannel(ctx: CliContext, options: UpdateOptions, run: RunC
   const project = options.project ? await projectShim(ctx) : undefined;
   if (project?.shim.kind === "path") {
     // Decision Q4 comes before any global confirmation: a global install can share the CLI file with the project's
-    // dependency, and the project still gets the hint, so omt runs no update command for it.
+    // dependency, and the project still gets the hint, so omc3 runs no update command for it.
     const channel = pathShimChannel(ctx, project.root, project.shim);
     if (channel.kind === "dev-dependency") {
       if (realOrSelf(project.shim.cli) !== realOrSelf(ctx.cliPath) && !linksProjectCli(channel, ctx.cliPath)) {
@@ -156,7 +156,7 @@ async function resolveChannel(ctx: CliContext, options: UpdateOptions, run: RunC
       resolved.channel = {
         kind: "one-shot",
         label: "one-shot runner",
-        packageName: "omt3",
+        packageName: "omc3",
         key: `one-shot:${shim.runner}:${shim.pin}`,
         runner: shim.runner,
         projectRoot: root,
@@ -177,8 +177,8 @@ async function latestVersion(ctx: CliContext, seams: UpdateSeams): Promise<strin
   if (seams.latest !== undefined) return seams.latest;
   const result = await fetchLatest({ env: ctx.env, timeoutMs: REGISTRY_TIMEOUT_MS, ...(seams.fetch === undefined ? {} : { fetch: seams.fetch }) });
   if (!result.ok) {
-    throw new OmtError("update_registry", `cannot reach the npm registry: ${result.error}`, {
-      hint: "run omt update --skills-only to sync the skills without the network",
+    throw new Omc3Error("update_registry", `cannot reach the npm registry: ${result.error}`, {
+      hint: "run omc3 update --skills-only to sync the skills without the network",
     });
   }
   return result.version;
@@ -186,7 +186,7 @@ async function latestVersion(ctx: CliContext, seams: UpdateSeams): Promise<strin
 
 // A repin needs a runner shim to rewrite; without one the user runs the runner at the new version.
 function actionFor(resolved: Resolved, latest: string): UpdateAction {
-  const action = updateAction(resolved.channel, latest, resolved.current);
+  const action = updateAction(resolved.channel, latest);
   if (action.kind !== "repin" || resolved.repin !== undefined) return action;
   const root = resolved.channel.projectRoot ?? "the project";
   return { kind: "hint", text: `run ${runnerCommand(resolved.channel.runner ?? "npx", latest)} install --project in ${root}` };
@@ -199,19 +199,11 @@ function commandOf(action: UpdateAction, resolved: Resolved, latest: string): st
 }
 
 function actionLine(action: UpdateAction, resolved: Resolved, latest: string): string {
-  if (action.kind === "run" && action.switch !== undefined) {
-    return `switch: ${action.switch.from} -> ${action.switch.to} (${action.switch.from} is deprecated)\n${action.switch.commands.map((command) => `run: ${command}\n`).join("")}`;
-  }
   if (action.kind === "run") return `run: ${action.display}\n`;
   if (action.kind === "repin" && resolved.repin !== undefined) {
     return `pin: ${resolved.repin.shim} -> ${runnerCommand(resolved.repin.runner, latest)}\n`;
   }
   return action.kind === "hint" ? `hint: ${action.text}\n` : "";
-}
-
-function switchJson(action: UpdateAction): PackageSwitch | null {
-  if (action.kind === "repin" || action.switch === undefined) return null;
-  return { from: action.switch.from, to: action.switch.to, commands: action.switch.commands };
 }
 
 function channelJson(channel: Channel) {
@@ -246,33 +238,15 @@ async function writeState(ctx: CliContext, latest: string): Promise<void> {
 
 type Stdio = { inherit: boolean; toStderr: boolean };
 
-async function removeOld(moved: RunSwitch, run: RunCommand, stdio: Stdio): Promise<void> {
-  const done = await run(moved.remove.argv, stdio);
-  if (done.code !== 0) {
-    throw new OmtError("update_command", `${moved.remove.display} exited ${done.code}; ${moved.from} is still installed, and nothing else changed`);
-  }
-}
-
-// A remove-first switch removed the old package before the new install failed, so omt installs the old one again.
-async function restoreOld(moved: RunSwitch, message: string, run: RunCommand, stdio: Stdio, lag: string | undefined): Promise<OmtError> {
-  const restored = await run(moved.restore.argv, stdio).catch(() => ({ code: 127, stdout: "" }));
-  if (restored.code === 0) {
-    return new OmtError("update_command", `${message}; omt reinstalled ${moved.from} with ${moved.restore.display}`, lag === undefined ? {} : { hint: lag });
-  }
-  return new OmtError("update_command", `${message}, and ${moved.restore.display} exited ${restored.code}; omt is not installed now`, {
-    hint: `run ${moved.restore.display} to restore the old install`,
-  });
-}
-
 // The pin moves only after the runner starts the new version, so a failed download keeps the old pin.
 async function applyRepin(repin: Repin, latest: string, run: RunCommand): Promise<void> {
   const command = runnerCommand(repin.runner, latest);
   const check = await run([...command.split(" "), "--version"], { cwd: repin.root }).catch(() => ({ code: 127, stdout: "" }));
   if (check.code !== 0 || lastLine(check.stdout) !== latest) {
-    throw new OmtError("update_runner", `${command} did not start; the shim keeps ${repin.pin}`, { hint: NPM_LAG });
+    throw new Omc3Error("update_runner", `${command} did not start; the shim keeps ${repin.pin}`, { hint: NPM_LAG });
   }
   if ((await readFileIfExists(repin.shim)) !== repin.before) {
-    throw new OmtError("file_changed", `${repin.shim} changed after the plan was made; nothing was written`, { hint: "run the command again" });
+    throw new Omc3Error("file_changed", `${repin.shim} changed after the plan was made; nothing was written`, { hint: "run the command again" });
   }
   await writeFileAtomic(repin.shim, shimContent({ kind: "runner", runner: repin.runner, version: latest }), { mode: 0o755 });
   await chmod(repin.shim, 0o755);
@@ -306,7 +280,7 @@ function renderResults(results: ScopeResult[]): string {
 }
 
 interface DefaultsCli {
-  current: (root: string) => Promise<OmtConfig | undefined>;
+  current: (root: string) => Promise<Omc3Config | undefined>;
 }
 
 function childDefaults(cli: string[], run: RunCommand): DefaultsCli {
@@ -344,7 +318,7 @@ async function defaultsStep(
   const scopes = all.filter(({ scope, root }) => !seen.has(`${scope}:${root}`) && seen.add(`${scope}:${root}`));
   // The CLI that started the update reviews the defaults, but an older one does not know what this release
   // retired, so this CLI removes it here.
-  if (ctx.env.OMT_UPDATE_DEFER_DEFAULTS === "1") {
+  if (ctx.env.OMC3_UPDATE_DEFER_DEFAULTS === "1") {
     const say = options.json ? ctx.stderr : ctx.stdout;
     for (const { scope, root } of scopes) {
       say(formatRetiredCleanup(await cleanRetired({ ...ctx, cwd: root }, scope, { dryRun: options.dryRun }), options.dryRun));
@@ -353,7 +327,7 @@ async function defaultsStep(
   }
   const target = await cli.current(ctx.cwd).catch(() => undefined);
   if (target === undefined) {
-    ctx.stderr("warning: cannot read the updated CLI's defaults; run omt doctor to review them\n");
+    ctx.stderr("warning: cannot read the updated CLI's defaults; run omc3 doctor to review them\n");
     return { reports: [], failed: true };
   }
   const reviews = await reviewDefaultsScopes(ctx, scopes.map(({ scope, root }) => ({ scope, cwd: root })), {
@@ -372,7 +346,6 @@ interface Report {
   action: "run" | "repin" | "hint" | "none";
   command: string | null;
   hint: string | null;
-  switch: PackageSwitch | null;
   updated: boolean;
   scopes: ScopeResult[];
   defaults: DefaultsResult[];
@@ -390,7 +363,7 @@ async function finish(ctx: CliContext, options: UpdateOptions, say: Say, report:
   const defaults = await defaultsStep({ ...ctx, version: report.updated ? report.latest ?? ctx.version : ctx.version }, options, report.scopes, cli);
   report.defaults = defaults.reports;
   if (options.json) printReport(ctx, report);
-  else if (report.scopes.some((scope) => scope.changed.length > 0)) say("Restart agent sessions in T3 Code so they load the new skills.\n");
+  else if (report.scopes.some((scope) => scope.changed.length > 0)) say("Restart agent sessions in :3 Code so they load the new skills.\n");
   return failed || defaults.failed || report.scopes.some((scope) => scope.status === "failed") ? 1 : 0;
 }
 
@@ -459,7 +432,6 @@ async function skillsOnly(ctx: CliContext, options: UpdateOptions, say: Say, run
     action: "none",
     command: null,
     hint: null,
-    switch: null,
     updated: false,
     scopes: [],
     defaults: [],
@@ -483,12 +455,12 @@ function other(ctx: CliContext, options: UpdateOptions, say: Say, report: Report
 
 async function check(ctx: CliContext, options: UpdateOptions, seams: UpdateSeams, say: Say, run: RunCommand): Promise<number> {
   const resolved = await resolveChannel(ctx, options, run, true);
-  if ("other" in resolved) throw new OmtError("update_check", "unreachable: --check takes no --project");
+  if ("other" in resolved) throw new Omc3Error("update_check", "unreachable: --check takes no --project");
   const latest = await latestVersion(ctx, seams);
   const outdated = isNewer(latest, resolved.current);
   const action = actionFor(resolved, latest);
-  say(`omt ${resolved.current} (${resolved.channel.label}); latest ${latest}\n`);
-  say(outdated ? actionLine(action, resolved, latest) : `omt ${resolved.current} is the latest\n`);
+  say(`omc3 ${resolved.current} (${resolved.channel.label}); latest ${latest}\n`);
+  say(outdated ? actionLine(action, resolved, latest) : `omc3 ${resolved.current} is the latest\n`);
   if (options.json) {
     ctx.stdout(formatJson({
       current: resolved.current,
@@ -498,7 +470,6 @@ async function check(ctx: CliContext, options: UpdateOptions, seams: UpdateSeams
       action: outdated ? action.kind : "none",
       command: outdated ? commandOf(action, resolved, latest) : null,
       hint: outdated && action.kind === "hint" ? action.text : null,
-      switch: outdated ? switchJson(action) : null,
     }));
   }
   return 0;
@@ -513,7 +484,6 @@ async function update(ctx: CliContext, options: UpdateOptions, seams: UpdateSeam
     action: "none",
     command: null,
     hint: null,
-    switch: null,
     updated: false,
     scopes: [],
     defaults: [],
@@ -524,16 +494,15 @@ async function update(ctx: CliContext, options: UpdateOptions, seams: UpdateSeam
   const newer = isNewer(latest, resolved.current);
   report.current = resolved.current;
   report.latest = latest;
-  say(`omt ${resolved.current} (${resolved.channel.label}); latest ${latest}\n`);
+  say(`omc3 ${resolved.current} (${resolved.channel.label}); latest ${latest}\n`);
 
   if (!newer || action.kind === "hint") {
     if (newer && action.kind === "hint") {
       report.action = "hint";
       report.hint = action.text;
-      report.switch = switchJson(action);
       say(`hint: ${action.text}\n`);
     } else {
-      say(`omt ${resolved.current} is the latest\n`);
+      say(`omc3 ${resolved.current} is the latest\n`);
     }
     const done = await syncHere(ctx, options, say, resolved.running, {
       projectOnly: options.project,
@@ -548,7 +517,6 @@ async function update(ctx: CliContext, options: UpdateOptions, seams: UpdateSeam
 
   report.action = action.kind;
   report.command = commandOf(action, resolved, latest);
-  report.switch = switchJson(action);
   say(actionLine(action, resolved, latest));
   const entries = await planSync(ctx, resolved.running, { projectOnly: options.project, runners: "delegate", targetVersion: latest, run });
   for (const entry of entries) say(`sync: ${entry.header}\n`);
@@ -562,48 +530,27 @@ async function update(ctx: CliContext, options: UpdateOptions, seams: UpdateSeam
   if (!(await confirmApply(ctx, options.yes))) return 1;
   await writeState(ctx, latest);
 
-  const moved = action.kind === "run" ? action.switch : undefined;
   if (action.kind === "run") {
-    const stdio = { inherit: true, toStderr: options.json };
-    if (moved?.removeFirst === true) await removeOld(moved, run, stdio);
-    const done = await run(action.argv, stdio);
+    const done = await run(action.argv, { inherit: true, toStderr: options.json });
     if (done.code !== 0) {
       const hint = lagHint(resolved.channel);
-      const message = `${action.display} exited ${done.code}`;
-      if (moved?.removeFirst === true) throw await restoreOld(moved, message, run, stdio, hint);
-      throw new OmtError("update_command", message, hint === undefined ? {} : { hint });
+      throw new Omc3Error("update_command", `${action.display} exited ${done.code}`, hint === undefined ? {} : { hint });
     }
   } else if (resolved.repin !== undefined) {
     await applyRepin(resolved.repin, latest, run);
   }
   report.updated = true;
 
-  let cli: string[];
-  try {
-    cli = await newCliCommand(updatedChannel(resolved.channel, action), latest, run);
-    const version = await run([...cli, "--version"], { cwd: ctx.cwd });
-    const printed = lastLine(version.stdout);
-    if (version.code !== 0 || printed !== latest) {
-      throw new OmtError("update_version", `the update finished, but the new omt prints ${printed === "" ? "nothing" : printed}`);
-    }
-  } catch (error) {
-    // A remove-first switch already removed the old package, so a new CLI that does not start must not stay alone.
-    if (!(moved?.removeFirst === true && error instanceof OmtError)) throw error;
-    const stdio = { inherit: true, toStderr: options.json };
-    await run(moved.removeNew.argv, stdio).catch(() => undefined);
-    throw await restoreOld(moved, error.message, run, stdio, undefined);
+  const cli = await newCliCommand(resolved.channel, latest, run);
+  const version = await run([...cli, "--version"], { cwd: ctx.cwd });
+  const printed = lastLine(version.stdout);
+  if (version.code !== 0 || printed !== latest) {
+    throw new Omc3Error("update_version", `the update finished, but the new omc3 prints ${printed === "" ? "nothing" : printed}`);
   }
   let failed = false;
-  if (moved !== undefined && !moved.removeFirst) {
-    const removed = await run(moved.remove.argv, { inherit: true, toStderr: options.json });
-    if (removed.code !== 0) {
-      failed = true;
-      ctx.stderr(`warning: ${moved.remove.display} exited ${removed.code}; ${moved.to} works, and ${moved.from} is still installed; run that command to finish the switch\n`);
-    }
-  }
   const child = [...cli, "update", "--skills-only", "--yes", ...(options.project ? ["--project"] : []), "--json"];
   // offlineChannel of the new CLI cannot confirm a shared pnpm store path by itself.
-  const env = { ...confirmedGlobalEnv(resolved.channel, cli), OMT_UPDATE_DEFER_DEFAULTS: "1" };
+  const env = { ...confirmedGlobalEnv(resolved.channel, cli), OMC3_UPDATE_DEFER_DEFAULTS: "1" };
   const synced = await run(child, { cwd: ctx.cwd, env });
   const scopes = childScopes(synced.stdout);
   if (synced.code !== 0) failed = true;
@@ -625,7 +572,7 @@ async function update(ctx: CliContext, options: UpdateOptions, seams: UpdateSeam
   return finish(ctx, options, say, report, childDefaults(cli, run), failed);
 }
 
-// The flow of omt update, shared with auto-apply in install and doctor (section 5.14).
+// The flow of omc3 update, shared with auto-apply in install and doctor (section 5.14).
 export async function runUpdate(base: CliContext, options: UpdateOptions, seams: UpdateSeams = {}): Promise<number> {
   const ctx: CliContext = { ...base, isTTY: seams.isTTY ?? base.isTTY, prompt: seams.prompt ?? base.prompt };
   const run = seams.run ?? spawnFor(ctx);

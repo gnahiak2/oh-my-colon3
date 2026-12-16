@@ -18,7 +18,7 @@ import { fakeContext, tempDir, writeFile } from "../helpers.ts";
 const options = { projectOnly: false, runners: "skip" as const, targetVersion: "0.2.0" };
 
 function fixture() {
-  const root = realpathSync(tempDir("omt-sync-"));
+  const root = realpathSync(tempDir("omc3-sync-"));
   const home = join(root, "home");
   const packageRoot = join(root, "package");
   writeFile(join(packageRoot, "skills", "alpha", "SKILL.md"), "Alpha v1.\n");
@@ -51,7 +51,7 @@ async function runnerFixture() {
 // Approved U5 unit line: recorded project shim rules, sync conflicts, and runner checks.
 test("U5 same channel rewrites the shim and syncs recorded project skills", async () => {
   const f = fixture();
-  const oldCli = "/opt/omt-qa/installs/github-gabimoncha-oh-my-t3code/0.1.0/omt";
+  const oldCli = "/opt/omc3-qa/installs/github-gnahiak2-oh-my-colon3/0.1.0/omc3";
   const newCli = oldCli.replace("0.1.0", "0.2.0");
   const old = await project({ ...f.ctx, build: "binary", cliPath: oldCli }, join(f.root, "same"));
   const ctx = { ...f.ctx, build: "binary" as const, cliPath: newCli };
@@ -78,7 +78,7 @@ test("U5 another channel skips the recorded project", async () => {
   const entries = await planSync(f.ctx, channel(f.ctx), options);
   assert.equal(entries[0]?.plan, undefined);
   assert.equal(entries[0]?.result.status, "skipped");
-  assert.match(entries[0]?.result.note ?? "", /runs another omt/);
+  assert.match(entries[0]?.result.note ?? "", /runs another omc3/);
   assert.equal(syncHasChanges(entries), false);
   await applySync(f.ctx, entries);
   assert.equal(readFileSync(projectShimPath(local.cwd), "utf8"), before);
@@ -86,7 +86,7 @@ test("U5 another channel skips the recorded project", async () => {
 
 test("U5 running runner syncs in process and keeps its shim", async () => {
   const f = fixture();
-  const cliPath = join(f.root, "npm/_npx/abcdef/node_modules/omt3/dist/cli.js");
+  const cliPath = join(f.root, "npm/_npx/abcdef/node_modules/omc3/dist/cli.js");
   const ctx = { ...f.ctx, build: "bundle" as const, cliPath, env: { HOME: f.ctx.homedir, npm_config_cache: join(f.root, "npm") } };
   const local = await project(ctx, join(f.root, "running"));
   const before = readFileSync(projectShimPath(local.cwd), "utf8");
@@ -105,7 +105,7 @@ test("U5 another runner skip leaves its pin and starts no child", async () => {
   const run: RunCommand = async () => { assert.fail("Skip must not run a command."); };
   const entries = await planSync(f.ctx, channel(f.ctx), { ...options, run });
   assert.equal(entries[0]?.result.status, "skipped");
-  assert.match(entries[0]?.result.note ?? "", /runs npx --yes omt3@0\.1\.0/);
+  assert.match(entries[0]?.result.note ?? "", /runs npx --yes omc3@0\.1\.0/);
   assert.equal(syncHasChanges(entries), false);
   await applySync(f.ctx, entries);
   assert.equal(readFileSync(f.shim, "utf8"), before);
@@ -118,11 +118,11 @@ test("U5 another runner delegate checks the version and reports child JSON", asy
   const run: RunCommand = async (argv, opts) => {
     calls.push({ argv, cwd: opts.cwd });
     if (argv.includes("--version")) {
-      assert.match(readFileSync(f.shim, "utf8"), /omt3@0\.1\.0/);
+      assert.match(readFileSync(f.shim, "utf8"), /omc3@0\.1\.0/);
       return { code: 0, stdout: "0.2.0\n" };
     }
-    assert.match(readFileSync(f.shim, "utf8"), /omt3@0\.2\.0/);
-    assert.equal(opts.env?.OMT_UPDATE_DEFER_DEFAULTS, "1");
+    assert.match(readFileSync(f.shim, "utf8"), /omc3@0\.2\.0/);
+    assert.equal(opts.env?.OMC3_UPDATE_DEFER_DEFAULTS, "1");
     return { code: 0, stdout: JSON.stringify({ scopes: [scope] }) };
   };
   const entries = await planSync(f.ctx, channel(f.ctx), { ...options, runners: "delegate", run });
@@ -131,7 +131,7 @@ test("U5 another runner delegate checks the version and reports child JSON", asy
   assert.match(renderSyncPlan(entries), /update --skills-only --project --yes --json/);
   assert.deepEqual(await applySync(f.ctx, entries), [scope]);
   assert.deepEqual(calls, [
-    { argv: ["npx", "--yes", "omt3@0.2.0", "--version"], cwd: f.ctx.cwd },
+    { argv: ["npx", "--yes", "omc3@0.2.0", "--version"], cwd: f.ctx.cwd },
     { argv: [f.shim, "update", "--skills-only", "--project", "--yes", "--json"], cwd: f.ctx.cwd },
   ]);
 });
@@ -155,7 +155,7 @@ test("U5 edited skill stays owned and is reported as kept", async () => {
   const file = join(ctx.cwd, ".agents/skills/alpha/SKILL.md");
   writeFile(file, "Owner edit.\n");
   const entries = await planSync(ctx, channel(ctx), options);
-  const kept = [{ name: "alpha", reason: "locally modified; omt install --force replaces it" }];
+  const kept = [{ name: "alpha", reason: "locally modified; omc3 install --force replaces it" }];
   assert.deepEqual(entries[0]?.result.kept, kept);
   assert.match(renderSyncPlan(entries), /kept alpha/);
   assert.deepEqual((await applySync(ctx, entries))[0]?.kept, kept);
@@ -172,7 +172,7 @@ test("U5 unmanaged skill stays unowned and gets no new Claude link", async () =>
   const entries = await planSync(ctx, channel(ctx), options);
   const link = entries[0]?.plan?.links.find((step) => step.name === "beta");
   assert.equal(link?.action, "keep");
-  assert.equal(link.reason, "points at a skill that omt does not manage");
+  assert.equal(link.reason, "points at a skill that omc3 does not manage");
   await applySync(ctx, entries);
   const manifest = await readManifest(projectManifestPath(ctx.cwd));
   assert.equal(manifest?.skills.includes("beta"), false);
@@ -216,7 +216,7 @@ test("U5 failed runner version check leaves the shim unchanged", async () => {
   const results = await applySync(f.ctx, entries);
   assert.equal(results[0]?.status, "failed");
   assert.match(results[0]?.note ?? "", /did not start; the shim keeps 0\.1\.0/);
-  assert.deepEqual(calls, [["npx", "--yes", "omt3@0.2.0", "--version"]]);
+  assert.deepEqual(calls, [["npx", "--yes", "omc3@0.2.0", "--version"]]);
   assert.equal(readFileSync(f.shim, "utf8"), before);
 });
 
@@ -226,7 +226,7 @@ test("U5 missing managed shim skips the recorded project", async () => {
   rmSync(projectShimPath(ctx.cwd));
   const entries = await planSync(f.ctx, channel(f.ctx), options);
   assert.equal(entries[0]?.result.status, "skipped");
-  assert.equal(entries[0]?.result.note, "no managed shim; run omt install --project there");
+  assert.equal(entries[0]?.result.note, "no managed shim; run omc3 install --project there");
   assert.equal(entries[0]?.plan, undefined);
   assert.equal(syncHasChanges(entries), false);
   await applySync(f.ctx, entries);
@@ -272,7 +272,7 @@ test("update keeps a user folder that replaced a retired skill, and an edited re
 
   const entries = await planSync(ctx, channel(ctx), options);
   assert.deepEqual(entries[0]?.result.kept, [
-    { name: "gamma", reason: "locally modified; no longer shipped; omt install --force backs it up and removes it" },
+    { name: "gamma", reason: "locally modified; no longer shipped; omc3 install --force backs it up and removes it" },
   ]);
   await applySync(ctx, entries);
   assert.equal(readFileSync(join(beta, "SKILL.md"), "utf8"), "Owner beta.\n");

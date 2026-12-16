@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import type { CliContext } from "../types.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { firstLine, git, ok, runTool, trimEnd } from "./exec.ts";
 import { contentHash, readCheckout, readStart, readStatus, startHash } from "./start.ts";
 
@@ -51,7 +51,7 @@ export async function commit(ctx: CliContext, options: CommitOptions): Promise<n
   };
 
   const start = await readStart(checkout, options.id);
-  if (start === undefined) return ask("no start record; run omt git start before the first edit");
+  if (start === undefined) return ask("no start record; run omc3 git start before the first edit");
   const status = readStatus(ctx, checkout.top);
   const owned: string[] = [];
   const before: string[] = []; // paths changed before the run that the run changed again
@@ -74,7 +74,7 @@ export async function commit(ctx: CliContext, options: CommitOptions): Promise<n
   const conflict = selected.find((path) => before.includes(path) && !includes.includes(path));
   if (conflict !== undefined) return ask(`${conflict} had changes before the run, and the run changed it too`);
   if (selected.length === 0) {
-    ctx.stdout("skipped: the run changed no paths since omt git start\n");
+    ctx.stdout("skipped: the run changed no paths since omc3 git start\n");
     return 0;
   }
 
@@ -87,7 +87,7 @@ export async function commit(ctx: CliContext, options: CommitOptions): Promise<n
   const dry = runTool(ctx, "git", ["--literal-pathspecs", "commit", "--dry-run", "--porcelain", "-z", "--only", "--", ...selected], top);
   if (!ok(dry)) {
     unstage();
-    throw new OmtError("git_failed", `git commit --dry-run failed: ${firstLine(dry)}`);
+    throw new Omc3Error("git_failed", `git commit --dry-run failed: ${firstLine(dry)}`);
   }
   const entries = wouldCommit(dry.stdout);
   const extra = entries.flat().find((path) => !selected.includes(path));
@@ -98,7 +98,7 @@ export async function commit(ctx: CliContext, options: CommitOptions): Promise<n
   const done = runTool(ctx, "git", ["--literal-pathspecs", "commit", "--only", "-m", options.message, "--", ...selected], top);
   if (!ok(done)) {
     unstage();
-    throw new OmtError("git_failed", `git commit failed: ${firstLine(done)}`);
+    throw new Omc3Error("git_failed", `git commit failed: ${firstLine(done)}`);
   }
   const sha = trimEnd(git(ctx, ["rev-parse", "--short", "HEAD"], top));
   ctx.stdout(`committed ${sha}: ${entries.length} ${entries.length === 1 ? "file" : "files"}\n`);

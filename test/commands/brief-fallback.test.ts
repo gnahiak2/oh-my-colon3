@@ -22,7 +22,7 @@ const CROSS_CHAIN = {
   },
 };
 
-// The caller keeps the tried target keys; omt keeps no record of the attempts.
+// The caller keeps the tried target keys; omc3 keeps no record of the attempts.
 test("brief --fallback walks the resolved order past each --tried key, and stops when no target is left", async () => {
   const project = makeProject();
   project.projectConfig(JSON.stringify(CROSS_CHAIN));
@@ -31,7 +31,7 @@ test("brief --fallback walks the resolved order past each --tried key, and stops
   assert.equal(first.targetKey, "claudeAgent/claude-opus-5-5");
   const second = parse((await project.runOk([...args, "--fallback", "--attempt", "2", "--tried", first.targetKey])).ctx.out());
   assert.equal(second.targetKey, "codex/gpt-6.2-astra");
-  assert.equal(second.delegateTask.clientRequestId, "omt:p:REVIEW:review:r1:a2");
+  assert.equal(second.delegateTask.clientRequestId, "omc3:p:REVIEW:review:r1:a2");
   const tried = ["--tried", first.targetKey, "--tried", second.targetKey];
   const third = parse((await project.runOk([...args, "--fallback", "--attempt", "3", ...tried])).ctx.out());
   assert.equal(third.targetKey, "codex/gpt-6.2-sol");
@@ -39,7 +39,7 @@ test("brief --fallback walks the resolved order past each --tried key, and stops
   const none = await project.run([...args, "--fallback", "--attempt", "4", ...tried, "--tried", third.targetKey]);
   assert.equal(none.code, 1);
   assert.match(none.ctx.err(), /no fallback left for review; tried: claudeAgent\/claude-opus-5-5, codex\/gpt-6.2-astra, codex\/gpt-6\.2-sol/);
-  assert.equal(existsSync(join(project.cwd, ".omt3", "ledger.jsonl")), false);
+  assert.equal(existsSync(join(project.cwd, ".omc3", "ledger.jsonl")), false);
 });
 
 test("brief --fallback needs --attempt, and --tried needs --fallback", async () => {
@@ -91,7 +91,7 @@ test("brief keeps distinct options and a model whose ID ends with a speed suffix
   assert.deepEqual(last.fallbacks, []);
 });
 
-// The omt workflows walk the fallbacks with agent.try, so a same-family fallback there would review the author's own work.
+// The omc3 workflows walk the fallbacks with agent.try, so a same-family fallback there would review the author's own work.
 test("brief --strict leaves the --against family out of the fallbacks", async () => {
   const project = makeProject();
   project.projectConfig(JSON.stringify(CROSS_CHAIN));

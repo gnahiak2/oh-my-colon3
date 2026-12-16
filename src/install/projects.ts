@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, rename, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { ensureDir, errorCode, readFileIfExists, realOrSelf, tempPathFor, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 
@@ -11,9 +11,9 @@ export interface ProjectEntry {
   addedAt: string;
 }
 
-function invalid(path: string, reason: string): OmtError {
-  return new OmtError("projects_invalid", `${path} is not a valid project list: ${reason}`, {
-    hint: `delete ${path}; omt install --project adds each project again`,
+function invalid(path: string, reason: string): Omc3Error {
+  return new Omc3Error("projects_invalid", `${path} is not a valid project list: ${reason}`, {
+    hint: `delete ${path}; omc3 install --project adds each project again`,
   });
 }
 
@@ -88,8 +88,8 @@ async function acquireLock(lock: string, staged: string, path: string): Promise<
     }
     await breakStaleLock(lock);
     if (Date.now() >= deadline) {
-      throw new OmtError("projects_locked", `${lock} is held by another process`, {
-        hint: `another omt command is updating ${path}; run the command again`,
+      throw new Omc3Error("projects_locked", `${lock} is held by another process`, {
+        hint: `another omc3 command is updating ${path}; run the command again`,
       });
     }
     await sleep(delay);
@@ -100,7 +100,7 @@ async function breakStaleLock(lock: string): Promise<void> {
   const info = await lstat(lock).catch(() => undefined);
   if (info === undefined) return;
   if (!info.isDirectory()) {
-    // omt never makes the lock a file or a link, and unlink cannot remove a lock directory that replaced this one.
+    // omc3 never makes the lock a file or a link, and unlink cannot remove a lock directory that replaced this one.
     if (isStale(info.mtimeMs)) await unlink(lock).catch(() => undefined);
     return;
   }
@@ -142,7 +142,7 @@ export async function removeProjects(path: string, roots: string[]): Promise<voi
 
 // Install and uninstall already changed the project files, so a project list error must not change their result.
 export function projectsWarning(error: unknown): string {
-  if (error instanceof OmtError && (error.code === "projects_invalid" || error.code === "projects_locked")) {
+  if (error instanceof Omc3Error && (error.code === "projects_invalid" || error.code === "projects_locked")) {
     return `warning: ${error.message}\n${error.hint === undefined ? "" : `hint: ${error.hint}\n`}`;
   }
   throw error;

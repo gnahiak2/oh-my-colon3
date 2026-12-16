@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { parseJsonc, setJsoncValue } from "../../src/config/jsonc.ts";
-import { OmtError } from "../../src/util/errors.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
 
 function check(
   input: string,
@@ -171,7 +171,7 @@ test("rendering uses the 100-column boundary, the following comma, and the inden
     `{\n  "a": {\n    "b": 1,\n    "k": [\n      "${added}y"\n    ]\n  }\n}`);
 });
 
-test("invalid text, roots, and paths report the required OmtError code", () => {
+test("invalid text, roots, and paths report the required Omc3Error code", () => {
   const cases: [string, readonly string[], string][] = [
     ["{ nope", ["a"], "jsonc_parse"],
     ['{"a": /* open', ["a"], "jsonc_parse"],
@@ -185,7 +185,7 @@ test("invalid text, roots, and paths report the required OmtError code", () => {
   ];
   for (const [input, path, code] of cases) {
     assert.throws(() => setJsoncValue(input, path, 1), (error: unknown) => {
-      assert.ok(error instanceof OmtError);
+      assert.ok(error instanceof Omc3Error);
       assert.equal(error.code, code);
       return true;
     });

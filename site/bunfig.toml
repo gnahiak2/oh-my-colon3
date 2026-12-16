@@ -1,4 +1,0 @@
-# Package scripts run their tools (tsc, vite, playwright) on Bun, not on the node of
-# their shebang, so the site needs no Node install.
-[run]
-bun = true

@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { COMMANDS } from "../src/main.ts";
 import { observeParseArgs } from "../src/util/args.ts";
-import { OmtError } from "../src/util/errors.ts";
+import { Omc3Error } from "../src/util/errors.ts";
 import { fakeContext, tempDir } from "./helpers.ts";
 
 function usageProbes(name: string, usage: string): string[][] {
@@ -14,7 +14,7 @@ function usageProbes(name: string, usage: string): string[][] {
       continue;
     }
     if (/^\S/.test(line)) subcommands = false;
-    const synopsis = line.match(/^\s*(?:Usage:\s*)?omt\s+(\S+)\s*(.*)$/);
+    const synopsis = line.match(/^\s*(?:Usage:\s*)?omc3\s+(\S+)\s*(.*)$/);
     const text = synopsis?.[1] === name
       ? synopsis[2]
       : subcommands ? line.match(/^ {2}(\S.*?)(?: {2,}|$)/)?.[1] : undefined;
@@ -47,7 +47,7 @@ test("every command usage names each flag accepted by its parsers", async () => 
       try {
         await command.run(ctx);
       } catch (error) {
-        if (error !== sentinel && !(error instanceof OmtError && error.exitCode === 2)) throw error;
+        if (error !== sentinel && !(error instanceof Omc3Error && error.exitCode === 2)) throw error;
       } finally {
         observeParseArgs(undefined);
       }

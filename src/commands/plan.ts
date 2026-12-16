@@ -6,7 +6,7 @@ import { dependencyWarnings, findPlanHeader, headerWarnings, parsePlan } from ".
 import type { PlanStatus } from "../plan/parse.ts";
 import { planTemplate } from "../plan/template.ts";
 import type { CliContext, CommandRun } from "../types.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { checkPositionals, parseArgs } from "../util/args.ts";
 import { PLAN_SLUG_RE, checkPlanSlug } from "../util/ids.ts";
 import { errorCode, pathExists, readFileIfExists, writeFileAtomic } from "../util/fs.ts";
@@ -15,14 +15,14 @@ import { loadEffectiveConfigReporting } from "./shared.ts";
 
 export const summary = "Create plan files and show their progress.";
 
-export const usage = `Usage: omt plan new <slug> [--title <text>] [--light] [--profile <name>] [--force]
-       omt plan mark <slug> <id> <done|open|blocked>
-       omt plan profile <slug> <name|none>
-       omt plan status [<slug>] [--json]
-       omt plan list [--json]
+export const usage = `Usage: omc3 plan new <slug> [--title <text>] [--light] [--profile <name>] [--force]
+       omc3 plan mark <slug> <id> <done|open|blocked>
+       omc3 plan profile <slug> <name|none>
+       omc3 plan status [<slug>] [--json]
+       omc3 plan list [--json]
 
 Subcommands:
-  new <slug>        write .omt3/plans/<slug>.md from the template
+  new <slug>        write .omc3/plans/<slug>.md from the template
   mark <slug> <id>  set the checkbox of an item such as U3, D1, or F2, and
                     append a line to the log
   profile <slug> <name|none>
@@ -94,8 +94,8 @@ async function readPlan(root: string, slug: string): Promise<{ path: string; mar
   const path = planPath(root, slug);
   const markdown = await readFileIfExists(path);
   if (markdown === undefined) {
-    throw new OmtError("plan_not_found", `plan "${slug}" not found at ${path}`, {
-      hint: `run "omt plan new ${slug}" to create it`,
+    throw new Omc3Error("plan_not_found", `plan "${slug}" not found at ${path}`, {
+      hint: `run "omc3 plan new ${slug}" to create it`,
     });
   }
   return { path, markdown };
@@ -123,7 +123,7 @@ async function planNew(
   const { profile } = await loadEffectiveConfigReporting(ctx, { profile: options.profile });
   const path = planPath(root, slug);
   if (!options.force && (await pathExists(path))) {
-    throw new OmtError("plan_exists", `plan already exists: ${path}`, { hint: "pass --force to overwrite it" });
+    throw new Omc3Error("plan_exists", `plan already exists: ${path}`, { hint: "pass --force to overwrite it" });
   }
   const template = planTemplate(slug, options.title ?? slug, ctx.now().toISOString(), { light: options.light, profile: options.profile === undefined ? undefined : profile.name });
   await writeFileAtomic(await projectWriteTarget(findProjectRoot(ctx.cwd), path), template);
@@ -142,7 +142,7 @@ async function planMark(ctx: CliContext, root: string, positionals: string[]) {
   const mark = MARKS[state as MarkState];
   const { path, markdown } = await readPlan(root, slug);
   const item = /^(U|D|F)(\d+)$/.test(id) ? parsePlan(markdown).items.find((candidate) => candidate.id === id) : undefined;
-  if (item === undefined) throw new OmtError("plan_item_not_found", `no item ${id} in plan "${slug}"`);
+  if (item === undefined) throw new Omc3Error("plan_item_not_found", `no item ${id} in plan "${slug}"`);
   const lines = markdown.split("\n");
   const index = item.line - 1;
   lines[index] = `- [${mark}]${(lines[index] ?? "").slice(5)}`;
@@ -162,7 +162,7 @@ async function planProfile(ctx: CliContext, root: string, positionals: string[])
   const { profile } = await loadEffectiveConfigReporting(ctx, { profile: name === "none" ? undefined : name });
   const { path, markdown } = await readPlan(root, slug);
   const header = findPlanHeader(markdown);
-  if (header === undefined) throw new OmtError("plan_header_not_found", `plan "${slug}" has no omt-plan header comment`);
+  if (header === undefined) throw new Omc3Error("plan_header_not_found", `plan "${slug}" has no omc3-plan header comment`);
   const updated = setHeaderKey(header.text, "profile", name === "none" ? undefined : profile.name);
   await writeFileAtomic(await projectWriteTarget(findProjectRoot(ctx.cwd), path), markdown.slice(0, header.index) + updated + markdown.slice(header.index + header.text.length));
   ctx.stdout(name === "none" ? `removed the profile of ${slug}\n` : `set profile=${profile.name} for ${slug}\n`);
@@ -201,7 +201,7 @@ async function planStatus(ctx: CliContext, root: string, positionals: string[], 
       undefined,
     );
     if (newest === undefined) {
-      throw new OmtError("no_plans", `no plans in ${dir}`, { hint: `run "omt plan new <slug>" to create one` });
+      throw new Omc3Error("no_plans", `no plans in ${dir}`, { hint: `run "omc3 plan new <slug>" to create one` });
     }
     slug = newest.slug;
   } else {

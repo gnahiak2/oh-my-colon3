@@ -1,7 +1,7 @@
 import { profileIssues } from "../profile/resolve.ts";
 import { findProjectRoot, projectConfigPath, userConfigPath } from "../paths.ts";
-import type { ConfigIssue, ConfigLayer, ConfigSource, LoadedConfig, OmtConfig, ProfileConfig } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import type { ConfigIssue, ConfigLayer, ConfigSource, LoadedConfig, Omc3Config, ProfileConfig } from "../types.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { DEFAULT_CONFIG } from "./defaults.ts";
@@ -26,7 +26,7 @@ export function layerFromText(kind: "user" | "project", path: string, text: stri
   try {
     value = parseJsonc(text, path);
   } catch (error) {
-    if (!(error instanceof OmtError) || error.code !== "jsonc_parse") throw error;
+    if (!(error instanceof Omc3Error) || error.code !== "jsonc_parse") throw error;
     const message = error.message.startsWith(`${path}:`) ? error.message.slice(path.length + 1) : error.message;
     entry.issues.push({ source: path, path: "", message, severity: "error" });
     return entry;
@@ -63,7 +63,7 @@ export interface MergeStep {
   kind: "defaults" | "user" | "project";
   path?: string;
   layer: ConfigLayer;
-  config: OmtConfig;
+  config: Omc3Config;
 }
 
 export async function loadConfig(opts: {
@@ -77,10 +77,10 @@ export async function loadConfig(opts: {
 
 export function mergeConfigLayers(
   layers: ConfigFileLayer[],
-  base: { config: OmtConfig; source: string } = { config: DEFAULT_CONFIG, source: "current" },
+  base: { config: Omc3Config; source: string } = { config: DEFAULT_CONFIG, source: "current" },
 ): LoadedConfig & { steps: MergeStep[] } {
   const defaultsSource = base.source;
-  let config: OmtConfig = structuredClone(base.config);
+  let config: Omc3Config = structuredClone(base.config);
   const steps: MergeStep[] = [{ kind: "defaults", layer: {}, config }];
   const sources: ConfigSource[] = [{ kind: "defaults", present: true }];
   const issues: ConfigIssue[] = [];

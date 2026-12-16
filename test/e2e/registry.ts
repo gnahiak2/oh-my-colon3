@@ -24,16 +24,16 @@ export function tools() {
 export function isolatedEnv(root: string): NodeJS.ProcessEnv {
   const env = childEnv(root);
   for (const name of Object.keys(env)) {
-    if (/^(OMT_|XDG_|CLAUDE_|T3CODE_)/.test(name)) delete env[name];
+    if (/^(OMC3_|XDG_|CLAUDE_|COLON3CODE_)/.test(name)) delete env[name];
   }
   Object.assign(env, {
-    OMT_CONFIG_DIR: join(root, "omt"),
+    OMC3_CONFIG_DIR: join(root, "omc3"),
     XDG_CONFIG_HOME: join(root, "config"),
     XDG_CACHE_HOME: join(root, "cache"),
     XDG_DATA_HOME: join(root, "data"),
     XDG_STATE_HOME: join(root, "state"),
     CLAUDE_CONFIG_DIR: join(root, "claude"),
-    T3CODE_HOME: join(root, "t3"),
+    COLON3CODE_HOME: join(root, "colon3code"),
     npm_config_cache: join(root, "home", ".npm"),
     npm_config_userconfig: join(root, "npmrc"),
     NPM_CONFIG_USERCONFIG: join(root, "npmrc"),
@@ -63,7 +63,7 @@ async function packRelease(source: string, root: string, outdir: string, tool: R
   const release = join(root, outdir);
   await run(tool.bun, [join(source, "scripts", "release.ts"), "--target", `${process.platform}-${process.arch}`, "--outdir", release], source, env);
   const packed: { manifest: PackageManifest; bytes: Buffer }[] = [];
-  for (const name of ["oh-my-t3code", "omt3", "oh-my-t3"]) {
+  for (const name of ["oh-my-colon3", "omc3"]) {
     const dir = join(release, "npm", name);
     const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as PackageManifest;
     assert.ok(existsSync(join(dir, "dist", "cli.js")), `Missing bundle for ${name}`);
@@ -76,7 +76,7 @@ async function packRelease(source: string, root: string, outdir: string, tool: R
 }
 
 // Build B: a copy of the files that git tracks, plus the files that it would track (the checkout's uncommitted
-// work), committed in a new repository. Its version is A's patch plus 1, and skills/omt-setup/SKILL.md has one more
+// work), committed in a new repository. Its version is A's patch plus 1, and skills/omc3-setup/SKILL.md has one more
 // line, so an update from A to B changes one skill.
 function nextCheckout(root: string, home: string): { dir: string; version: string } {
   const dir = join(root, "next-src");
@@ -92,7 +92,7 @@ function nextCheckout(root: string, home: string): { dir: string; version: strin
   const [major, minor, patch] = pkg.version.split(".").map(Number);
   const version = `${major}.${minor}.${patch! + 1}`;
   writeFileSync(pkgPath, `${JSON.stringify({ ...pkg, version }, null, 2)}\n`);
-  appendFileSync(join(dir, "skills", "omt-setup", "SKILL.md"), `\nThis line exists only in the e2e update build ${version}.\n`);
+  appendFileSync(join(dir, "skills", "omc3-setup", "SKILL.md"), `\nThis line exists only in the e2e update build ${version}.\n`);
   const git = (args: string[]) => execFileSync(GIT, args, { cwd: dir, env: gitEnv(home), encoding: "utf8" });
   git(["init", "-q", "-b", "main"]);
   git(["add", "-A"]);
@@ -108,8 +108,8 @@ export async function releaseRegistry(prefix: string, tool: ReturnType<typeof to
   const root = mkdtempSync(join(parent, prefix));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   // Stop package managers from walking up to the checkout's private package.
-  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "omt-release-test", private: true }));
-  const home = tempDir("omt-registry-home-");
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "omc3-release-test", private: true }));
+  const home = tempDir("omc3-registry-home-");
   const env = isolatedEnv(home);
   env.PATH = tool.bunPath;
   const packed = await packRelease(PACKAGE_ROOT, root, "release", tool, env);

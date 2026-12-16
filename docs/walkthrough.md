@@ -1,15 +1,15 @@
 # Walkthrough: two real runs
 
-This page shows two runs of omt on this repository. All facts come from three sources: the plan file, the ledger, and `git log`. Times are in UTC.
+This page shows two runs of omc3 on this repository. All facts come from three sources: the plan file, the ledger, and `git log`. Times are in UTC.
 
-Both runs are from before default set `2026-12` and the [workflow fold](design/workflow-fold.md). At that time the conductor thread edited no product files: it sent each unit to child tasks for execute, review, verify, and test work, and a task budget capped each run. Today the main thread builds the units itself, one review task and one qa task check the work, and a run has no task budget. The `verify`, `quick`, and `deep` roles that these runs used are retired. The old output below still shows the `max tasks` lines that the CLI printed then. The ledger (`.omt3/ledger.jsonl` and `omt ledger`), `omt lock`, and the `max-parallel` limit that these runs used were removed later: T3 now tracks the child tasks.
+Both runs are from before default set `2026-12` and the [workflow fold](design/workflow-fold.md). At that time the conductor thread edited no product files: it sent each unit to child tasks for execute, review, verify, and test work, and a task budget capped each run. Today the main thread builds the units itself, one review task and one qa task check the work, and a run has no task budget. The `verify`, `quick`, and `deep` roles that these runs used are retired. The old output below still shows the `max tasks` lines that the CLI printed then. The ledger (`.omc3/ledger.jsonl` and `omc3 ledger`), `omc3 lock`, and the `max-parallel` limit that these runs used were removed later: :3 Code now tracks the child tasks.
 
 | Run | Units | Dispatched tasks | Time | Result |
 | --- | --- | --- | --- | --- |
 | [`code-health`](#run-1-code-health) | 4 | 29 | 2 hours 20 minutes on 2026-10-16 | Commit `58a85b0`: 353 fewer lines, no change in behavior |
 | [`workflow-profiles`](#run-2-workflow-profiles) | 10 | 128 | 5 days of work from 2026-10-09 to 2026-10-17 | Commits `3a44354`, `6ccb731`, `b2092fc`, `a9ca54a` |
 
-The plan files and the ledger were in `.omt3/`, which git ignores. So the excerpts below are trimmed copies. For your own runs, `omt plan status <slug>` prints the plan state, and T3 shows each child task.
+The plan files and the ledger were in `.omc3/`, which git ignores. So the excerpts below are trimmed copies. For your own runs, `omc3 plan status <slug>` prints the plan state, and :3 Code shows each child task.
 
 ## Run 1: code-health
 
@@ -17,9 +17,9 @@ The plan files and the ledger were in `.omt3/`, which git ignores. So the excerp
 
 The next plan, `workflow-profiles`, was going to add commands, config keys, and tests. The code repeated small patterns by hand, such as config loading, argument checks, and test setup. The goal of `code-health` was to replace each repeated pattern with one shared helper, and to change no behavior. The plan's objective says it in one sentence:
 
-> It changes no behavior: a user of omt sees the same output, errors, exit codes, and files as with commit 2b4ce46.
+> It changes no behavior: a user of omc3 sees the same output, errors, exit codes, and files as with commit 2b4ce46.
 
-The proof had two parts: the test suite (520 tests) and a golden check. The golden check runs 161 steps with a frozen copy of omt and again with the new code, and requires the same output, exit codes, and written files.
+The proof had two parts: the test suite (520 tests) and a golden check. The golden check runs 161 steps with a frozen copy of omc3 and again with the new code, and requires the same output, exit codes, and written files.
 
 ### The plan
 
@@ -34,7 +34,7 @@ The plan has 4 units. Each unit depends on the one before it, because each unit 
 
 The plan header sets `max-tasks=40` and `max-parallel=2`. The planner expected 25 to 30 tasks. Two parallel tasks let the two reviewers of one round run at the same time.
 
-This is the Units tab of the plan page from before the run, so every unit shows as open. It shows the 4 units and their dependencies as a flowchart and as a table. omt drew such pages at the time of this run. It no longer does, and `omt-plan` now writes the plan summary in its reply.
+This is the Units tab of the plan page from before the run, so every unit shows as open. It shows the 4 units and their dependencies as a flowchart and as a table. omc3 drew such pages at the time of this run. It no longer does, and `omc3-plan` now writes the plan summary in its reply.
 
 ![The Units tab of the code-health plan page: a flowchart of U1 to U4, each unit depending on the one before it, and a table of the units with their dependencies](assets/walkthrough-plan.png)
 
@@ -71,11 +71,11 @@ Timeline. A row with two times runs from the first dispatch to the last result.
 
 The first ledger entry is at 13:43:06 and the last is at 16:02:51. The run took 2 hours 20 minutes.
 
-The U4 round 2 test is worth a look. The test task returned `NOT VERIFIED` on one check. The plan Log records that the check itself was wrong. It made `omt init` exit 1, but the project tests never run `omt init`. The conductor ran the proof again in a private copy and made `install` exit 1. Then 61 of 71 project tests failed, so the conductor marked U4 verified.
+The U4 round 2 test is worth a look. The test task returned `NOT VERIFIED` on one check. The plan Log records that the check itself was wrong. It made `omc3 init` exit 1, but the project tests never run `omc3 init`. The conductor ran the proof again in a private copy and made `install` exit 1. Then 61 of 71 project tests failed, so the conductor marked U4 verified.
 
 ### What the ledger holds
 
-Each child task gets a `dispatched` entry and a terminal entry, such as `completed` or `verified`. In these runs the conductor wrote both with `omt ledger add`. Here are two entries from `omt ledger list --plan code-health --json`, with the `taskId`, `clientRequestId`, `provider`, and `model` fields cut:
+Each child task gets a `dispatched` entry and a terminal entry, such as `completed` or `verified`. In these runs the conductor wrote both with `omc3 ledger add`. Here are two entries from `omc3 ledger list --plan code-health --json`, with the `taskId`, `clientRequestId`, `provider`, and `model` fields cut:
 
 ```json
 {
@@ -105,8 +105,8 @@ Each child task gets a `dispatched` entry and a terminal entry, such as `complet
 The counts at the end of the run:
 
 ```text
-$ omt plan status code-health
-plan: code-health (.omt3/plans/code-health.md)
+$ omc3 plan status code-health
+plan: code-health (.omc3/plans/code-health.md)
 profile: normal
 units: 4/4 done, 0 blocked, 0 open
 done-when: 5/5
@@ -116,7 +116,7 @@ max tasks: 40
 next: none
 ready: none
 
-$ omt ledger stats --plan code-health
+$ omc3 ledger stats --plan code-health
 plan: code-health
 profile: normal
 dispatched: 29
@@ -135,7 +135,7 @@ Commit `58a85b0`, "refactor: share command, install, visual, and test helpers", 
 
 ## Run 2: workflow-profiles
 
-This run is larger. It added workflow profiles (`normal`, `prototype`, and `pr-review`; a later release folded `pr-review` into `normal`), `omt lock`, the `verify`, `qa`, and `guardrail` roles, and `maxParallel` 6. The `code-health` run was its first step: the plan's Log records the hand-off from `code-health`, and the run started after commit `58a85b0`.
+This run is larger. It added workflow profiles (`normal`, `prototype`, and `pr-review`; a later release folded `pr-review` into `normal`), `omc3 lock`, the `verify`, `qa`, and `guardrail` roles, and `maxParallel` 6. The `code-health` run was its first step: the plan's Log records the hand-off from `code-health`, and the run started after commit `58a85b0`.
 
 The plan has 10 units in 6 dependency layers. U9 (spec, design, and README) depends on all other units. U4 (brief and routing) took the most work: 30 tasks over 9 rounds, because the oracle reopened it twice.
 
@@ -149,7 +149,7 @@ The work spread over five days. The plan file and the ledger held the state betw
 | 2026-10-16 | 103 | The run starts at 20:03, after commit `58a85b0`. |
 | 2026-10-17 | 13 | Oracle round 3 (Opus): `APPROVE` at 01:17. |
 
-The build lock was the main blocker of plan review. Round 1 found a race when a waiter takes over a stale lock. Rounds 2, 3, and 4 each found at least one new case of that race. Round 4 also found two defects in the PR review steps. After round 4, the owner ruled that omt never takes over a lock. Round 5 still found four P1 defects in the lock, so the planner moved to a kernel `flock(2)` lock. Round 6 found two gaps in that lock, and the planner fixed them. Round 7 approved.
+The build lock was the main blocker of plan review. Round 1 found a race when a waiter takes over a stale lock. Rounds 2, 3, and 4 each found at least one new case of that race. Round 4 also found two defects in the PR review steps. After round 4, the owner ruled that omc3 never takes over a lock. Round 5 still found four P1 defects in the lock, so the planner moved to a kernel `flock(2)` lock. Round 6 found two gaps in that lock, and the planner fixed them. Round 7 approved.
 
 The run itself took about 5 hours 14 minutes, from 20:03 on 2026-10-16 to 01:17 on 2026-10-17. It dispatched 116 of the 128 tasks. The oracle needed three rounds: `REQUEST_CHANGES`, `REQUEST_CHANGES`, then `APPROVE`.
 
@@ -157,11 +157,11 @@ Tasks by role: 66 review, 17 execute, 17 writing, 12 test, 8 plan-review, 3 expl
 
 ### The budget grew during the run
 
-The plan began with a budget of 60 tasks. Before the run, the owner raised it to 70 for U10 and plan review round 4. At 22:01 on 2026-10-16 the run stopped at that limit, with U1 to U6 done. The owner raised the limit with `omt plan limit workflow-profiles --tasks 90`. That flag now fails, because set `2026-12` removed the task budget. Later fix and review rounds needed more room, so the limit went to 100, 110, 120, and at last 130. The plan header now reads `max-tasks=130`.
+The plan began with a budget of 60 tasks. Before the run, the owner raised it to 70 for U10 and plan review round 4. At 22:01 on 2026-10-16 the run stopped at that limit, with U1 to U6 done. The owner raised the limit with `omc3 plan limit workflow-profiles --tasks 90`. That flag now fails, because set `2026-12` removed the task budget. Later fix and review rounds needed more room, so the limit went to 100, 110, 120, and at last 130. The plan header now reads `max-tasks=130`.
 
 ```text
-$ omt plan status workflow-profiles
-plan: workflow-profiles (.omt3/plans/workflow-profiles.md)
+$ omc3 plan status workflow-profiles
+plan: workflow-profiles (.omc3/plans/workflow-profiles.md)
 profile: normal
 units: 10/10 done, 0 blocked, 0 open
 done-when: 10/10
@@ -170,7 +170,7 @@ max tasks: 130
 next: none
 ready: none
 
-$ omt ledger stats --plan workflow-profiles
+$ omc3 ledger stats --plan workflow-profiles
 plan: workflow-profiles
 profile: normal
 dispatched: 128
@@ -187,10 +187,10 @@ Four commits on 2026-10-17:
 
 | Commit | Subject | Files |
 | --- | --- | --- |
-| `3a44354` | feat: add workflow profiles, omt lock, and the verify, qa, and guardrail roles | 72 |
-| `6ccb731` | feat: add profile switches, verify and qa steps, and shared-build rules to omt-ulw | 6 |
-| `b2092fc` | feat: read workflow profiles and planned tests in omt-plan and omt-design | 3 |
-| `a9ca54a` | feat: add the PR review steps and profile switches to omt-review (since renamed to omt-code-review) | 2 |
+| `3a44354` | feat: add workflow profiles, omc3 lock, and the verify, qa, and guardrail roles | 72 |
+| `6ccb731` | feat: add profile switches, verify and qa steps, and shared-build rules to omc3-ulw | 6 |
+| `b2092fc` | feat: read workflow profiles and planned tests in omc3-plan and omc3-design | 3 |
+| `a9ca54a` | feat: add the PR review steps and profile switches to omc3-review (since renamed to omc3-code-review) | 2 |
 
 ## What the data does not show
 

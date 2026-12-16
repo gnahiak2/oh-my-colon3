@@ -1,16 +1,16 @@
 import { setTopLevelValue } from "./jsonc.ts";
 
-export const SCHEMA_URL = "https://raw.githubusercontent.com/gabimoncha/oh-my-t3/main/schema/omt.schema.json";
+export const SCHEMA_URL = "https://raw.githubusercontent.com/gnahiak2/oh-my-colon3/main/schema/omc3.schema.json";
 
-export const USER_STARTER_CONFIG = `// oh-my-t3 user config. It applies to every project.
-// A project config in .omt3/config.jsonc overrides it.
-// Run \`omt config show --defaults\` to see the built-in roles and limits.
+export const USER_STARTER_CONFIG = `// oh-my-colon3 user config. It applies to every project.
+// A project config in .omc3/config.jsonc overrides it.
+// Run \`omc3 config show --defaults\` to see the built-in roles and limits.
 {
   "$schema": "${SCHEMA_URL}",
   "version": 1,
   // "profile": "prototype",
   // Example: a profile that builds like prototype, with failure proofs and fast implementation.
-  // Run \`omt profile show <name>\` to see the workflow, roles, and limits that a profile resolves to.
+  // Run \`omc3 profile show <name>\` to see the workflow, roles, and limits that a profile resolves to.
   // "profiles": {
   //   "fast-proto": {
   //     "description": "Prototype with failure proofs and fast execute.",
@@ -31,21 +31,21 @@ export const USER_STARTER_CONFIG = `// oh-my-t3 user config. It applies to every
   "limits": {
     // "maxReviewRounds": 4,
   },
-  // omt install and omt doctor check for a new omt once a day (they ask the npm registry).
+  // omc3 install and omc3 doctor check for a new omc3 once a day (they ask the npm registry).
   // Set "off" to stop the check, or "apply" to also update at a terminal.
   // "update": "off",
 }
 `;
 
-export const PROJECT_STARTER_CONFIG = `// oh-my-t3 project config. It overrides the user config for this project.
-// Run \`omt config show --defaults\` to see the built-in roles and limits,
-// and \`omt profile show\` to see the effective config.
+export const PROJECT_STARTER_CONFIG = `// oh-my-colon3 project config. It overrides the user config for this project.
+// Run \`omc3 config show --defaults\` to see the built-in roles and limits,
+// and \`omc3 profile show\` to see the effective config.
 {
   "$schema": "${SCHEMA_URL}",
   "version": 1,
   // "profile": "prototype",
   // Example: a profile that builds like prototype, with failure proofs and fast implementation.
-  // Run \`omt profile show <name>\` to see the workflow, roles, and limits that a profile resolves to.
+  // Run \`omc3 profile show <name>\` to see the workflow, roles, and limits that a profile resolves to.
   // "profiles": {
   //   "fast-proto": {
   //     "description": "Prototype with failure proofs and fast execute.",
@@ -68,7 +68,7 @@ export const PROJECT_STARTER_CONFIG = `// oh-my-t3 project config. It overrides 
 }
 `;
 
-// The starter used by omt install.
+// The starter used by omc3 install.
 export function starterConfig(scope: "user" | "project", harnesses?: string[]): string {
   const starter = scope === "project" ? PROJECT_STARTER_CONFIG : USER_STARTER_CONFIG;
   return harnesses === undefined ? starter : setTopLevelValue(starter, "harnesses", harnesses);

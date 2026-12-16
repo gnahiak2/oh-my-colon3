@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CliContext } from "../src/types.ts";
-import { OmtError } from "../src/util/errors.ts";
+import { Omc3Error } from "../src/util/errors.ts";
 import { onTestFinished } from "bun:test";
 
 export const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -32,16 +32,16 @@ export const GIT = findTool("git", "/usr/bin/git");
 export const NODE = findTool("node", process.execPath);
 
 // Creates a temp directory that the test runner removes after the test, even when it fails.
-export function tempDir(prefix = "omt-test-"): string {
+export function tempDir(prefix = "omc3-test-"): string {
   const path = mkdtempSync(join(tmpdir(), prefix));
   onTestFinished(() => rmSync(path, { recursive: true, force: true }));
   return path;
 }
 
-export const OMT_GITIGNORE = "ledger.jsonl\nevidence/\nbin/\ninstall.json\nbackups/\nplans/\nlocks/\nguardrails.md\ngrills/\n";
+export const OMC3_GITIGNORE = "ledger.jsonl\nevidence/\nbin/\ninstall.json\nbackups/\nplans/\nlocks/\nguardrails.md\ngrills/\n";
 
-export function omtExit(code: number): (error: unknown) => error is OmtError {
-  return (error: unknown): error is OmtError => error instanceof OmtError && error.exitCode === code;
+export function omc3Exit(code: number): (error: unknown) => error is Omc3Error {
+  return (error: unknown): error is Omc3Error => error instanceof Omc3Error && error.exitCode === code;
 }
 
 export function writeFile(path: string, text: string): void {
@@ -49,28 +49,34 @@ export function writeFile(path: string, text: string): void {
   writeFileSync(path, text);
 }
 
-// A child-process environment where every variable that affects omt paths points into `root`.
+// A child-process environment where every variable that affects omc3 paths points into `root`.
 export function childEnv(root: string): NodeJS.ProcessEnv {
   const home = join(root, "home");
   const tmp = join(root, "tmp");
   mkdirSync(tmp, { recursive: true });
-  return {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     HOME: home,
     USERPROFILE: home,
-    OMT_CONFIG_DIR: join(home, ".config", "oh-my-t3"),
+    OMC3_CONFIG_DIR: join(home, ".config", "oh-my-colon3"),
     XDG_CONFIG_HOME: join(home, ".config"),
     CLAUDE_CONFIG_DIR: join(home, ".claude"),
-    T3CODE_HOME: join(home, ".t3"),
+    COLON3CODE_HOME: join(home, ".colon3code"),
     TMPDIR: tmp,
     TMP: tmp,
     TEMP: tmp,
     // The daily update check is on by default; a test that needs it removes this variable.
     NO_UPDATE_NOTIFIER: "1",
   };
+  // The app sets COLON3CODE_CLI_PATH, COLON3CODE_THREAD_ID, and COLON3CODE_WORKFLOWS in an agent shell,
+  // and this test run may inherit them, so a child gets only the temp home above.
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("COLON3CODE_") && name !== "COLON3CODE_HOME") delete env[name];
+  }
+  return env;
 }
 
-export function spawnOmt(args: string[], { root, cwd = root, env = {}, input = "" }: {
+export function spawnOmc3(args: string[], { root, cwd = root, env = {}, input = "" }: {
   root: string;
   cwd?: string;
   env?: NodeJS.ProcessEnv;

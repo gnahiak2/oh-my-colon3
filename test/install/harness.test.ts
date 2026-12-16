@@ -2,7 +2,7 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { childEnv, spawnOmt, tempDir, writeFile } from "../helpers.ts";
+import { childEnv, spawnOmc3, tempDir, writeFile } from "../helpers.ts";
 
 function codexOnlyMachine() {
   const root = tempDir();
@@ -13,10 +13,10 @@ function codexOnlyMachine() {
   writeFile(codex, "#!/bin/sh\nexit 0\n");
   chmodSync(codex, 0o755);
   const env: NodeJS.ProcessEnv = { ...childEnv(root), PWD: project, PATH: bin };
-  const settings = join(env.T3CODE_HOME as string, "userdata", "settings.json");
+  const settings = join(env.COLON3CODE_HOME as string, "userdata", "settings.json");
   writeFile(settings, JSON.stringify({ providerInstances: { claudeAgent: { driver: "claudeAgent", enabled: false } } }));
-  const config = join(project, ".omt3", "config.jsonc");
-  const cli = (args: string[]) => spawnOmt(args, { root, cwd: project, env });
+  const config = join(project, ".omc3", "config.jsonc");
+  const cli = (args: string[]) => spawnOmc3(args, { root, cwd: project, env });
   return { bin, settings, config, cli };
 }
 

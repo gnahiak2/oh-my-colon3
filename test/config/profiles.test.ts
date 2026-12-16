@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
 import { loadConfig } from "../../src/config/load.ts";
 import { mergeLayer } from "../../src/config/merge.ts";
 import { validateLayer, validateMergedProfiles, WORKFLOW_RULES } from "../../src/config/validate.ts";
-import type { OmtConfig, ProfileConfig, Workflow } from "../../src/types.ts";
+import type { Omc3Config, ProfileConfig, Workflow } from "../../src/types.ts";
 import { fakeContext, tempDir, writeFile } from "../helpers.ts";
 import { runOk } from "../run.ts";
 
@@ -19,8 +19,8 @@ function merge(value: unknown, base = DEFAULT_CONFIG) {
 function setup() {
   const ctx = fakeContext({ root: tempDir() });
   mkdirSync(join(ctx.cwd, ".git"));
-  const userPath = join(ctx.homedir, ".config", "oh-my-t3code", "config.jsonc");
-  const projectPath = join(ctx.cwd, ".omt3", "config.jsonc");
+  const userPath = join(ctx.homedir, ".config", "oh-my-colon3", "config.jsonc");
+  const projectPath = join(ctx.cwd, ".omc3", "config.jsonc");
   const load = () => loadConfig(ctx);
   const write = (path: string, value: unknown) => writeFile(path, JSON.stringify(value));
   return { ctx, userPath, projectPath, load, write };
@@ -372,7 +372,7 @@ test("root profile rejects invalid names and unknown names, including inherited 
     assert.equal(checked.layer.profile, undefined);
     assert.deepEqual(checked.issues.map((issue) => issue.path), ["profile"]);
   }
-  const config: OmtConfig = { ...DEFAULT_CONFIG, profile: "constructor" };
+  const config: Omc3Config = { ...DEFAULT_CONFIG, profile: "constructor" };
   assert.deepEqual(validateMergedProfiles(config).map((issue) => issue.path), ["profile"]);
 });
 
@@ -380,9 +380,9 @@ test("config show prints the planned defaults and the roles.test warning", async
   const { ctx, write, projectPath } = setup();
   const options = { homedir: ctx.homedir, cwd: ctx.cwd, env: ctx.env };
   const defaults = await runOk(["config", "show", "--defaults"], options);
-  const printed = JSON.parse(defaults.ctx.out()) as OmtConfig;
+  const printed = JSON.parse(defaults.ctx.out()) as Omc3Config;
   assert.equal(printed.limits.maxReviewRounds, 4);
-  // omt update of v0.7.1 reads this output and rejects defaults without limits.maxParallel, so the first update fails.
+  // omc3 update of v0.7.1 reads this output and rejects defaults without limits.maxParallel, so the first update fails.
   assert.equal((printed.limits as unknown as Record<string, unknown>).maxParallel, 6);
   assert.ok(printed.roles.qa);
   assert.equal(Object.hasOwn(printed.roles, "guardrail"), false);

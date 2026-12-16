@@ -8,7 +8,7 @@ import {
   findProjectRoot,
   isWithin,
   manifestPath,
-  omtDir,
+  omc3Dir,
   plansDir,
   projectClaudeSettingsPath,
   projectConfigPath,
@@ -21,7 +21,7 @@ import {
 } from "../paths.ts";
 import { loadConfig } from "../config/load.ts";
 import type { Capabilities, CliContext, HarnessReport } from "../types.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { errorCode, hashDir, isSymlink, lstatIfExists, pathExists, readFileIfExists, realOrSelf } from "../util/fs.ts";
 import { plural } from "../util/output.ts";
 import { planHookRemoval } from "./claudeHook.ts";
@@ -134,7 +134,7 @@ async function assertProjectRoot(ctx: CliContext, root: string): Promise<void> {
     [project.agents, user.agents],
     [project.claude, user.claude],
     [projectClaudeSettingsPath(root), claudeSettingsPath(ctx.env, ctx.homedir)],
-    [omtDir(root), configDir(ctx.env, ctx.homedir)],
+    [omc3Dir(root), configDir(ctx.env, ctx.homedir)],
   ];
   const resolved = await Promise.all(pairs.map(async ([a, b]) => [await resolveReal(a), await resolveReal(b)]));
   if (resolved.some(([a, b]) => a === b)) {
@@ -161,13 +161,13 @@ export async function scopePaths(ctx: CliContext, scope: InstallScope): Promise<
   const root = findProjectRoot(ctx.cwd);
   await assertProjectRoot(ctx, root);
   const roots = projectSkillRoots(root);
-  for (const path of [omtDir(root), roots.agents, roots.claude]) await projectWriteTarget(root, path);
+  for (const path of [omc3Dir(root), roots.agents, roots.claude]) await projectWriteTarget(root, path);
   return {
     scope,
     root,
     agentsRoot: roots.agents,
     linkRoots: { claude: roots.claude },
-    stateDir: omtDir(root),
+    stateDir: omc3Dir(root),
     configPath: projectConfigPath(root),
     manifestPath: projectManifestPath(root),
     settingsPath: projectClaudeSettingsPath(root),
@@ -184,17 +184,17 @@ export interface ProjectInstallSteps {
   excludeFile?: ManifestExcludeFile; // what the install changed in the exclude file
   shared?: boolean; // the exclude file serves other worktrees too
   gitignoreRestore?: { before: string; sha256: string };
-  omtDirCreated: boolean;
+  omc3DirCreated: boolean;
   settingsCreated: boolean;
-  configCreated: boolean; // an install created .omt3/config.jsonc
-  gitignoreCreated: boolean; // an install created .omt3/.gitignore
+  configCreated: boolean; // an install created .omc3/config.jsonc
+  gitignoreCreated: boolean; // an install created .omc3/.gitignore
   existing: ManifestExisting; // skills and links in place before the first install; the uninstall keeps them
   missingDirs: string[]; // directories absent before this run; the manifest records the ones the run creates
 }
 
 export interface InstallPlan {
   scope: InstallScope;
-  sync?: boolean; // omt update: conflicts are kept, and a kept path changes no ownership
+  sync?: boolean; // omc3 update: conflicts are kept, and a kept path changes no ownership
   version: string;
   targets: TargetName[];
   agentsRoot: string;
@@ -225,7 +225,7 @@ export interface ProjectUninstallSteps {
   root: string;
   shim?: { path: string; action: PlanAction };
   exclude?: FileStep;
-  gitignore?: FileStep; // gives back an existing .omt3/.gitignore that a --no-git-exclude install appended to
+  gitignore?: FileStep; // gives back an existing .omc3/.gitignore that a --no-git-exclude install appended to
   files: CreatedFileStep[];
   backupsDir: string;
   backupsIgnore?: ManifestFile; // the backups .gitignore that an install created; removed when it is the last file there
@@ -273,7 +273,7 @@ export interface InstallOptions {
   scope?: InstallScope;
   gitExclude?: boolean; // project scope only; default true
   capabilities?: Capabilities | undefined; // for the harness detection
-  sync?: boolean; // omt update: keep each conflict, create no config, detect no harness, ignore force
+  sync?: boolean; // omc3 update: keep each conflict, create no config, detect no harness, ignore force
 }
 
 async function isRegularFile(path: string): Promise<boolean> {
@@ -377,9 +377,9 @@ function excludeEntries(
   );
   const rel = (path: string) => excludePattern(top, path);
   const entries = [...[...skills].sort().map((path) => excludePattern(top, path, true)), ...[...links].sort().map(rel)];
-  const omt = omtDir(root);
+  const omc3 = omc3Dir(root);
   entries.push(scratchPattern(top, plan.agentsRoot));
-  entries.push(excludePattern(top, dirname(project.shim.path), true), rel(projectManifestPath(root)), excludePattern(top, join(omt, "backups"), true));
+  entries.push(excludePattern(top, dirname(project.shim.path), true), rel(projectManifestPath(root)), excludePattern(top, join(omc3, "backups"), true));
   if (project.configCreated) entries.push(rel(plan.config.path));
   if (project.gitignoreCreated) entries.push(rel(project.gitignore.path));
   if (project.settingsCreated) entries.push(rel(projectClaudeSettingsPath(root)));
@@ -459,13 +459,13 @@ async function planProjectInstall(
 ): Promise<ProjectInstallSteps> {
   const previous = plan.previous?.project;
   const previousDirs = new Set(previous?.dirs ?? []);
-  const omtDirCreated = previous?.omtDirCreated === true || !(await pathExists(omtDir(root)));
+  const omc3DirCreated = previous?.omc3DirCreated === true || !(await pathExists(omc3Dir(root)));
   // The retired hook was the only reason an install created the settings file, so the record stays as it was.
   const settingsCreated = previous?.settingsCreated === true;
   const configCreated =
     plan.config.action === "create" || (plan.previous?.config?.path === plan.config.path && plan.previous.config.created);
   const plans = plansDir(root);
-  const gitignorePath = join(omtDir(root), ".gitignore");
+  const gitignorePath = join(omc3Dir(root), ".gitignore");
   const gitignoreBefore = await readFileIfExists(gitignorePath);
   // A dangling symlink is the user's, like a dangling settings link: the install leaves it alone, so it
   // never creates a file outside the project.
@@ -496,7 +496,7 @@ async function planProjectInstall(
     shim.reason = "exists and is not a file";
   } else if (shimBefore !== undefined && !isManagedShim(shimBefore)) {
     shim.action = "conflict";
-    shim.reason = "exists and is not managed by omt";
+    shim.reason = "exists and is not managed by omc3";
   }
   const steps: ProjectInstallSteps = {
     root,
@@ -505,7 +505,7 @@ async function planProjectInstall(
       ? { path: gitignorePath, before: undefined, after: "", action: "keep", reason: "a dangling symlink; left alone" }
       : { path: gitignorePath, before: gitignoreBefore, after: gitignoreAfter, action: fileAction(gitignoreBefore, gitignoreAfter) },
     shim,
-    omtDirCreated,
+    omc3DirCreated,
     settingsCreated,
     configCreated,
     gitignoreCreated,
@@ -560,7 +560,7 @@ async function planHarnesses(ctx: CliContext, config: ConfigStep, capabilities?:
   const effective = (await loadConfig(ctx)).config.harnesses ?? DEFAULT_HARNESSES;
   return sameDrivers(effective, report.recommended) || report.recommended.length === 0
     ? { report }
-    : { report, hint: "run omt detect --write" };
+    : { report, hint: "run omc3 detect --write" };
 }
 
 export async function buildInstallPlan(ctx: CliContext, options: InstallOptions): Promise<InstallPlan> {
@@ -596,7 +596,7 @@ export async function buildInstallPlan(ctx: CliContext, options: InstallOptions)
   const config: ConfigStep = { path: paths.configPath, action: (await pathExists(paths.configPath)) ? "unchanged" : "create" };
   if (sync && config.action === "create") {
     config.action = "keep";
-    config.reason = "absent; omt update creates no config";
+    config.reason = "absent; omc3 update creates no config";
   }
   const plan: InstallPlan = {
     scope,
@@ -620,7 +620,7 @@ export async function buildInstallPlan(ctx: CliContext, options: InstallOptions)
     for (const link of links) {
       if (link.action !== "create" || !unmanaged.has(link.name)) continue;
       link.action = "keep";
-      link.reason = "points at a skill that omt does not manage";
+      link.reason = "points at a skill that omc3 does not manage";
     }
   }
   if (!sync) plan.harnesses = await planHarnesses(ctx, plan.config, options.capabilities);
@@ -637,10 +637,10 @@ export async function buildInstallPlan(ctx: CliContext, options: InstallOptions)
       step.action = "keep";
       step.reason =
         step.reason !== "locally modified"
-          ? "not managed by omt"
+          ? "not managed by omc3"
           : (step as SkillStep).retired === true
-            ? `locally modified; ${RETIRED_REASON}; omt install --force backs it up and removes it`
-            : "locally modified; omt install --force replaces it";
+            ? `locally modified; ${RETIRED_REASON}; omc3 install --force backs it up and removes it`
+            : "locally modified; omc3 install --force replaces it";
     }
   } else if (options.force) {
     for (const step of replaceableSteps(plan)) {
@@ -654,10 +654,10 @@ export async function buildInstallPlan(ctx: CliContext, options: InstallOptions)
 }
 
 // A remove step for each settings file that still holds the retired Claude prompt hook: the scope's
-// settings file and each one that the manifest records, once per real file. Each step drops only the omt
+// settings file and each one that the manifest records, once per real file. Each step drops only the omc3
 // entry and backs the old file up; it never deletes a settings file or reads a recorded backup.
 // With `skipInvalid`, a settings file that is not a valid settings object is left alone and its records stay,
-// so an install or update never fails on a file that omt only cleans, and a later run retries it.
+// so an install or update never fails on a file that omc3 only cleans, and a later run retries it.
 async function planHookRemovals(
   paths: ScopePaths,
   manifest: Manifest | undefined,
@@ -679,7 +679,7 @@ async function planHookRemovals(
       const change = await planHookRemoval(settingsPath);
       if (change !== undefined) hooks.push(change);
     } catch (error) {
-      if (!skipInvalid || !(error instanceof OmtError) || error.code !== "claude_settings") throw error;
+      if (!skipInvalid || !(error instanceof Omc3Error) || error.code !== "claude_settings") throw error;
       kept.push(...records);
     }
   }
@@ -810,8 +810,8 @@ async function nativeRealOrSelf(path: string): Promise<string> {
 
 async function planProjectUninstall(root: string, manifest: Manifest | undefined, paths: ScopePaths): Promise<ProjectUninstallSteps> {
   const created = new Set(manifest?.project?.dirs ?? []);
-  const omt = omtDir(root);
-  const backupsDir = join(omt, "backups");
+  const omc3 = omc3Dir(root);
+  const backupsDir = join(omc3, "backups");
   const candidates = [
     dirname(projectShimPath(root)),
     backupsDir,
@@ -819,7 +819,7 @@ async function planProjectUninstall(root: string, manifest: Manifest | undefined
     paths.agentsRoot,
     dirname(paths.agentsRoot),
     ...Object.values(paths.linkRoots).flatMap((dir) => [dir, dirname(dir)]),
-    omt,
+    omc3,
   ];
   const steps: ProjectUninstallSteps = {
     root,
@@ -829,10 +829,10 @@ async function planProjectUninstall(root: string, manifest: Manifest | undefined
   };
   const shimPath = manifest?.project?.shim ?? projectShimPath(root);
   if ((await isRegularFile(shimPath)) && isManagedShim(await readFileIfExists(shimPath))) steps.shim = { path: shimPath, action: "remove" };
-  const gitignorePath = join(omt, ".gitignore");
+  const gitignorePath = join(omc3, ".gitignore");
   // The evidence stays, and so does a ledger of an earlier release that no update removed, so a created
-  // .omt3/.gitignore stays to keep them out of git.
-  const dataStays = (await pathExists(join(omt, "ledger.jsonl"))) || (await pathExists(evidenceDir(root)));
+  // .omc3/.gitignore stays to keep them out of git.
+  const dataStays = (await pathExists(join(omc3, "ledger.jsonl"))) || (await pathExists(evidenceDir(root)));
   for (const file of manifest?.project?.files ?? []) {
     if (file.path === paths.configPath) continue;
     if (file.path === join(backupsDir, ".gitignore")) {
@@ -899,7 +899,7 @@ function reducedManifest(
     hooks: [],
     backups: [],
     project: {
-      omtDirCreated: manifest.project?.omtDirCreated === true,
+      omc3DirCreated: manifest.project?.omc3DirCreated === true,
       settingsCreated: stays.settings,
       ...(gitExclude === undefined ? {} : { gitExclude }),
       ...(excludeFile === undefined ? {} : { excludeFile }),
@@ -1033,7 +1033,7 @@ export async function buildUninstallPlan(
     const text = await readFileIfExists(configPath);
     if (!created) {
       config.action = "keep";
-      config.reason = "not created by omt install";
+      config.reason = "not created by omc3 install";
     } else if (recorded !== undefined && text !== undefined && sha256(text) === recorded.sha256) {
       config.action = "remove";
     } else if (!options.purge) {
@@ -1054,7 +1054,7 @@ export async function buildUninstallPlan(
   };
   // The manifest keeps the record of a kept workflow file, so a later uninstall still removes it.
   if (plan.workflows.some((step) => step.action === "keep") && plan.manifest.action === "remove") {
-    plan.manifest = { ...plan.manifest, action: "keep", reason: "a T3 workflow file is kept" };
+    plan.manifest = { ...plan.manifest, action: "keep", reason: "a :3 Code workflow file is kept" };
   }
   if (paths.root !== undefined) {
     plan.project = await planProjectUninstall(paths.root, manifest, paths);
@@ -1107,13 +1107,13 @@ function line(action: PlanAction, subject: string, reason?: string): string {
 // The lines are info, not plan actions, so they sit deeper than the two-space action lines.
 function renderHarnesses(step: HarnessStep, config: ConfigStep): string {
   const { report } = step;
-  let text = `Harnesses (${report.source === "local" ? "T3 settings and PATH" : "capabilities"}):\n`;
+  let text = `Harnesses (${report.source === "local" ? ":3 Code settings and PATH" : "capabilities"}):\n`;
   for (const harness of report.harnesses) text += `    ${formatHarnessLine(harness)}`;
   if (config.harnesses !== undefined) {
     text += `    the starter config gets "harnesses": ${formatHarnessValue(config.harnesses)}\n`;
     for (const effect of harnessEffects(config.harnesses)) text += `    ${effect}\n`;
   }
-  if (report.recommended.length === 0) text += "    no harness detected; sign in to Claude Code or Codex, then run omt detect\n";
+  if (report.recommended.length === 0) text += "    no harness detected; sign in to Claude Code or Codex, then run omc3 detect\n";
   if (step.hint !== undefined) {
     text += `    the config's harnesses differ from the recommendation ${allDetected(report) ? "(no key)" : formatHarnessValue(report.recommended)}; ${step.hint}\n`;
   }
@@ -1139,11 +1139,11 @@ export function renderInstallPlan(plan: InstallPlan): string {
     text += "Hooks:\n";
     for (const hook of plan.hooks) text += line(hook.action, `Claude UserPromptSubmit in ${hook.settingsPath}`, "retired");
     for (const path of new Set(plan.keptHooks.map((hook) => hook.settingsPath))) {
-      text += line("keep", `Claude UserPromptSubmit in ${path}`, "retired; not valid JSON, so fix the file and run omt update again");
+      text += line("keep", `Claude UserPromptSubmit in ${path}`, "retired; not valid JSON, so fix the file and run omc3 update again");
     }
   }
   if (plan.workflows !== undefined && (plan.workflows.steps.length > 0 || plan.workflows.skipped !== undefined)) {
-    text += `T3 workflows (${plan.workflows.dir}):\n`;
+    text += `:3 Code workflows (${plan.workflows.dir}):\n`;
     if (plan.workflows.skipped !== undefined) text += `  skip     (${plan.workflows.skipped})\n`;
     for (const step of plan.workflows.steps) text += line(step.action, step.name, step.reason);
   }
@@ -1176,7 +1176,7 @@ export function renderUninstallPlan(plan: UninstallPlan): string {
   if (plan.hooks.length === 0) text += "  none\n";
   for (const hook of plan.hooks) text += line(hook.action, `Claude UserPromptSubmit in ${hook.settingsPath}`, "retired");
   if (plan.workflows.length > 0) {
-    text += "T3 workflows:\n";
+    text += ":3 Code workflows:\n";
     for (const step of plan.workflows) text += line(step.action, step.path, step.reason);
   }
   text += "Config:\n";

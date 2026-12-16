@@ -1,4 +1,4 @@
-import type { ConfigIssue, ConfigLayer, ModelConfig, OmtConfig, ProfileConfig, RoleConfig, WorkflowLayer } from "../types.ts";
+import type { ConfigIssue, ConfigLayer, ModelConfig, Omc3Config, ProfileConfig, RoleConfig, WorkflowLayer } from "../types.ts";
 import { PRESET_PROFILE_NAMES } from "./validate.ts";
 
 const REQUIRED_FOR_NEW_ROLE = ["description", "access", "chain"] as const;
@@ -52,10 +52,10 @@ function mergeProfile(base: ProfileConfig, layer: Partial<ProfileConfig>): Profi
 }
 
 export function mergeLayer(
-  base: OmtConfig,
+  base: Omc3Config,
   layer: ConfigLayer,
   source: string,
-): { config: OmtConfig; issues: ConfigIssue[] } {
+): { config: Omc3Config; issues: ConfigIssue[] } {
   const config = structuredClone(base);
   const issues: ConfigIssue[] = [];
   for (const [name, value] of Object.entries(structuredClone(layer.roles ?? {}))) {

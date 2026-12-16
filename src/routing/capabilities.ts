@@ -5,13 +5,13 @@ import type {
   OptionDescriptor,
   ProviderCapability,
 } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { isRecord } from "../util/json.ts";
 
 type Json = Record<string, unknown>;
 
 function fail(message: string): never {
-  throw new OmtError("capabilities_parse", `capabilities: ${message}`, {
+  throw new Omc3Error("capabilities_parse", `capabilities: ${message}`, {
     hint: "pass the saved result of the orchestrator_capabilities tool",
   });
 }
@@ -81,7 +81,7 @@ function parseChoice(value: unknown, where: string): OptionChoice {
   return choice;
 }
 
-// Newer T3 builds send an option as { id, values, default } with no type and no choice objects.
+// Newer :3 Code builds send an option as { id, values, default } with no type and no choice objects.
 function parseCompactDescriptor(obj: Json, where: string): OptionDescriptor {
   const id = requiredString(obj, "id", where);
   const values = optionalArray(obj, "values", where);

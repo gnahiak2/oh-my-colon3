@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { main } from "../src/main.ts";
-import { PACKAGE_ROOT, fakeContext, spawnOmt, tempDir } from "./helpers.ts";
+import { PACKAGE_ROOT, fakeContext, spawnOmc3, tempDir } from "./helpers.ts";
 
 const COMMAND_NAMES = [
   "install",
@@ -31,13 +31,13 @@ test("the retired ledger, lock, hook, and migrate commands are unknown and exit 
 
 function runCli(args: string[]) {
   const root = tempDir();
-  return spawnOmt(args, { root });
+  return spawnOmc3(args, { root });
 }
 
 test("--help lists every command and exits 0", () => {
   const result = runCli(["--help"]);
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /^Usage: omt <command>/);
+  assert.match(result.stdout, /^Usage: omc3 <command>/);
   for (const name of COMMAND_NAMES) {
     assert.match(result.stdout, new RegExp(`^  ${name} `, "m"));
   }
@@ -75,26 +75,26 @@ test("an unknown command is a usage error with exit 2", () => {
   const result = runCli(["nope"]);
   assert.equal(result.code, 2);
   assert.equal(result.stdout, "");
-  assert.match(result.stderr, /^omt: unknown command "nope"\nhint: /);
+  assert.match(result.stderr, /^omc3: unknown command "nope"\nhint: /);
 });
 
 test("help with an unknown command is a usage error with exit 2", () => {
   const result = runCli(["help", "nope"]);
   assert.equal(result.code, 2);
   assert.equal(result.stdout, "");
-  assert.equal(result.stderr, `omt: unknown command "nope"\nhint: run "omt --help" to see the commands\n`);
+  assert.equal(result.stderr, `omc3: unknown command "nope"\nhint: run "omc3 --help" to see the commands\n`);
 });
 
 test("an unknown global option is a usage error with exit 2", () => {
   const result = runCli(["--nope"]);
   assert.equal(result.code, 2);
-  assert.match(result.stderr, /^omt: unknown option "--nope"/);
+  assert.match(result.stderr, /^omc3: unknown option "--nope"/);
 });
 
 test("install --help prints the install usage and exits 0", () => {
   const result = runCli(["install", "--help"]);
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /^Usage: omt install /);
+  assert.match(result.stdout, /^Usage: omc3 install /);
   assert.match(result.stdout, /--dry-run/);
 });
 
@@ -102,11 +102,11 @@ test("every command accepts -h", async () => {
   for (const name of COMMAND_NAMES) {
     const ctx = fakeContext({ root: tempDir() });
     assert.equal(await main([name, "-h"], ctx), 0, name);
-    assert.match(ctx.out(), new RegExp(`^Usage: omt ${name}`), name);
+    assert.match(ctx.out(), new RegExp(`^Usage: omc3 ${name}`), name);
   }
 });
 
-test("an unexpected error prints omt: unexpected error and returns 1", async () => {
+test("an unexpected error prints omc3: unexpected error and returns 1", async () => {
   const ctx = fakeContext({
     root: tempDir(),
     stdout: () => {
@@ -114,5 +114,5 @@ test("an unexpected error prints omt: unexpected error and returns 1", async () 
     },
   });
   assert.equal(await main(["--version"], ctx), 1);
-  assert.equal(ctx.err(), "omt: unexpected error: boom\n");
+  assert.equal(ctx.err(), "omc3: unexpected error: boom\n");
 });

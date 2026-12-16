@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { PACKAGE_ROOT } from "../helpers.ts";
 import { SKILLS_DIR, readSkill } from "./shared.ts";
 
-const USER_INVOKED = ["omt", "omt-climb"];
+const USER_INVOKED = ["omc3", "omc3-climb"];
 
 function parseFrontmatter(text: string): Record<string, string> {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
@@ -51,13 +51,13 @@ function relativeLinks(markdown: string): string[] {
 
 test("the bundled skills are all present", () => {
   assert.deepEqual(skillDirs().sort(), [
-    "omt",
-    "omt-climb",
-    "omt-code-review",
-    "omt-design",
-    "omt-plan",
-    "omt-setup",
-    "omt-ulw",
+    "omc3",
+    "omc3-climb",
+    "omc3-code-review",
+    "omc3-design",
+    "omc3-plan",
+    "omc3-setup",
+    "omc3-ulw",
   ]);
 });
 
@@ -66,7 +66,7 @@ for (const name of skillDirs()) {
     const text = readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8");
     const fields = parseFrontmatter(text);
     assert.equal(fields.name, name);
-    // Without the omt CLI the skills do not work, so `npx skills add` must not offer them.
+    // Without the omc3 CLI the skills do not work, so `npx skills add` must not offer them.
     assert.match(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "", /^metadata:\r?\n[ \t]+internal: true$/m, "metadata.internal");
     const description = fields.description ?? "";
     assert.ok(description.length >= 1 && description.length <= 1024, `description length ${description.length}`);
@@ -125,7 +125,7 @@ test("every #anchor in a skill link names a heading of its target file", () => {
 
 test("each numbered step of a workflow skill ends with a Done when line", () => {
   const missing: string[] = [];
-  for (const name of skillDirs().filter((dir) => dir !== "omt")) {
+  for (const name of skillDirs().filter((dir) => dir !== "omc3")) {
     const text = readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8");
     const steps = text.split(/\n(?=### )/).slice(1).filter((step) => /^### (?:PR )?\d/.test(step));
     for (const step of steps) {
@@ -138,9 +138,9 @@ test("each numbered step of a workflow skill ends with a Done when line", () => 
 
 test("each mode-check step calls t3_thread_configure, and no skill reads modes from orchestrator_capabilities (common)", () => {
   const modeSteps: Record<string, string> = {
-    "omt-plan": "### 0. ",
-    "omt-design": "### 0. ",
-    "omt-code-review": "### 0. ",
+    "omc3-plan": "### 0. ",
+    "omc3-design": "### 0. ",
+    "omc3-code-review": "### 0. ",
   };
   for (const [name, heading] of Object.entries(modeSteps)) {
     const text = readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8");
@@ -163,7 +163,7 @@ test("each mode-check step calls t3_thread_configure, and no skill reads modes f
 });
 
 test("the mode check calls t3_thread_configure with no arguments, so it cannot set the model", () => {
-  const delegation = readFileSync(join(SKILLS_DIR, "omt", "references", "delegation.md"), "utf8");
+  const delegation = readFileSync(join(SKILLS_DIR, "omc3", "references", "delegation.md"), "utf8");
   assert.match(delegation, /It calls `t3_thread_configure` with no arguments\./);
   assert.match(delegation, /Pass no `threadId` and no `modelSelection`, so that the call only reads\./);
   assert.match(delegation, /acp-mcp-call t3_thread_configure '\{\}'/);
@@ -178,21 +178,21 @@ test("the mode check calls t3_thread_configure with no arguments, so it cannot s
   assert.deepEqual(offenders, []);
 });
 
-// The router skill is retired; the omt folder holds only shared references and must not show up as a workflow.
-test("the omt skill is a hidden stub with no workflow list", () => {
-  const stub = readFileSync(join(SKILLS_DIR, "omt", "SKILL.md"), "utf8");
+// The router skill is retired; the omc3 folder holds only shared references and must not show up as a workflow.
+test("the omc3 skill is a hidden stub with no workflow list", () => {
+  const stub = readFileSync(join(SKILLS_DIR, "omc3", "SKILL.md"), "utf8");
   assert.match(stub, /^disable-model-invocation: true$/m);
   assert.match(stub, /^user-invocable: false$/m);
-  assert.doesNotMatch(stub, /## Workflows|omt-research/);
+  assert.doesNotMatch(stub, /## Workflows|omc3-research/);
 });
 
-test("skills name the shared evidence directory, not a bare .omt3/evidence/ path (common)", () => {
+test("skills name the shared evidence directory, not a bare .omc3/evidence/ path (common)", () => {
   const offenders = walk(SKILLS_DIR)
     .filter((path) => path.endsWith(".md"))
-    .filter((path) => readFileSync(path, "utf8").includes(".omt3/evidence"))
+    .filter((path) => readFileSync(path, "utf8").includes(".omc3/evidence"))
     .map((path) => relative(PACKAGE_ROOT, path));
   assert.deepEqual(offenders, []);
-  for (const name of ["omt-code-review"]) {
-    assert.match(readSkill(name), /`omt paths --evidence`/, name);
+  for (const name of ["omc3-code-review"]) {
+    assert.match(readSkill(name), /`omc3 paths --evidence`/, name);
   }
 });

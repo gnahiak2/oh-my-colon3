@@ -7,14 +7,14 @@ import { RESULT_KINDS } from "../../src/types.ts";
 import { SKILLS_DIR } from "./shared.ts";
 
 test("a persona file exists for every default role and for custom roles", () => {
-  const rolesDir = join(SKILLS_DIR, "omt", "references", "roles");
+  const rolesDir = join(SKILLS_DIR, "omc3", "references", "roles");
   for (const role of [...Object.keys(DEFAULT_CONFIG.roles), "_generic"]) {
     assert.ok(existsSync(join(rolesDir, `${role}.md`)), `missing roles/${role}.md`);
   }
 });
 
 test("a contract file holding one text block exists for every result kind", () => {
-  const resultsDir = join(SKILLS_DIR, "omt", "references", "results");
+  const resultsDir = join(SKILLS_DIR, "omc3", "references", "results");
   for (const kind of RESULT_KINDS) {
     const text = readFileSync(join(resultsDir, `${kind}.md`), "utf8").trim();
     assert.match(text, /^```text\n[\s\S]+\n```$/, `results/${kind}.md`);

@@ -29,6 +29,6 @@ export async function versionSkewHint(ctx: Pick<CliContext, "build" | "cwd" | "e
   const scope = project === undefined ? "user" : "project";
   const installed = project ?? (await manifestVersion(manifestPath(ctx.env, ctx.homedir)));
   if (installed === undefined || installed === null || installed === ctx.version) return undefined;
-  const command = scope === "project" ? "omt update --skills-only --project" : "omt update --skills-only";
-  return `hint: the ${scope} skills come from omt ${installed}, and this omt is ${ctx.version}; run "${command}" to sync them\n`;
+  const command = scope === "project" ? "omc3 update --skills-only --project" : "omc3 update --skills-only";
+  return `hint: the ${scope} skills come from omc3 ${installed}, and this omc3 is ${ctx.version}; run "${command}" to sync them\n`;
 }

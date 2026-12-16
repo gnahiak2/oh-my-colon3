@@ -4,17 +4,17 @@ import { usageError } from "../util/errors.ts";
 import { runUpdate } from "../update/flow.ts";
 import type { UpdateSeams } from "../update/flow.ts";
 
-export const summary = "Update the omt CLI with the command of its channel, then sync the skills.";
+export const summary = "Update the omc3 CLI with the command of its channel, then sync the skills.";
 
-export const usage = `Usage: omt update [--check] [--dry-run] [--yes] [--skills-only] [--project] [--json]
+export const usage = `Usage: omc3 update [--check] [--dry-run] [--yes] [--skills-only] [--project] [--json]
 
-Update the omt CLI with the command of the channel that installed it (npm,
-pnpm, or Bun global, or mise), then sync the skills in user scope and in
-each recorded project with the new CLI. A skill that you edited stays as it
+Update the omc3 CLI with the command of the channel that installed it (a
+clone, npm, pnpm, or Bun global, or mise), then sync the skills in user scope
+and in each recorded project with the new CLI. A skill that you edited stays as it
 is, and the output names it. Asks the npm registry for the latest version.
 Shows the plan first, then asks to apply it. Shows default settings changes
 and asks before accepting them. User overrides stay unchanged. It also
-removes what retired features left: skills that omt no longer ships, the
+removes what retired features left: skills that omc3 no longer ships, the
 Claude prompt hook, retired config keys, and each project's old ledger and
 lock files.
 
@@ -58,7 +58,7 @@ export async function run(ctx: CliContext, seams: UpdateSeams = {}): Promise<num
     if (other !== undefined) throw usageError(`--check cannot be used with ${String(other[0])}`, "--check writes nothing; run it alone, or with --json");
   }
   if (options.json && !options.check && !options.dryRun && !options.yes) {
-    throw usageError("--json needs --check, --dry-run, or --yes", "omt update asks before it applies, and JSON output cannot ask");
+    throw usageError("--json needs --check, --dry-run, or --yes", "omc3 update asks before it applies, and JSON output cannot ask");
   }
   return runUpdate(ctx, options, seams);
 }

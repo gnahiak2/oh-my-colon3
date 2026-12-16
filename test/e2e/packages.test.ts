@@ -12,7 +12,7 @@ test("npm, pnpm, and bun install the release as a dev dependency and run install
     const env = registry.env(manager, manager === "bun" ? tool.bunPath : tool.nodePath);
     const project = join(registry.root, manager);
     gitRepo(env.HOME!, project, { "package.json": JSON.stringify({ name: `test-${manager}`, private: true }) });
-    const pkg = `oh-my-t3@${registry.version}`;
+    const pkg = `oh-my-colon3@${registry.version}`;
     const args = manager === "npm"
       ? ["install", "--save-dev", "--no-audit", "--no-fund", "--prefer-offline", pkg]
       : manager === "pnpm"
@@ -20,23 +20,23 @@ test("npm, pnpm, and bun install the release as a dev dependency and run install
         : ["add", "--dev", "--registry", registry.registry, pkg];
     await run(tool[manager], args, project, env);
     const manifest = JSON.parse(readFileSync(join(project, "package.json"), "utf8")) as { devDependencies?: Record<string, string> };
-    assert.ok(manifest.devDependencies?.["oh-my-t3"], `${manager} must save a dev dependency`);
+    assert.ok(manifest.devDependencies?.["oh-my-colon3"], `${manager} must save a dev dependency`);
     const runner = manager === "npm" ? tool.npx : tool[manager];
     const runnerArgs = manager === "npm"
-      ? ["--no-install", "omt"]
+      ? ["--no-install", "omc3"]
       : manager === "pnpm"
-        ? ["--registry", registry.registry, "--config.minimum-release-age=0", "exec", "omt"]
-        : ["x", "--no-install", "omt"];
+        ? ["--registry", registry.registry, "--config.minimum-release-age=0", "exec", "omc3"]
+        : ["x", "--no-install", "omc3"];
     const version = await run(runner, [...runnerArgs, "--version"], project, env);
     assert.equal(version.trim(), registry.version, `${manager} must run the package version`);
     const install = await run(runner, [...runnerArgs, "install", "--project", "--yes"], project, env);
     assert.doesNotMatch(install, /^FAIL\b/m);
-    const doctor = await run(join(project, ".omt3", "bin", "omt"), ["doctor", "--project"], project, env);
+    const doctor = await run(join(project, ".omc3", "bin", "omc3"), ["doctor", "--project"], project, env);
     assert.doesNotMatch(doctor, /^FAIL\b/m);
     if (manager !== "npm") {
       // The bundle inlines the worktree setup runner, so setup writes its exact bytes with no templates/ folder.
-      await run(join(project, ".omt3", "bin", "omt"), ["worktree", "setup", "--yes"], project, env);
-      const runnerFile = readFileSync(join(project, ".t3", "omt-worktree-setup.mjs"), "utf8");
+      await run(join(project, ".omc3", "bin", "omc3"), ["worktree", "setup", "--yes"], project, env);
+      const runnerFile = readFileSync(join(project, ".t3", "omc3-worktree-setup.mjs"), "utf8");
       assert.equal(runnerFile, readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs"), "utf8"), `${manager} must write the bundled runner`);
     }
   }

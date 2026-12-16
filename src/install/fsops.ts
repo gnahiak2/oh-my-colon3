@@ -1,7 +1,7 @@
 import { cp, lstat, readlink, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ensureDir, errorCode, pathExists } from "../util/fs.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 
 // Resolves the nearest existing ancestor with realpath and appends the rest, so a missing
 // path under a symlinked directory still compares equal to its real location.
@@ -49,7 +49,7 @@ export async function projectWriteTarget(root: string, path: string): Promise<st
   const target = await resolveReal(path);
   const rel = relative(base, target);
   if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
-    throw new OmtError("unsafe_project_path", `refusing to write outside the project ${root}: ${path}`);
+    throw new Omc3Error("unsafe_project_path", `refusing to write outside the project ${root}: ${path}`);
   }
   return target;
 }

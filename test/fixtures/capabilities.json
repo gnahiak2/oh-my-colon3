@@ -468,7 +468,7 @@
       "canRunCrossProviderChildTask": false,
       "constraints": [
         "Provider instance is disabled.",
-        "OpenCode is disabled in T3 Code settings."
+        "OpenCode is disabled in :3 Code settings."
       ]
     }
   ]

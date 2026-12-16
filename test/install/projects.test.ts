@@ -15,7 +15,7 @@ function projectFixture() {
   const context = (argv: string[]) => fakeContext({
     root: f.root,
     packageRoot: f.packageRoot,
-    cliPath: "/opt/omt/dist/cli.js",
+    cliPath: "/opt/omc3/dist/cli.js",
     argv,
   });
   const ctx = context([]);

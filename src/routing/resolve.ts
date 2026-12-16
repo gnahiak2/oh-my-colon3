@@ -3,7 +3,7 @@ import type {
   Fast,
   ModelCapability,
   ModelConfig,
-  OmtConfig,
+  Omc3Config,
   OptionDescriptor,
   OptionValue,
   ProviderCapability,
@@ -15,7 +15,7 @@ import type {
   Candidate,
   CandidateAttempt,
 } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { mapEffort } from "./effort.ts";
 import { configuredDrivers, crossFamilyOrder, candidateFamily, workerFamily } from "./family.ts";
 
@@ -61,9 +61,9 @@ function findProvider(candidate: Candidate, caps: Capabilities, notes: string[])
       }
       return provider;
     }
-    const missing = `provider instance ${candidate.provider} is not registered in T3`;
+    const missing = `provider instance ${candidate.provider} is not registered in :3 Code`;
     if (candidate.driver === undefined) throw new CandidateFailure(missing);
-    // The default candidates name the built-in instance ids. A T3 whose instances have other ids still runs them by driver.
+    // The default candidates name the built-in instance ids. A :3 Code whose instances have other ids still runs them by driver.
     const byDriver = providerOfDriver(candidate.driver, caps);
     if (byDriver === undefined) throw new CandidateFailure(`${missing}; no provider instance with driver ${candidate.driver}`);
     notes.push(
@@ -121,7 +121,7 @@ function candidateOptions(
     if (mapped.note !== undefined) notes.push(mapped.note);
   }
   if (fast !== false) Object.assign(options, fastOptions(candidate.model, fast, descriptors ?? (verified ? [] : undefined), driver, provider, notes));
-  // T3 copies the parent thread's options into a child on the same model, so a parent in fast mode would pass it on.
+  // :3 Code copies the parent thread's options into a child on the same model, so a parent in fast mode would pass it on.
   else if (driver === "claudeAgent" && offersFastToggle(candidate.model, descriptors ?? (verified ? [] : undefined), driver)) options.fastMode = false;
   return { ...options, ...candidate.options };
 }
@@ -173,14 +173,14 @@ function resolveVerified(candidate: Candidate, fast: Fast, caps: Capabilities, n
     model = provider.models.find((m) => m.id === candidate.model);
     if (model === undefined) throw new CandidateFailure(`model ${candidate.model} is not advertised by ${id}`);
   } else {
-    notes.push(`provider ${id} lists no models; T3 will check the model and its options`);
+    notes.push(`provider ${id} lists no models; :3 Code will check the model and its options`);
   }
   const options = candidateOptions(candidate, fast, model?.options, provider.driverKind, id, notes, true);
   if (model !== undefined && model.options.length > 0) {
     const problems = optionProblems(options, model.options, model.id);
     if (problems.length > 0) throw new CandidateFailure(`invalid options: ${problems.join("; ")}`);
   } else if (model !== undefined && Object.keys(options).length > 0) {
-    notes.push("the model advertises no options; T3 will not check them");
+    notes.push("the model advertises no options; :3 Code will not check them");
   }
   return makeTarget({ providerInstanceId: id }, candidate.model, options);
 }
@@ -206,7 +206,7 @@ function harnessFailure(candidate: Candidate, options: ResolveOptions, caps?: Ca
   if (harnesses === undefined) return undefined;
   const driver = knownDriver(candidate, caps, options.drivers);
   if (driver === undefined || harnesses.includes(driver)) return undefined;
-  return `harness ${driver} is not enabled (harnesses: ${harnesses.join(", ")}); run omt detect`;
+  return `harness ${driver} is not enabled (harnesses: ${harnesses.join(", ")}); run omc3 detect`;
 }
 
 function attempt(index: number, candidate: Candidate, fast: Fast, caps: Capabilities | undefined, ceiling: string | undefined): CandidateAttempt {
@@ -292,10 +292,10 @@ export function resolveRole(
   };
 }
 
-export function findRole(config: OmtConfig, name: string): RoleConfig {
+export function findRole(config: Omc3Config, name: string): RoleConfig {
   const role = Object.hasOwn(config.roles, name) ? config.roles[name] : undefined;
   if (role === undefined) {
-    throw new OmtError("unknown_role", `unknown role ${name}; known roles: ${Object.keys(config.roles).join(", ")}`);
+    throw new Omc3Error("unknown_role", `unknown role ${name}; known roles: ${Object.keys(config.roles).join(", ")}`);
   }
   return role;
 }
@@ -305,7 +305,7 @@ export function harnessOptions(harnesses: string[] | undefined, roles: Record<st
   return harnesses === undefined ? {} : { harnesses, drivers: configuredDrivers(roles) };
 }
 
-export function resolveAll(config: OmtConfig, caps?: Capabilities, only?: string[], harnesses?: string[]): RolesReport {
+export function resolveAll(config: Omc3Config, caps?: Capabilities, only?: string[], harnesses?: string[]): RolesReport {
   const known = Object.keys(config.roles);
   const names = only === undefined ? known : [...new Set(only)];
   const roles: Record<string, RoleResolution> = {};

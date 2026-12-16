@@ -1,9 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "bun"
-    directories:
-      - "/"
-      - "/site"
+    directory: "/"
     schedule:
       interval: "weekly"
     groups:

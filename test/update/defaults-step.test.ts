@@ -24,8 +24,8 @@ for (const scenario of [
   { name: "no TTY reports changes without writing", isTTY: false, applied: false },
 ]) {
   test(`defaults review after update: ${scenario.name}`, async () => {
-    const root = tempDir("omt-defaults-review-");
-    const fixture = { root, build: "binary" as const, cliPath: "/opt/omt-qa/omt" };
+    const root = tempDir("omc3-defaults-review-");
+    const fixture = { root, build: "binary" as const, cliPath: "/opt/omc3-qa/omc3" };
     const setup = fakeContext(fixture);
     gitRepo(root, setup.cwd);
     assert.equal(await install({ ...setup, argv: ["--yes"] }), 0);
@@ -65,8 +65,8 @@ for (const scenario of [
 // Regression: the update asked the same defaults question once per scope, so 3 projects with the same
 // accepted defaults showed the same diff 3 times. An empty answer must also accept.
 test("defaults review after update asks once for scopes with the same diff, and Enter accepts", async () => {
-  const root = tempDir("omt-defaults-once-");
-  const fixture = { root, build: "binary" as const, cliPath: "/opt/omt-qa/omt" };
+  const root = tempDir("omc3-defaults-once-");
+  const fixture = { root, build: "binary" as const, cliPath: "/opt/omc3-qa/omc3" };
   const setup = fakeContext(fixture);
   gitRepo(root, setup.cwd);
   assert.equal(await install({ ...setup, argv: ["--yes"] }), 0);
@@ -98,8 +98,8 @@ test("defaults review after update asks once for scopes with the same diff, and 
 
 for (const deferred of [false, true]) {
   test(`skills sync ${deferred ? "defers defaults to its parent" : "shows pending defaults in a dry run"}`, async () => {
-    const root = tempDir("omt-defaults-sync-");
-    const fixture = { root, build: "binary" as const, cliPath: "/opt/omt-qa/omt" };
+    const root = tempDir("omc3-defaults-sync-");
+    const fixture = { root, build: "binary" as const, cliPath: "/opt/omc3-qa/omc3" };
     const setup = fakeContext(fixture);
     gitRepo(root, setup.cwd);
     assert.equal(await install({ ...setup, argv: ["--yes"] }), 0);
@@ -108,7 +108,7 @@ for (const deferred of [false, true]) {
     manifest.acceptedDefaults.config.roles.execute.chain[0].effort = "low";
     writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
     const before = readFileSync(path, "utf8");
-    const ctx = fakeContext({ ...fixture, env: deferred ? { OMT_UPDATE_DEFER_DEFAULTS: "1" } : {} });
+    const ctx = fakeContext({ ...fixture, env: deferred ? { OMC3_UPDATE_DEFER_DEFAULTS: "1" } : {} });
     assert.equal(await runUpdate(ctx, {
       ...options, skillsOnly: true, yes: true, dryRun: !deferred, json: true,
     }, { run: async () => assert.fail("skills-only must not start another CLI") }), 0);

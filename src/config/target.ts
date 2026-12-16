@@ -1,6 +1,6 @@
 import { findProjectRoot, projectConfigPath, userConfigPath } from "../paths.ts";
 import type { CliContext } from "../types.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { pathExists, readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 import { writeTargetFor } from "../install/fsops.ts";
 
@@ -24,19 +24,19 @@ export async function configTarget(ctx: CliContext, flags: { user?: boolean; pro
 export async function readConfigTarget(target: ConfigTarget): Promise<string> {
   const text = await readFileIfExists(target.path);
   if (text === undefined) {
-    throw new OmtError("config_not_found", `${target.path} does not exist`, {
-      hint: target.scope === "project" ? "run omt init" : "run omt config init",
+    throw new Omc3Error("config_not_found", `${target.path} does not exist`, {
+      hint: target.scope === "project" ? "run omc3 init" : "run omc3 config init",
     });
   }
   return text;
 }
 
 // Writes next to the target only when the file still holds the snapshot that next was computed
-// from, so that a change saved while the prompt was open is not lost. omt does not lock config
+// from, so that a change saved while the prompt was open is not lost. omc3 does not lock config
 // writes, so a change between this read and the rename can still be lost.
 export async function writeConfigTarget(target: ConfigTarget, snapshot: string, next: string): Promise<void> {
   if ((await readFileIfExists(target.path)) !== snapshot) {
-    throw new OmtError("config_changed", `${target.path} changed while omt waited for confirmation; nothing was written`, {
+    throw new Omc3Error("config_changed", `${target.path} changed while omc3 waited for confirmation; nothing was written`, {
       hint: "run the command again",
     });
   }

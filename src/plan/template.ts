@@ -3,7 +3,7 @@ export function planTemplate(slug: string, title: string, createdAt: string, opt
   const profile = options.profile === undefined ? "" : ` profile=${options.profile}`;
   return `# ${title}
 
-<!-- omt-plan v1 slug=${slug} created=${createdAt}${profile} -->
+<!-- omc3-plan v1 slug=${slug} created=${createdAt}${profile} -->
 
 ## Summary
 
@@ -23,7 +23,7 @@ export function planTemplate(slug: string, title: string, createdAt: string, opt
 
 ## Roles
 
-<paste the output of \`omt roles\` here>
+<paste the output of \`omc3 roles\` here>
 
 ## Tests
 

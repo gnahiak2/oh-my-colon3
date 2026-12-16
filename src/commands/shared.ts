@@ -7,8 +7,8 @@ import type { EffectiveConfigOptions } from "../profile/resolve.ts";
 import { parseCapabilities } from "../routing/capabilities.ts";
 import { configuredDrivers } from "../routing/family.ts";
 import type { ResolveOptions } from "../routing/resolve.ts";
-import type { Capabilities, CliContext, ConfigIssue, OmtConfig } from "../types.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import type { Capabilities, CliContext, ConfigIssue, Omc3Config } from "../types.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { readFileIfExists } from "../util/fs.ts";
 import { checkPlanSlug, checkUnitId } from "../util/ids.ts";
 
@@ -33,7 +33,7 @@ export async function loadEffectiveConfigReporting(
     const path = planPath(findProjectRoot(ctx.cwd), options.plan);
     const markdown = await readFileIfExists(path);
     if (markdown === undefined && !options.allowMissingPlan) {
-      throw new OmtError("plan_not_found", `plan "${options.plan}" not found at ${path}`);
+      throw new Omc3Error("plan_not_found", `plan "${options.plan}" not found at ${path}`);
     }
     planProfile = markdown === undefined ? undefined : parsePlan(markdown).profile;
   }
@@ -49,7 +49,7 @@ const AGAINST_RE = new RegExp(PROVIDER_PATTERN);
 export async function readInput(ctx: CliContext, flag: string, file: string): Promise<string> {
   if (file === "-") return ctx.readStdin();
   const text = await readFileIfExists(file);
-  if (text === undefined) throw new OmtError("file_not_found", `--${flag}: file not found: ${file}`);
+  if (text === undefined) throw new Omc3Error("file_not_found", `--${flag}: file not found: ${file}`);
   return text;
 }
 
@@ -77,7 +77,7 @@ export function checkAgainst(flags: AgainstFlags): void {
   }
 }
 
-export function againstOptions(config: OmtConfig, against: string | undefined): ResolveOptions {
+export function againstOptions(config: Omc3Config, against: string | undefined): ResolveOptions {
   return against === undefined ? {} : { against, drivers: configuredDrivers(config.roles) };
 }
 

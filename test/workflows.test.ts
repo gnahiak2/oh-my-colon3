@@ -1,38 +1,40 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "bun:test";
-import { PACKAGE_ROOT } from "./helpers.ts";
+import { PACKAGE_ROOT, tempDir } from "./helpers.ts";
 
-// T3 replays a run against the body of its workflow version, so a changed body needs a new version.
-// Each entry maps the workflow versions that workflows/omt.ts defines to the hash of the file that shipped them.
+// :3 Code replays a run against the body of its workflow version, so a changed body needs a new version.
+// Each entry maps the workflow versions that workflows/omc3.ts defines to the hash of the file that shipped them.
 const SHIPPED: Record<string, string> = {
-  "omt-ulw@1 omt-code-review@1": "932ed2be4e93d5f4052c2bc5b5dc4901ea20dfe673607d35bd79c2a102c32fea",
-  "omt-ulw@1 omt-code-review@1 omt-climb@1": "b5cb9a646c0617fa64babc423e71525b63d0b1830a6dc49ce0b1821c53c1fe89",
-  "omt-ulw@2 omt-code-review@2 omt-climb@1": "4263635e1fbcf207cbc9a0019547302f7c16fa159b37cfae5b12afa8e79cf206",
-  "omt-ulw@3 omt-code-review@3 omt-climb@2": "5e0a57fd8b79944193112c9ea1aad0b0413dfa1e6a4f9453876d4b87190be7d9",
-  "omt-ulw@4 omt-code-review@4 omt-climb@3": "d3f676faf54f325fc18645a4d0d826114531cdb707505915bbb0b9860fd2f9bd",
-  "omt-ulw@5 omt-code-review@5 omt-climb@4": "f387f2e2575cea8b4d0ab6180f5f5999418396b08416b021005aa295938cc5b5",
-  "omt-ulw@6 omt-code-review@6 omt-reproduce@2 omt-fix@4 omt-triage@5 omt-pr-review@5 omt-climb@4": "1a7f9672479841552c5efd2a2ea9d0cad5e588d16868241a3599ef576a295a3f",
+  "omc3-ulw@1 omc3-code-review@1": "932ed2be4e93d5f4052c2bc5b5dc4901ea20dfe673607d35bd79c2a102c32fea",
+  "omc3-ulw@1 omc3-code-review@1 omc3-climb@1": "b5cb9a646c0617fa64babc423e71525b63d0b1830a6dc49ce0b1821c53c1fe89",
+  "omc3-ulw@2 omc3-code-review@2 omc3-climb@1": "4263635e1fbcf207cbc9a0019547302f7c16fa159b37cfae5b12afa8e79cf206",
+  "omc3-ulw@3 omc3-code-review@3 omc3-climb@2": "5e0a57fd8b79944193112c9ea1aad0b0413dfa1e6a4f9453876d4b87190be7d9",
+  "omc3-ulw@4 omc3-code-review@4 omc3-climb@3": "d3f676faf54f325fc18645a4d0d826114531cdb707505915bbb0b9860fd2f9bd",
+  "omc3-ulw@5 omc3-code-review@5 omc3-climb@4": "f387f2e2575cea8b4d0ab6180f5f5999418396b08416b021005aa295938cc5b5",
+  "omc3-ulw@6 omc3-code-review@6 omc3-reproduce@2 omc3-fix@4 omc3-triage@5 omc3-pr-review@5 omc3-climb@4": "1a7f9672479841552c5efd2a2ea9d0cad5e588d16868241a3599ef576a295a3f",
+  "omc3-ulw@7 omc3-code-review@7 omc3-reproduce@3 omc3-fix@5 omc3-triage@6 omc3-pr-review@6 omc3-climb@5": "cfb03176e80b582953ed1b5ec57d72b0a9e69c582e826f5caff36cf22ac5e4eb",
+  "omc3-ulw@8 omc3-code-review@8 omc3-reproduce@4 omc3-fix@6 omc3-triage@7 omc3-pr-review@7 omc3-climb@6": "636a0ac941ee4a87af56f1484c2cc751a5477d771f3e8af5e1b230bd1ef9cf75",
 };
 
-test("workflows/omt.ts raises a workflow version whenever its text changes", () => {
-  const text = readFileSync(join(PACKAGE_ROOT, "workflows", "omt.ts"), "utf8");
+test("workflows/omc3.ts raises a workflow version whenever its text changes", () => {
+  const text = readFileSync(join(PACKAGE_ROOT, "workflows", "omc3.ts"), "utf8");
   const versions = [...text.matchAll(/\bworkflow\(\s*"([^"]+)",\s*\{\s*version:\s*(\d+)/g)].map((match) => `${match[1]}@${match[2]}`);
   const key = versions.join(" ");
   const hash = createHash("sha256").update(text).digest("hex");
   assert.ok(key in SHIPPED, `add "${key}": "${hash}" to SHIPPED after you raise the version of each changed workflow`);
-  assert.equal(SHIPPED[key], hash, `workflows/omt.ts changed: raise the version of each changed workflow, then add "<versions>": "${hash}"`);
+  assert.equal(SHIPPED[key], hash, `workflows/omc3.ts changed: raise the version of each changed workflow, then add "<versions>": "${hash}"`);
 });
 
-// T3 injects T3, Effect, Schema, and Option. A stand-in that accepts any call lets the file load, so the
-// tests can call the climb rules that it exports.
+// :3 Code injects the T3 global, Effect, Schema, and Option. A stand-in that accepts any call lets the file load,
+// so the tests can call the climb rules that it exports.
 const anything: unknown = new Proxy(() => {}, { get: () => anything, apply: () => anything });
 Object.assign(globalThis, { T3: anything, Effect: anything, Schema: anything, Option: anything });
-const omtPath = join(PACKAGE_ROOT, "workflows", "omt.ts");
+const omc3Path = join(PACKAGE_ROOT, "workflows", "omc3.ts");
 // The workflow file is not type-checked, so its exports are untyped here.
-const rules = (await import(omtPath)) as Record<string, any>;
+const rules = (await import(omc3Path)) as Record<string, any>;
 
 interface Score {
   round: number;
@@ -201,14 +203,28 @@ test("a cut-short agent can retry at another speed after its turn stops", () => 
   assert.equal(rules.canRetryAtAnotherSpeed("the agent did not return a result", ultrafast, priority), false);
 });
 
-test("capMessage keeps a thread message under the T3 size limit and points to the full result", () => {
-  assert.equal(rules.capMessage("run r1: done.\n\nshort", "r1"), "run r1: done.\n\nshort");
-  const long = rules.capMessage(`run r1: 9 problems.\n\n${"x".repeat(130_000)}`, "r1");
+test("capMessage keeps a thread message under the :3 Code size limit and points to the full result", () => {
+  assert.equal(rules.capMessage("run r1: done.\n\nshort", "r1", "t3"), "run r1: done.\n\nshort");
+  const long = rules.capMessage(`run r1: 9 problems.\n\n${"x".repeat(130_000)}`, "r1", "t3");
   assert.ok(long.length < 1_000);
   assert.equal(long, "run r1: 9 problems.\n\nThe full message is too long to send. Read the result with: t3 workflow show r1 --json");
-  const oneLine = rules.capMessage(`run r1: ${"y".repeat(130_000)}`, "r1");
+  const oneLine = rules.capMessage(`run r1: ${"y".repeat(130_000)}`, "r1", "/app/my t3");
   assert.ok(oneLine.length <= 100_000, "a long first line is cut to fit");
-  assert.match(oneLine, /\.\.\.\n\nThe full message is too long to send\. Read the result with: t3 workflow show r1 --json$/);
+  assert.match(oneLine, /\.\.\.\n\nThe full message is too long to send\. Read the result with: \/app\/my t3 workflow show r1 --json$/);
+});
+
+test("t3CommandOf finds the t3 of :3 Code and never takes the names of T3 Code", () => {
+  const root = tempDir();
+  const appHome = join(root, ".colon3code");
+  const wrapper = join(appHome, "bin", "t3");
+  assert.equal(rules.t3CommandOf({ COLON3CODE_HOME: join(root, "app") }), "t3", "a home without the wrapper falls back to PATH");
+  mkdirSync(dirname(wrapper), { recursive: true });
+  writeFileSync(wrapper, "");
+  assert.equal(rules.t3CommandOf({ COLON3CODE_HOME: appHome }), wrapper);
+  assert.equal(rules.t3CommandOf({ COLON3CODE_HOME: appHome, COLON3CODE_CLI_PATH: "/app/t3" }), "/app/t3");
+  assert.equal(rules.t3CommandOf({ COLON3CODE_HOME: appHome, COLON3CODE_CLI_PATH: "/app/t3", OMC3_T3: "/omc3-t3" }), "/omc3-t3");
+  assert.equal(rules.t3CommandOf({ COLON3CODE_HOME: appHome, COLON3CODE_CLI_PATH: "" }), wrapper, "an empty value counts as unset");
+  assert.equal(rules.t3CommandOf({ T3CODE_HOME: appHome, COLON3CODE_HOME: join(root, "app") }), "t3", "the T3 Code home is ignored");
 });
 
 test("climbTable shows the calibrated current score with its raw score", () => {
@@ -220,8 +236,8 @@ test("climbTable shows the calibrated current score with its raw score", () => {
 });
 
 const connected = {
-  "github:acme/app": { project: "/work/app", omt: ["omt"] },
-  "linear:acme/ENG": { project: "/work/app", omt: ["omt"] },
+  "github:acme/app": { project: "/work/app", omc3: ["omc3"] },
+  "linear:acme/ENG": { project: "/work/app", omc3: ["omc3"] },
 };
 const githubIssue = (action: string, extra: Record<string, unknown> = {}, issue: Record<string, unknown> = {}) => ({
   headers: { "x-github-event": "issues" },
@@ -240,11 +256,11 @@ const skipped = (event: { skip?: string }) => event.skip ?? "started";
 
 test("readIssueEvent starts only an opened issue, an issue labeled auto, or a new Linear issue of a connected project", () => {
   assert.deepEqual(rules.readIssueEvent(githubIssue("opened"), connected), {
-    start: { source: "github", key: "github/acme/app/7", url: "https://github.com/acme/app/issues/7", repo: "acme/app", project: "/work/app", omt: ["omt"] },
+    start: { source: "github", key: "github/acme/app/7", url: "https://github.com/acme/app/issues/7", repo: "acme/app", project: "/work/app", omc3: ["omc3"] },
   });
   assert.equal(rules.readIssueEvent(githubIssue("labeled", { label: { name: "auto" } }), connected).start.key, "github/acme/app/7");
   assert.deepEqual(rules.readIssueEvent(linearIssue("create"), connected), {
-    start: { source: "linear", key: "linear/acme/ENG-12", url: "https://linear.app/acme/issue/ENG-12/crash-on-save", repo: "acme/ENG", project: "/work/app", omt: ["omt"] },
+    start: { source: "linear", key: "linear/acme/ENG-12", url: "https://linear.app/acme/issue/ENG-12/crash-on-save", repo: "acme/ENG", project: "/work/app", omc3: ["omc3"] },
   });
   assert.equal(skipped(rules.readIssueEvent(githubIssue("labeled", { label: { name: "bug" } }), connected)), "the label bug is not auto");
   assert.equal(skipped(rules.readIssueEvent(githubIssue("edited"), connected)), "the issue was edited, not opened or labeled auto");
@@ -276,7 +292,7 @@ test("readPrEvent and prAllowed review an opened PR by a person once, and a publ
   const head = "1".repeat(40);
   assert.equal(rules.prReviewKey("acme/app", 9, head), `pr-review/acme/app/9/${head}`);
   assert.deepEqual(rules.readPrEvent(githubPr("opened"), connected), {
-    start: { key: "acme/app/9", url: "https://github.com/acme/app/pull/9", repo: "acme/app", number: 9, project: "/work/app", omt: ["omt"] },
+    start: { key: "acme/app/9", url: "https://github.com/acme/app/pull/9", repo: "acme/app", number: 9, project: "/work/app", omc3: ["omc3"] },
   });
   for (const action of ["reopened", "ready_for_review"]) assert.equal(rules.readPrEvent(githubPr(action), connected).start.key, "acme/app/9", action);
   assert.equal(rules.readPrEvent(githubPr("labeled", { label: { name: "auto" } }), connected).start.key, "acme/app/9");
@@ -289,7 +305,7 @@ test("readPrEvent and prAllowed review an opened PR by a person once, and a publ
   const state = { open: true, draft: false, isPublic: false, labels: [], headRef: "feature/x", authorIsBot: false };
   assert.deepEqual(rules.prAllowed(state), { allowed: true });
   assert.deepEqual(rules.prAllowed({ ...state, draft: true }), { allowed: false, reason: "the PR is a draft" });
-  assert.deepEqual(rules.prAllowed({ ...state, headRef: "omt/fix-7-abcd1234" }), { allowed: false, reason: "omt-fix made this PR, and it was reviewed then" });
+  assert.deepEqual(rules.prAllowed({ ...state, headRef: "omc3/fix-7-abcd1234" }), { allowed: false, reason: "omc3-fix made this PR, and it was reviewed then" });
   assert.deepEqual(rules.prAllowed({ ...state, authorIsBot: true }), { allowed: false, reason: "a bot opened the PR" });
   assert.deepEqual(rules.prAllowed({ ...state, open: false }), { allowed: false, reason: "the PR is not open" });
   assert.deepEqual(rules.prAllowed({ ...state, isPublic: true }), { allowed: false, reason: "the repo is public and the PR has no auto label" });

@@ -8,7 +8,7 @@ import { mergeManifest } from "../../src/install/manifest.ts";
 import type { Manifest } from "../../src/install/manifest.ts";
 import { assertInstallSource } from "../../src/install/project.ts";
 import { classifySkill, listBundledSkills, writeMarker } from "../../src/install/skills.ts";
-import { OmtError } from "../../src/util/errors.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
 import { hashDir } from "../../src/util/fs.ts";
 import { tempDir } from "../helpers.ts";
 
@@ -16,35 +16,35 @@ import { tempDir } from "../helpers.ts";
 test("assertInstallSource refuses a project install from a temp path, and allows every user install", () => {
   const user = (cliPath: string, tempRoot = "/tmpx") => assertInstallSource(cliPath, {}, "user", tempRoot);
   const project = (cliPath: string, tempRoot = "/tmpx") => assertInstallSource(cliPath, {}, "project", tempRoot);
-  assert.throws(() => project(join(tmpdir(), "x", "cli.js"), tmpdir()), OmtError);
-  assert.throws(() => project("/opt/t/cli.js", "/opt/t"), OmtError);
-  const npx = "/u/.npm/_npx/1/node_modules/oh-my-t3code/dist/cli.js";
+  assert.throws(() => project(join(tmpdir(), "x", "cli.js"), tmpdir()), Omc3Error);
+  assert.throws(() => project("/opt/t/cli.js", "/opt/t"), Omc3Error);
+  const npx = "/u/.npm/_npx/1/node_modules/oh-my-colon3/dist/cli.js";
   assert.equal(project(npx), "npx");
-  const dlx = "/Users/u/Library/Caches/pnpm/dlx/abc123/198f-1a2b/node_modules/oh-my-t3code/src/cli.ts";
+  const dlx = "/Users/u/Library/Caches/pnpm/dlx/abc123/198f-1a2b/node_modules/oh-my-colon3/src/cli.ts";
   assert.equal(project(dlx), "pnpm");
-  assert.equal(project("/tmpx/bunx-501-omt3@0.1.0/node_modules/omt3/dist/cli.js"), "bunx");
-  assert.equal(project("/usr/local/lib/node_modules/oh-my-t3code/dist/cli.js"), undefined);
-  for (const cliPath of [join(tmpdir(), "x", "cli.js"), npx, dlx, "/home/u/.cache/pnpm/dlx/x/node_modules/oh-my-t3code/cli.js"]) {
+  assert.equal(project("/tmpx/bunx-501-omc3@0.1.0/node_modules/omc3/dist/cli.js"), "bunx");
+  assert.equal(project("/usr/local/lib/node_modules/oh-my-colon3/dist/cli.js"), undefined);
+  for (const cliPath of [join(tmpdir(), "x", "cli.js"), npx, dlx, "/home/u/.cache/pnpm/dlx/x/node_modules/oh-my-colon3/cli.js"]) {
     assert.equal(user(cliPath, tmpdir()), undefined, cliPath);
   }
 });
 
-test("withoutHook removes only the omt entry and keeps unrelated entries", () => {
+test("withoutHook removes only the omc3 entry and keeps unrelated entries", () => {
   const settings = {
     hooks: {
       UserPromptSubmit: [{ matcher: "", hooks: [{ type: "command", command: "echo a" }] }],
       Stop: [{ hooks: [{ type: "command", command: "echo stop" }] }],
     },
   };
-  const withOmt = structuredClone(settings);
-  withOmt.hooks.UserPromptSubmit.push({ matcher: "", hooks: [{ type: "command", command: "x # oh-my-t3code" }] });
-  assert.ok(isManagedCommand("x # oh-my-t3code"));
+  const withOmc3 = structuredClone(settings);
+  withOmc3.hooks.UserPromptSubmit.push({ matcher: "", hooks: [{ type: "command", command: "x # oh-my-colon3" }] });
+  assert.ok(isManagedCommand("x # oh-my-colon3"));
   assert.ok(!isManagedCommand("echo hi"));
-  assert.deepEqual(withoutHook(withOmt), settings);
-  assert.equal(withOmt.hooks.UserPromptSubmit.length, 2, "the input is not mutated");
-  assert.deepEqual(withoutHook({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "z # oh-my-t3code" }] }] } }), {});
+  assert.deepEqual(withoutHook(withOmc3), settings);
+  assert.equal(withOmc3.hooks.UserPromptSubmit.length, 2, "the input is not mutated");
+  assert.deepEqual(withoutHook({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "z # oh-my-colon3" }] }] } }), {});
 
-  const shared = { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "echo a" }, { type: "command", command: "z # oh-my-t3code" }] }] } };
+  const shared = { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "echo a" }, { type: "command", command: "z # oh-my-colon3" }] }] } };
   assert.deepEqual(withoutHook(shared), { hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "echo a" }] }] } });
 });
 
@@ -72,11 +72,11 @@ test("classifySkill covers create, unchanged, update, and each conflict", async 
 
   mkdirSync(target);
   writeFileSync(join(target, "SKILL.md"), "v1\n");
-  assert.equal((await classifySkill(source, target)).reason, "exists and is not managed by omt");
-  writeFileSync(join(target, ".omt-managed.json"), "{ broken");
-  assert.equal((await classifySkill(source, target)).reason, "has an invalid omt marker");
+  assert.equal((await classifySkill(source, target)).reason, "exists and is not managed by omc3");
+  writeFileSync(join(target, ".omc3-managed.json"), "{ broken");
+  assert.equal((await classifySkill(source, target)).reason, "has an invalid omc3 marker");
 
-  const marker = { package: "oh-my-t3code", version: "0.1.0", skill: "s", hash: await hashDir(target) };
+  const marker = { package: "oh-my-colon3", version: "0.1.0", skill: "s", hash: await hashDir(target) };
   await writeMarker(target, marker);
   assert.equal((await classifySkill(source, target)).action, "unchanged");
   writeFileSync(join(source, "SKILL.md"), "v2\n");
@@ -100,12 +100,12 @@ test("listBundledSkills returns sorted directories that hold SKILL.md", async ()
 
 test("mergeManifest unions entries and keeps config.created", () => {
   const base: Manifest = {
-    package: "oh-my-t3code",
+    package: "oh-my-colon3",
     version: "0.1.0",
     installedAt: "a",
     skillsRoot: "/s",
-    skills: ["omt", "omt-ulw"],
-    links: [{ path: "/c/omt", target: "../s/omt" }],
+    skills: ["omc3", "omc3-ulw"],
+    links: [{ path: "/c/omc3", target: "../s/omc3" }],
     config: { path: "/cfg", created: true },
     hooks: [{ kind: "claude-user-prompt-submit", settingsPath: "/set", command: "old" }],
     backups: ["/b1"],
@@ -113,15 +113,15 @@ test("mergeManifest unions entries and keeps config.created", () => {
   const merged = mergeManifest(base, {
     ...base,
     installedAt: "b",
-    skills: ["omt", "omt-plan"],
-    links: [{ path: "/g/omt", target: "../s/omt" }],
+    skills: ["omc3", "omc3-plan"],
+    links: [{ path: "/g/omc3", target: "../s/omc3" }],
     config: { path: "/cfg", created: false },
     hooks: [{ kind: "claude-user-prompt-submit", settingsPath: "/set", command: "new" }],
     backups: ["/b2"],
   });
   assert.equal(merged.installedAt, "b");
-  assert.deepEqual(merged.skills, ["omt", "omt-plan", "omt-ulw"]);
-  assert.deepEqual(merged.links.map((link) => link.path), ["/c/omt", "/g/omt"]);
+  assert.deepEqual(merged.skills, ["omc3", "omc3-plan", "omc3-ulw"]);
+  assert.deepEqual(merged.links.map((link) => link.path), ["/c/omc3", "/g/omc3"]);
   assert.deepEqual(merged.config, { path: "/cfg", created: true });
   assert.deepEqual(merged.hooks.map((hook) => hook.command), ["new"]);
   assert.deepEqual(merged.backups, ["/b1", "/b2"]);

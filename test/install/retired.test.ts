@@ -36,12 +36,12 @@ test("install removes a managed skill that the bundle no longer ships, with its 
   assert.match(again.ctx.out(), /Everything is up to date\./);
 });
 
-test("install keeps a folder that omt's record does not list, or that has no omt marker", async () => {
+test("install keeps a folder that omc3's record does not list, or that has no omc3 marker", async () => {
   const f = makeFixture();
   await f.runOk(["install", "--yes"]);
   // An unrecorded folder with a copied marker stays.
   writeFile(join(f.agents, "gamma", "SKILL.md"), "Gamma.\n");
-  writeFileSync(join(f.agents, "gamma", ".omt-managed.json"), readFileSync(join(f.agents, "alpha", ".omt-managed.json")));
+  writeFileSync(join(f.agents, "gamma", ".omc3-managed.json"), readFileSync(join(f.agents, "alpha", ".omc3-managed.json")));
   // A recorded name whose folder the user replaced with their own stays, and the record forgets it.
   rmSync(join(f.agents, "beta"), { recursive: true });
   writeFile(join(f.agents, "beta", "SKILL.md"), "Owner beta.\n");
@@ -84,7 +84,7 @@ test("doctor warns about a leftover managed skill until install removes it", asy
 
   const warned = (await doctor(f)).get("skills");
   assert.equal(warned.status, "WARN");
-  assert.match(warned.message, /^no longer shipped: beta in .*; run omt install$/);
+  assert.match(warned.message, /^no longer shipped: beta in .*; run omc3 install$/);
 
   await f.runOk(["install", "--yes"]);
   assert.equal((await doctor(f)).get("skills").status, "PASS");
@@ -133,7 +133,7 @@ test("install does not use another agents root's record to delete a retired fold
   cpSync(join(f.agents, "beta"), join(other, "beta"), { recursive: true });
   retireBeta(f.packageRoot);
 
-  await f.runOk(["install", "--yes", "--targets", "agents"], { homedir: otherHome, env: { OMT_CONFIG_DIR: f.configDir } });
+  await f.runOk(["install", "--yes", "--targets", "agents"], { homedir: otherHome, env: { OMC3_CONFIG_DIR: f.configDir } });
   assert.ok(existsSync(join(other, "beta", "SKILL.md")));
 });
 
@@ -142,7 +142,7 @@ test("install keeps a retired folder whose ownership marker is removed after pla
   const { ctx } = await f.runOk(["install", "--yes"]);
   retireBeta(f.packageRoot);
   const plan = await buildInstallPlan(ctx, { targets: ["agents", "claude"], force: false });
-  rmSync(join(f.agents, "beta", ".omt-managed.json"));
+  rmSync(join(f.agents, "beta", ".omc3-managed.json"));
 
   await assert.rejects(applyInstall(plan, ctx.now()), /changed after the plan was made/);
   assert.ok(existsSync(join(f.agents, "beta", "SKILL.md")));

@@ -7,12 +7,12 @@ import type { CommandRun } from "../types.ts";
 import { parseArgs } from "../util/args.ts";
 import { plural } from "../util/output.ts";
 
-export const summary = "Remove the skills, links, and hooks that omt installed.";
+export const summary = "Remove the skills, links, and hooks that omc3 installed.";
 
-export const usage = `Usage: omt uninstall [--project] [--yes] [--dry-run] [--purge] [--force]
+export const usage = `Usage: omc3 uninstall [--project] [--yes] [--dry-run] [--purge] [--force]
 
-Remove the managed skills, links, and hook entries that omt installed, and
-the install manifest. Paths that omt does not manage stay unchanged. A
+Remove the managed skills, links, and hook entries that omc3 installed, and
+the install manifest. Paths that omc3 does not manage stay unchanged. A
 managed skill that you edited stays, with the links that point at it.
 
 Options:
@@ -22,7 +22,7 @@ Options:
   --dry-run         print the plan and write nothing
   --purge           also remove the user config, and the config directory
                     when it is then empty; with --project, also remove an
-                    edited .omt3/config.jsonc that the install created
+                    edited .omc3/config.jsonc that the install created
   --force           back up locally modified skills, then remove them
   -h, --help        print this help
 `;
@@ -60,6 +60,6 @@ export const run: CommandRun = async (ctx) => {
   }
   ctx.stdout(`Removed ${plural(result.changed.length, "path")}.\n`);
   for (const backup of result.backups) ctx.stdout(`backup   ${backup}\n`);
-  ctx.stdout("Restart agent sessions in T3 Code so they stop loading the skills.\n");
+  ctx.stdout("Restart agent sessions in :3 Code so they stop loading the skills.\n");
   return 0;
 };

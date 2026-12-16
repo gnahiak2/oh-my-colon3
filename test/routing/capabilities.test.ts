@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { parseCapabilities } from "../../src/routing/capabilities.ts";
-import { OmtError } from "../../src/util/errors.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
 import { CAPS_TEXT } from "./shared.ts";
 
-function capsError(text: string): OmtError {
+function capsError(text: string): Omc3Error {
   try {
     parseCapabilities(text);
   } catch (error) {
-    assert.ok(error instanceof OmtError);
+    assert.ok(error instanceof Omc3Error);
     return error;
   }
   assert.fail("expected parseCapabilities to throw");
@@ -128,7 +128,7 @@ test("bad input throws capabilities_parse", () => {
   }
 });
 
-test("reads the compact option form of newer T3 builds", async () => {
+test("reads the compact option form of newer :3 Code builds", async () => {
   const caps = parseCapabilities(await Bun.file(new URL("../fixtures/capabilities-compact.json", import.meta.url)).text());
   const sol = caps.providers.find((p) => p.providerInstanceId === "codex")?.models[0];
   assert.equal(sol?.id, "gpt-6.2-sol");

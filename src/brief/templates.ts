@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { projectRolesDir, userRolesDir } from "../paths.ts";
 import type { Env } from "../paths.ts";
 import type { ResultKind } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists } from "../util/fs.ts";
 
 export interface TemplateRoots {
@@ -20,7 +20,7 @@ export interface RoleTemplate {
 const ROLE_NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 
 export function packageRolesDir(packageRoot: string): string {
-  return join(packageRoot, "skills", "omt", "references", "roles");
+  return join(packageRoot, "skills", "omc3", "references", "roles");
 }
 
 export function roleTemplateCandidates(roots: TemplateRoots, role: string): string[] {
@@ -41,17 +41,17 @@ export async function findRoleTemplate(roots: TemplateRoots, role: string): Prom
     const content = await readFileIfExists(path);
     if (content !== undefined) return { path, content };
   }
-  throw new OmtError("template_missing", `no role template for "${role}"`, {
+  throw new Omc3Error("template_missing", `no role template for "${role}"`, {
     hint: `looked in: ${candidates.join(", ")}`,
   });
 }
 
 export async function loadResultContract(packageRoot: string, kind: ResultKind): Promise<string> {
-  const path = join(packageRoot, "skills", "omt", "references", "results", `${kind}.md`);
+  const path = join(packageRoot, "skills", "omc3", "references", "results", `${kind}.md`);
   const content = await readFileIfExists(path);
   if (content === undefined) {
-    throw new OmtError("contract_missing", `no result contract for "${kind}" at ${path}`, {
-      hint: `run "omt doctor" to check the installed skills`,
+    throw new Omc3Error("contract_missing", `no result contract for "${kind}" at ${path}`, {
+      hint: `run "omc3 doctor" to check the installed skills`,
     });
   }
   return content.trim();

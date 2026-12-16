@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # The swarm article and related work, surveyed for omt
 
 This report reads "On the Nature of the Swarm" (Konstantin Dunas, Prime Intellect, 2026-10-06) and 53 related sources. It says which of their ideas omt should adopt, in which order, and which ideas do not fit.

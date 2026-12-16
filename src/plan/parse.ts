@@ -29,14 +29,14 @@ export interface PlanStatus {
 }
 
 const ITEM_RE = /^- \[( |x|X|~)\] (U|D|F)(\d+)\. (.*)$/;
-const HEADER_LINE_RE = /^[ \t]*(<!--[ \t]*omt-plan v1\b[^>\n]*-->)[ \t]*\r?$/m;
+const HEADER_LINE_RE = /^[ \t]*(<!--[ \t]*omc3-plan v1\b[^>\n]*-->)[ \t]*\r?$/m;
 
 export interface PlanHeader {
   text: string;
   index: number;
 }
 
-// The header is the first line that is only an omt-plan comment, so an example header quoted later in the body does not count.
+// The header is the first line that is only an omc3-plan comment, so an example header quoted later in the body does not count.
 export function findPlanHeader(markdown: string): PlanHeader | undefined {
   const match = HEADER_LINE_RE.exec(markdown);
   const text = match?.[1];

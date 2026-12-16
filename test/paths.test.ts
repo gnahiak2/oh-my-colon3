@@ -1,27 +1,28 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import {
   claudeConfigDir,
   claudeSettingsPath,
   configDir,
+  colon3codeHomeDir,
+  colon3codeSettingsPath,
   findProjectRoot,
   mainCheckoutOf,
   shadowedWorktreeState,
   skillRoots,
-  t3HomeDir,
-  t3SettingsPath,
+  t3Command,
 } from "../src/paths.ts";
 import { gitRepo, tempDir } from "./helpers.ts";
 
 const HOME = "/fake/home";
 
-test("configDir prefers OMT_CONFIG_DIR, then XDG_CONFIG_HOME, then ~/.config", () => {
-  assert.equal(configDir({ OMT_CONFIG_DIR: "/omt", XDG_CONFIG_HOME: "/xdg" }, HOME), "/omt");
-  assert.equal(configDir({ XDG_CONFIG_HOME: "/xdg" }, HOME), "/xdg/oh-my-t3");
-  assert.equal(configDir({}, HOME), "/fake/home/.config/oh-my-t3");
-  assert.equal(configDir({ OMT_CONFIG_DIR: "", XDG_CONFIG_HOME: "" }, HOME), "/fake/home/.config/oh-my-t3");
+test("configDir prefers OMC3_CONFIG_DIR, then XDG_CONFIG_HOME, then ~/.config", () => {
+  assert.equal(configDir({ OMC3_CONFIG_DIR: "/omc3", XDG_CONFIG_HOME: "/xdg" }, HOME), "/omc3");
+  assert.equal(configDir({ XDG_CONFIG_HOME: "/xdg" }, HOME), "/xdg/oh-my-colon3");
+  assert.equal(configDir({}, HOME), "/fake/home/.config/oh-my-colon3");
+  assert.equal(configDir({ OMC3_CONFIG_DIR: "", XDG_CONFIG_HOME: "" }, HOME), "/fake/home/.config/oh-my-colon3");
 });
 
 test("claude paths honor CLAUDE_CONFIG_DIR", () => {
@@ -40,14 +41,32 @@ test("skillRoots uses the agents, claude, and gemini roots", () => {
   assert.equal(skillRoots({ CLAUDE_CONFIG_DIR: "/cc" }, HOME).claude, "/cc/skills");
 });
 
-test("t3 paths honor T3CODE_HOME", () => {
-  assert.equal(t3HomeDir({}, HOME), "/fake/home/.t3");
-  assert.equal(t3HomeDir({ T3CODE_HOME: "/t3" }, HOME), "/t3");
-  assert.equal(t3SettingsPath({}, HOME), "/fake/home/.t3/userdata/settings.json");
-  assert.equal(t3SettingsPath({ T3CODE_HOME: "/t3" }, HOME), "/t3/userdata/settings.json");
+test("the :3 Code home and settings honor COLON3CODE_HOME", () => {
+  assert.equal(colon3codeHomeDir({}, HOME), "/fake/home/.colon3code");
+  assert.equal(colon3codeHomeDir({ COLON3CODE_HOME: "/c3" }, HOME), "/c3");
+  assert.equal(colon3codeHomeDir({ COLON3CODE_HOME: "" }, HOME), "/fake/home/.colon3code", "an empty value counts as unset");
+  assert.equal(colon3codeHomeDir({ T3CODE_HOME: "/t3" }, HOME), "/fake/home/.colon3code", "the T3 Code home is ignored");
+  assert.equal(colon3codeSettingsPath({}, HOME), "/fake/home/.colon3code/userdata/settings.json");
+  assert.equal(colon3codeSettingsPath({ COLON3CODE_HOME: "/c3" }, HOME), "/c3/userdata/settings.json");
 });
 
-test("findProjectRoot finds the nearest ancestor with .git or .omt3", () => {
+test("t3Command takes OMC3_T3, then COLON3CODE_CLI_PATH, then the app's wrapper, then PATH", () => {
+  const home = tempDir();
+  const wrapper = join(home, ".colon3code", "bin", "t3");
+  assert.equal(t3Command({}, home), "t3");
+  mkdirSync(dirname(wrapper), { recursive: true });
+  writeFileSync(wrapper, "");
+  assert.equal(t3Command({}, home), wrapper);
+  assert.equal(t3Command({ COLON3CODE_CLI_PATH: "/app/t3" }, home), "/app/t3");
+  assert.equal(t3Command({ COLON3CODE_CLI_PATH: "/app/t3", OMC3_T3: "/omc3-t3" }, home), "/omc3-t3");
+  assert.equal(t3Command({ COLON3CODE_CLI_PATH: "" }, home), wrapper, "an empty value counts as unset");
+  assert.equal(t3Command({ OMC3_T3: "" }, home), wrapper, "an empty OMC3_T3 counts as unset");
+  assert.equal(t3Command({ COLON3CODE_CLI_PATH: "/app/t3", T3CODE_HOME: join(home, "t3-code") }, home), "/app/t3");
+  assert.equal(t3Command({ COLON3CODE_HOME: join(home, "app") }, home), "t3", "a home without the wrapper falls back to PATH");
+  assert.equal(t3Command({ COLON3CODE_HOME: join(home, "app"), T3CODE_HOME: home }, home), "t3", "the T3 Code home is never read");
+});
+
+test("findProjectRoot finds the nearest ancestor with .git or .omc3", () => {
   const root = tempDir();
   const repo = join(root, "repo");
   const deep = join(repo, "a", "b");
@@ -56,7 +75,7 @@ test("findProjectRoot finds the nearest ancestor with .git or .omt3", () => {
   assert.equal(findProjectRoot(deep), repo);
   assert.equal(findProjectRoot(repo), repo);
 
-  mkdirSync(join(repo, "a", ".omt3"));
+  mkdirSync(join(repo, "a", ".omc3"));
   assert.equal(findProjectRoot(deep), join(repo, "a"));
 });
 
@@ -115,11 +134,11 @@ test("mainCheckoutOf takes a relative or absolute commondir, and rejects a bare 
 test("findProjectRoot resolves a linked worktree to its main checkout", () => {
   const { main, worktree } = worktreeRepo();
   mkdirSync(join(worktree, "src"));
-  assert.equal(realpathSync(findProjectRoot(join(worktree, "src"))), realpathSync(main), "main without .omt3");
-  mkdirSync(join(main, ".omt3"));
-  assert.equal(realpathSync(findProjectRoot(worktree)), realpathSync(main), "main with .omt3");
-  mkdirSync(join(worktree, ".omt3"));
-  assert.equal(realpathSync(findProjectRoot(worktree)), realpathSync(main), "the worktree's own .omt3 never wins");
+  assert.equal(realpathSync(findProjectRoot(join(worktree, "src"))), realpathSync(main), "main without .omc3");
+  mkdirSync(join(main, ".omc3"));
+  assert.equal(realpathSync(findProjectRoot(worktree)), realpathSync(main), "main with .omc3");
+  mkdirSync(join(worktree, ".omc3"));
+  assert.equal(realpathSync(findProjectRoot(worktree)), realpathSync(main), "the worktree's own .omc3 never wins");
   assert.equal(findProjectRoot(main), main, "a normal checkout is unchanged");
   assert.equal(findProjectRoot(worktree), main, "the root keeps the path form of the cwd");
 });
@@ -143,22 +162,22 @@ test("findProjectRoot keeps a worktree whose gitdir is broken", () => {
   assert.equal(findProjectRoot(worktree), worktree);
 });
 
-test("shadowedWorktreeState reports a worktree .omt3 with plans", () => {
+test("shadowedWorktreeState reports a worktree .omc3 with plans", () => {
   const { main, worktree } = worktreeRepo();
   assert.equal(shadowedWorktreeState(worktree), undefined);
-  mkdirSync(join(worktree, ".omt3", "plans"), { recursive: true });
-  writeFileSync(join(worktree, ".omt3", "plans", "notes.txt"), "x\n");
-  mkdirSync(join(worktree, ".omt3", "plans", "dir.md"));
-  writeFileSync(join(worktree, ".omt3", "ledger.jsonl"), "");
+  mkdirSync(join(worktree, ".omc3", "plans"), { recursive: true });
+  writeFileSync(join(worktree, ".omc3", "plans", "notes.txt"), "x\n");
+  mkdirSync(join(worktree, ".omc3", "plans", "dir.md"));
+  writeFileSync(join(worktree, ".omc3", "ledger.jsonl"), "");
   assert.equal(shadowedWorktreeState(worktree), undefined, "only regular .md files in plans count");
-  writeFileSync(join(worktree, ".omt3", "plans", "x.md"), "# x\n");
-  assert.deepEqual(shadowedWorktreeState(worktree), { worktree, main, dir: join(worktree, ".omt3") });
-  mkdirSync(join(main, ".omt3", "plans"), { recursive: true });
-  writeFileSync(join(main, ".omt3", "plans", "y.md"), "# y\n");
+  writeFileSync(join(worktree, ".omc3", "plans", "x.md"), "# x\n");
+  assert.deepEqual(shadowedWorktreeState(worktree), { worktree, main, dir: join(worktree, ".omc3") });
+  mkdirSync(join(main, ".omc3", "plans"), { recursive: true });
+  writeFileSync(join(main, ".omc3", "plans", "y.md"), "# y\n");
   assert.equal(shadowedWorktreeState(main), undefined, "the main checkout is never shadowed");
 
   const legacy = worktreeRepo();
-  mkdirSync(join(legacy.worktree, ".omt", "plans"), { recursive: true });
-  writeFileSync(join(legacy.worktree, ".omt", "plans", "x.md"), "# x\n");
-  assert.deepEqual(shadowedWorktreeState(legacy.worktree), { worktree: legacy.worktree, main: legacy.main, dir: join(legacy.worktree, ".omt") });
+  mkdirSync(join(legacy.worktree, ".omc3", "plans"), { recursive: true });
+  writeFileSync(join(legacy.worktree, ".omc3", "plans", "x.md"), "# x\n");
+  assert.deepEqual(shadowedWorktreeState(legacy.worktree), { worktree: legacy.worktree, main: legacy.main, dir: join(legacy.worktree, ".omc3") });
 });

@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # The ouro bibliography, surveyed for omt
 
 This report covers all 76 entries of `ouro-research.bib`, the bibliography that the owner's CTO collected. For each entry it gives the main mechanism, the main result, and one idea for omt. It ends with the findings that cut across entries and a ranked build list.

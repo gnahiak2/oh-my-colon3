@@ -1,6 +1,6 @@
 import { effectiveConfig, profileSteps } from "../profile/resolve.ts";
 import type { ProfileSource } from "../profile/resolve.ts";
-import type { LoadedConfig, OmtConfig } from "../types.ts";
+import type { LoadedConfig, Omc3Config } from "../types.ts";
 import { isRecord } from "../util/json.ts";
 import { configLeaves } from "./defaults.ts";
 import { mergeConfigLayers } from "./load.ts";
@@ -108,7 +108,7 @@ function removedObjects(steps: MergeStep[]): ExplainReport["removed"] {
   return removed;
 }
 
-function effectiveView(config: OmtConfig) {
+function effectiveView(config: Omc3Config) {
   return { roles: config.roles, limits: config.limits, models: config.models, workflow: config.profiles.normal?.workflow };
 }
 

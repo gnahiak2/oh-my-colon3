@@ -14,8 +14,8 @@ async function installed(args: string[] = []): Promise<Project> {
 }
 
 function t3Settings(project: Project, value: unknown): void {
-  mkdirSync(join(project.home, ".t3", "userdata"), { recursive: true });
-  writeFileSync(join(project.home, ".t3", "userdata", "settings.json"), JSON.stringify(value));
+  mkdirSync(join(project.home, ".colon3code", "userdata"), { recursive: true });
+  writeFileSync(join(project.home, ".colon3code", "userdata", "settings.json"), JSON.stringify(value));
 }
 
 test("doctor prints one line per check and exits 0 without failures", async () => {
@@ -61,14 +61,14 @@ test("doctor config check: PASS, WARN for warnings, FAIL for errors", async () =
 test("doctor skills check: PASS when current, WARN when missing or modified", async () => {
   const missing = makeProject();
   assert.equal((await doctor(missing)).get("skills").status, "WARN");
-  assert.match((await doctor(missing)).get("skills").message, /^missing: omt, /);
+  assert.match((await doctor(missing)).get("skills").message, /^missing: omc3, /);
 
   const project = await installed();
   assert.equal((await doctor(project)).get("skills").status, "PASS");
-  writeFileSync(join(project.home, ".agents", "skills", "omt", "SKILL.md"), "edited\n");
+  writeFileSync(join(project.home, ".agents", "skills", "omc3", "SKILL.md"), "edited\n");
   const modified = await doctor(project);
   assert.equal(modified.get("skills").status, "WARN");
-  assert.match(modified.get("skills").message, /modified: omt/);
+  assert.match(modified.get("skills").message, /modified: omc3/);
 });
 
 test("doctor links check: PASS, WARN for a missing link, FAIL for a conflicting or broken link", async () => {
@@ -76,18 +76,18 @@ test("doctor links check: PASS, WARN for a missing link, FAIL for a conflicting 
   const claudeSkills = join(project.home, ".claude", "skills");
   assert.equal((await doctor(project)).get("links").status, "PASS");
 
-  rmSync(join(claudeSkills, "omt-plan"));
+  rmSync(join(claudeSkills, "omc3-plan"));
   assert.equal((await doctor(project)).get("links").status, "WARN");
 
-  symlinkSync(join(project.root, "elsewhere"), join(claudeSkills, "omt-plan"));
+  symlinkSync(join(project.root, "elsewhere"), join(claudeSkills, "omc3-plan"));
   assert.equal((await doctor(project)).get("links").status, "FAIL");
 
-  rmSync(join(claudeSkills, "omt-plan"));
-  symlinkSync("../../.agents/skills/omt-plan", join(claudeSkills, "omt-plan"));
-  rmSync(join(project.home, ".agents", "skills", "omt-plan"), { recursive: true });
+  rmSync(join(claudeSkills, "omc3-plan"));
+  symlinkSync("../../.agents/skills/omc3-plan", join(claudeSkills, "omc3-plan"));
+  rmSync(join(project.home, ".agents", "skills", "omc3-plan"), { recursive: true });
   const broken = await doctor(project);
   assert.equal(broken.get("links").status, "FAIL");
-  assert.match(broken.get("links").message, /omt-plan \(target is missing\)/);
+  assert.match(broken.get("links").message, /omc3-plan \(target is missing\)/);
 });
 
 test("doctor warns only while the retired prompt hook is left in a settings file", async () => {
@@ -96,39 +96,39 @@ test("doctor warns only while the retired prompt hook is left in a settings file
   assert.ok(!(await ids()).includes("hooks"));
 
   const settings = join(project.home, ".claude", "settings.json");
-  const command = `"${CLI_PATH}" hook user-prompt-submit # oh-my-t3code`;
+  const command = `"${CLI_PATH}" hook user-prompt-submit # oh-my-colon3`;
   writeFileSync(settings, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command }] }] } }));
   const left = await doctor(project);
   assert.equal(left.get("hooks").status, "WARN");
-  assert.match(left.get("hooks").message, /run omt update to remove it$/);
+  assert.match(left.get("hooks").message, /run omc3 update to remove it$/);
   assert.equal(left.code, 0);
 
   writeFileSync(settings, "{ not json");
   assert.ok(!(await ids()).includes("hooks"));
 });
 
-test("doctor path check: PASS with an executable omt on PATH, WARN without", async () => {
+test("doctor path check: PASS with an executable omc3 on PATH, WARN without", async () => {
   const project = makeProject();
   const bin = join(project.root, "bin");
   mkdirSync(bin);
   const env = { HOME: project.home, PATH: bin };
   assert.equal((await doctor(project, [], { env })).get("path").status, "WARN");
-  writeFileSync(join(bin, "omt"), "#!/bin/sh\n");
+  writeFileSync(join(bin, "omc3"), "#!/bin/sh\n");
   assert.equal((await doctor(project, [], { env })).get("path").status, "WARN");
-  chmodSync(join(bin, "omt"), 0o755);
+  chmodSync(join(bin, "omc3"), 0o755);
   const found = (await doctor(project, [], { env })).get("path");
   assert.equal(found.status, "PASS");
-  assert.match(found.message, /bin\/omt$/);
+  assert.match(found.message, /bin\/omc3$/);
 });
 
-test("doctor t3 check: PASS when the T3 settings file exists, WARN otherwise", async () => {
+test("doctor t3 check: PASS when the :3 Code settings file exists, WARN otherwise", async () => {
   const project = makeProject();
   assert.equal((await doctor(project)).get("t3").status, "WARN");
   t3Settings(project, {});
   assert.equal((await doctor(project)).get("t3").status, "PASS");
 });
 
-test("doctor homes check: INFO, PASS, and WARN, and it never writes the T3 settings", async () => {
+test("doctor homes check: INFO, PASS, and WARN, and it never writes the :3 Code settings", async () => {
   const project = await installed();
   assert.equal((await doctor(project)).get("homes").status, "INFO");
   t3Settings(project, { providerInstances: { cursor: { driver: "cursor", config: {} } } });
@@ -141,11 +141,11 @@ test("doctor homes check: INFO, PASS, and WARN, and it never writes the T3 setti
       claudeAgent: { driver: "claudeAgent", config: {} },
     },
   });
-  const settingsPath = join(project.home, ".t3", "userdata", "settings.json");
+  const settingsPath = join(project.home, ".colon3code", "userdata", "settings.json");
   const before = readFileSync(settingsPath, "utf8");
   const lacking = (await doctor(project)).get("homes");
   assert.equal(lacking.status, "WARN");
-  assert.match(lacking.message, /claudeWork .* lacks omt, /);
+  assert.match(lacking.message, /claudeWork .* lacks omc3, /);
 
   await project.runOk(["install", "--yes"], { env: { HOME: project.home, CLAUDE_CONFIG_DIR: work } });
   assert.equal((await doctor(project)).get("homes").status, "PASS");

@@ -23,8 +23,8 @@ import { PACKAGE_ROOT } from "../helpers.ts";
 const sorted = (keys: readonly string[]) => [...keys].sort();
 
 test("the committed schema equals the generated output", () => {
-  const committed = readFileSync(join(PACKAGE_ROOT, "schema", "omt.schema.json"), "utf8");
-  assert.equal(committed, formatJson(CONFIG_SCHEMA), "run `pnpm schema` to regenerate schema/omt.schema.json");
+  const committed = readFileSync(join(PACKAGE_ROOT, "schema", "omc3.schema.json"), "utf8");
+  assert.equal(committed, formatJson(CONFIG_SCHEMA), "run `pnpm schema` to regenerate schema/omc3.schema.json");
 });
 
 test("the schema allows exactly the keys that validateLayer allows", () => {

@@ -14,9 +14,9 @@ function setup() {
   mkdirSync(join(project, ".git"), { recursive: true });
   mkdirSync(cwd, { recursive: true });
   const configDir = join(root, "cfg");
-  const env = { OMT_CONFIG_DIR: configDir };
+  const env = { OMC3_CONFIG_DIR: configDir };
   const userPath = join(configDir, "config.jsonc");
-  const projectPath = join(project, ".omt3", "config.jsonc");
+  const projectPath = join(project, ".omc3", "config.jsonc");
   const load = () => loadConfig({ cwd, env, homedir: home });
   return { userPath, projectPath, write: writeFile, load };
 }

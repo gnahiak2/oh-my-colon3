@@ -1,6 +1,6 @@
 import { parseArgs as nodeParseArgs } from "node:util";
 import type { ParseArgsConfig } from "node:util";
-import { errorMessage, OmtError, usageError } from "./errors.ts";
+import { errorMessage, Omc3Error, usageError } from "./errors.ts";
 
 export type ArgOptions = NonNullable<ParseArgsConfig["options"]>;
 
@@ -27,7 +27,7 @@ export function parseArgs<T extends ArgOptions>(args: string[], options: T, opts
   try {
     parsed = nodeParseArgs({ args, options, strict: true, allowPositionals: true });
   } catch (error) {
-    throw new OmtError("usage", errorMessage(error), { exitCode: 2, hint: "run with --help to see the usage", cause: error });
+    throw new Omc3Error("usage", errorMessage(error), { exitCode: 2, hint: "run with --help to see the usage", cause: error });
   }
   if (opts.maxPositionals !== undefined) checkPositionals(parsed.positionals, opts.maxPositionals);
   return parsed;

@@ -1,7 +1,7 @@
-// The built-in omt defaults. omt reads this file when it is built, so a change reaches users in the next release.
-// Users review the changes with omt doctor or omt update before they apply.
-// T3 names each built-in provider instance after its driver kind. A candidate that names the instance with "provider"
-// gets T3 re-check of a stale provider snapshot, which a target with only "driver" does not get.
+// The built-in omc3 defaults. omc3 reads this file when it is built, so a change reaches users in the next release.
+// Users review the changes with omc3 doctor or omc3 update before they apply.
+// :3 Code names each built-in provider instance after its driver kind. A candidate that names the instance with "provider"
+// gets :3 Code re-check of a stale provider snapshot, which a target with only "driver" does not get.
 {
   "version": 1,
   "profile": "normal",
@@ -270,7 +270,7 @@
       ]
     },
     "judge": {
-      "description": "Score blind-labeled screenshots or outputs of an omt-climb round from 0 to 10 in each category, with the main flaw of each. Edits nothing.",
+      "description": "Score blind-labeled screenshots or outputs of an omc3-climb round from 0 to 10 in each category, with the main flaw of each. Edits nothing.",
       "access": "read-only",
       "result": "score",
       "t3Role": "review",

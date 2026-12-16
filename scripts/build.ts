@@ -1,7 +1,7 @@
-// Builds the omt CLI in two forms:
+// Builds the omc3 CLI in two forms:
 // - <outdir>/cli.js: one JavaScript file for Node 22+ and Bun, which runs with skills/ in the package root.
-// - <outdir>/bin/omt: a binary that embeds skills/ and needs neither Node nor Bun. With --target, each
-//   target goes to <outdir>/bin/<target>/omt. A cross-compile downloads the Bun runtime of the target.
+// - <outdir>/bin/omc3: a binary that embeds skills/ and needs neither Node nor Bun. With --target, each
+//   target goes to <outdir>/bin/<target>/omc3. A cross-compile downloads the Bun runtime of the target.
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -49,7 +49,7 @@ async function bunBuild(args: string[]): Promise<void> {
 // Node, so its first line becomes the one shebang, #!/usr/bin/env node.
 async function buildBundle(): Promise<string> {
   const file = join(outdir, "cli.js");
-  await bunBuild(["--target=node", "--define", 'OMT_BUILD="bundle"', "src/cli.ts", "--outfile", file]);
+  await bunBuild(["--target=node", "--define", 'OMC3_BUILD="bundle"', "src/cli.ts", "--outfile", file]);
   const text = await readFile(file, "utf8");
   const body = text.startsWith("#!") ? text.slice(text.indexOf("\n") + 1) : text;
   await writeFile(file, `#!/usr/bin/env node\n${body}`);
@@ -58,9 +58,9 @@ async function buildBundle(): Promise<string> {
 }
 
 async function buildBinary(target?: string): Promise<string> {
-  const file = target === undefined ? join(outdir, "bin", "omt") : join(outdir, "bin", target, "omt");
+  const file = target === undefined ? join(outdir, "bin", "omc3") : join(outdir, "bin", target, "omc3");
   const targetArgs = target === undefined ? [] : [`--target=${target}`];
-  await bunBuild(["--compile", "--minify", "--asset", "./skills", "--asset", "./workflows", "--define", 'OMT_BUILD="binary"', ...targetArgs, "src/cli.ts", "--outfile", file]);
+  await bunBuild(["--compile", "--minify", "--asset", "./skills", "--asset", "./workflows", "--define", 'OMC3_BUILD="binary"', ...targetArgs, "src/cli.ts", "--outfile", file]);
   return file;
 }
 

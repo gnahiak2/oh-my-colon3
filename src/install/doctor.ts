@@ -3,7 +3,7 @@ import { access, realpath, stat } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { DEFAULT_CONFIG, diffDefaults } from "../config/defaults.ts";
 import { loadConfig } from "../config/load.ts";
-import { projectShimPath, skillRoots, t3SettingsPath } from "../paths.ts";
+import { colon3codeSettingsPath, projectShimPath, skillRoots } from "../paths.ts";
 import { resolveAll } from "../routing/resolve.ts";
 import type { Capabilities, CliContext, LoadedConfig } from "../types.ts";
 import { dailyCheck, recordApplyAttempt } from "../update/check.ts";
@@ -75,19 +75,19 @@ function atLeast(version: string, min: readonly number[]): boolean {
 
 // A binary carries its own runtime. The bundle and the sources need Node 22 or Bun 1.4.4, or later.
 export function checkRuntime(ctx: Pick<CliContext, "build" | "version" | "runtimeName" | "runtimeVersion">): DoctorCheck {
-  if (ctx.build === "binary") return check("runtime", "PASS", `omt ${ctx.version} binary`);
+  if (ctx.build === "binary") return check("runtime", "PASS", `omc3 ${ctx.version} binary`);
   const runtime = `${ctx.runtimeName} ${ctx.runtimeVersion}`;
   return atLeast(ctx.runtimeVersion, ctx.runtimeName === "bun" ? MIN_BUN : MIN_NODE)
     ? check("runtime", "PASS", runtime)
-    : check("runtime", "FAIL", `${runtime} is too old; omt needs Node ${MIN_NODE[0]} or later, or Bun ${MIN_BUN.join(".")} or later`);
+    : check("runtime", "FAIL", `${runtime} is too old; omc3 needs Node ${MIN_NODE[0]} or later, or Bun ${MIN_BUN.join(".")} or later`);
 }
 
 function checkConfig({ config, issues }: LoadedConfig): DoctorCheck {
   const errors = issues.filter((issue) => issue.severity === "error").length;
   const warnings = issues.length - errors;
   const roles = plural(Object.keys(config.roles).length, "role");
-  if (errors > 0) return check("config", "FAIL", `${plural(errors, "error")}, ${plural(warnings, "warning")}; run omt config validate`);
-  if (warnings > 0) return check("config", "WARN", `${roles}, ${plural(warnings, "warning")}; run omt config validate`);
+  if (errors > 0) return check("config", "FAIL", `${plural(errors, "error")}, ${plural(warnings, "warning")}; run omc3 config validate`);
+  if (warnings > 0) return check("config", "WARN", `${roles}, ${plural(warnings, "warning")}; run omc3 config validate`);
   return check("config", "PASS", roles);
 }
 
@@ -96,7 +96,7 @@ export function checkDefaults({ defaults }: Pick<LoadedConfig, "defaults">): Doc
   const changes = diffDefaults(defaults, DEFAULT_CONFIG, []);
   return changes.length === 0
     ? check("defaults", "PASS", "current defaults")
-    : check("defaults", "INFO", `${changes.length} changes available; run omt doctor to review`);
+    : check("defaults", "INFO", `${changes.length} changes available; run omc3 doctor to review`);
 }
 
 export function checkHarnesses({ config }: Pick<LoadedConfig, "config">): DoctorCheck {
@@ -117,16 +117,16 @@ function cliCommand(ctx: CliContext): string {
   return `${ctx.build === "bundle" ? ctx.runtimeName : "bun"} "${ctx.cliPath}"`;
 }
 
-// In project scope there may be no `omt` on PATH and the shim may be broken, so the hint names the running CLI.
+// In project scope there may be no `omc3` on PATH and the shim may be broken, so the hint names the running CLI.
 function installHint(ctx: CliContext, paths: ScopePaths, flags = ""): string {
-  if (paths.scope === "user") return `omt install${flags}`;
+  if (paths.scope === "user") return `omc3 install${flags}`;
   return `${cliCommand(ctx)} install --project${flags}`;
 }
 
 async function checkSkills(ctx: CliContext, paths: ScopePaths, bundled: BundledSkill[], loaded: ScopeManifest): Promise<DoctorCheck> {
   const root = paths.agentsRoot;
   if (bundled.length === 0) {
-    return check("skills", "FAIL", `the omt CLI has no bundled skills in ${join(ctx.packageRoot, "skills")}; reinstall omt`);
+    return check("skills", "FAIL", `the omc3 CLI has no bundled skills in ${join(ctx.packageRoot, "skills")}; reinstall omc3`);
   }
   const groups: Record<string, string[]> = { missing: [], outdated: [], modified: [], unmanaged: [] };
   for (const skill of bundled) {
@@ -175,11 +175,11 @@ async function checkHooks(paths: ScopePaths, loaded: ScopeManifest): Promise<Doc
     try {
       if (findManagedCommands(parseSettings(await readFileIfExists(path), path)).length > 0) left.push(path);
     } catch {
-      // A settings file that does not parse holds no hook that omt can remove.
+      // A settings file that does not parse holds no hook that omc3 can remove.
     }
   }
   if (left.length === 0) return [];
-  return [check("hooks", "WARN", `the retired omt prompt hook is still in ${left.join(", ")}; run omt update to remove it`)];
+  return [check("hooks", "WARN", `the retired omc3 prompt hook is still in ${left.join(", ")}; run omc3 update to remove it`)];
 }
 
 async function checkShim(ctx: CliContext, paths: ScopePaths, loaded: ScopeManifest): Promise<DoctorCheck> {
@@ -194,7 +194,7 @@ async function checkShim(ctx: CliContext, paths: ScopePaths, loaded: ScopeManife
     return check("shim", "WARN", errorMessage(error));
   }
   if (text === undefined) return check("shim", "WARN", `${shimPath} does not exist; run ${hint}`);
-  if (!isManagedShim(text)) return check("shim", "WARN", `${shimPath} is not managed by omt`);
+  if (!isManagedShim(text)) return check("shim", "WARN", `${shimPath} is not managed by omc3`);
   const { runtime, runtimeFallback, cli, runner } = shimPaths(text);
   if (runner === undefined && (cli === undefined || !(await pathExists(cli)))) {
     return check("shim", "FAIL", `the shim points at a missing CLI path: ${cli ?? shimPath}; run ${hint}`);
@@ -231,9 +231,9 @@ async function checkExclude(ctx: CliContext, paths: ScopePaths, loaded: ScopeMan
   const hasBlock = excludeBlockLines(text, root) !== undefined;
   if (!hasBlock && off) return check("exclude", "INFO", "git exclude off (--no-git-exclude); git sees the project install");
   if (!hasBlock) {
-    return check("exclude", "WARN", `no omt block for ${root} in ${found.path}; git sees the project install (run ${installHint(ctx, paths)})`);
+    return check("exclude", "WARN", `no omc3 block for ${root} in ${found.path}; git sees the project install (run ${installHint(ctx, paths)})`);
   }
-  return check("exclude", "PASS", `omt block in ${found.path}`);
+  return check("exclude", "PASS", `omc3 block in ${found.path}`);
 }
 
 async function isExecutableFile(path: string): Promise<boolean> {
@@ -247,29 +247,29 @@ async function isExecutableFile(path: string): Promise<boolean> {
 }
 
 async function checkPath(ctx: CliContext): Promise<DoctorCheck> {
-  const names = process.platform === "win32" ? ["omt.cmd", "omt.exe", "omt"] : ["omt"];
+  const names = process.platform === "win32" ? ["omc3.cmd", "omc3.exe", "omc3"] : ["omc3"];
   for (const dir of (ctx.env.PATH ?? "").split(delimiter)) {
     if (dir === "") continue;
     for (const name of names) {
       const path = join(dir, name);
-      if (await isExecutableFile(path)) return check("path", "PASS", `omt is on PATH at ${path}`);
+      if (await isExecutableFile(path)) return check("path", "PASS", `omc3 is on PATH at ${path}`);
     }
   }
   return check(
     "path",
     "WARN",
-    `omt is not on PATH; skills use .omt3/bin/omt from a project install (omt install --project), and they need the CLI; install omt with one of: ${INSTALL_CHANNELS.join(", ")}`,
+    `omc3 is not on PATH; skills use .omc3/bin/omc3 from a project install (omc3 install --project), and they need the CLI; install omc3 with one of: ${INSTALL_CHANNELS.join(", ")}`,
   );
 }
 
 async function checkT3(ctx: CliContext): Promise<DoctorCheck> {
-  const path = t3SettingsPath(ctx.env, ctx.homedir);
+  const path = colon3codeSettingsPath(ctx.env, ctx.homedir);
   return (await pathExists(path))
     ? check("t3", "PASS", path)
-    : check("t3", "WARN", `${path} does not exist; is T3 Code installed? (set T3CODE_HOME for a custom location)`);
+    : check("t3", "WARN", `${path} does not exist; is :3 Code installed? (set COLON3CODE_HOME for a custom location)`);
 }
 
-// The T3 workflow files, and whether T3 runs them. The review, QA, and climb steps run only as T3 workflows,
+// The :3 Code workflow files, and whether :3 Code runs them. The review, QA, and climb steps run only as :3 Code workflows,
 // so a missing file or Workflows that is off fails. Only a user install writes the files, so a project
 // install reads the user manifest.
 async function checkWorkflows(ctx: CliContext, scope: InstallScope, loaded: ScopeManifest): Promise<DoctorCheck> {
@@ -282,8 +282,8 @@ async function checkWorkflows(ctx: CliContext, scope: InstallScope, loaded: Scop
     }
   }
   const plan = await planWorkflows(ctx, recorded);
-  if (plan.skipped !== undefined) return check("workflows", plan.blocked === true ? "FAIL" : "WARN", `not installed: ${plan.skipped}; omt needs T3 Workflows`);
-  if (plan.steps.length === 0) return check("workflows", "INFO", "the omt CLI has no bundled workflow files");
+  if (plan.skipped !== undefined) return check("workflows", plan.blocked === true ? "FAIL" : "WARN", `not installed: ${plan.skipped}; omc3 needs :3 Code Workflows`);
+  if (plan.steps.length === 0) return check("workflows", "INFO", "the omc3 CLI has no bundled workflow files");
   const groups: Record<string, string[]> = { missing: [], outdated: [], modified: [], unmanaged: [] };
   for (const step of plan.steps) {
     if (step.action === "create") groups.missing?.push(step.name);
@@ -295,9 +295,9 @@ async function checkWorkflows(ctx: CliContext, scope: InstallScope, loaded: Scop
     .filter(([, names]) => names.length > 0)
     .map(([kind, names]) => `${kind}: ${names.join(", ")}`);
   const status = state.state === "off" || (groups.missing?.length ?? 0) > 0 ? "FAIL" : problems.length > 0 || state.state === "unknown" ? "WARN" : "PASS";
-  if (problems.length > 0) return check("workflows", status, `${problems.join("; ")} in ${plan.dir}; run omt install. ${state.message}`);
+  if (problems.length > 0) return check("workflows", status, `${problems.join("; ")} in ${plan.dir}; run omc3 install. ${state.message}`);
   const installed = `${plan.steps.map((step) => step.name).join(", ")} installed in ${plan.dir}`;
-  const needed = state.state === "unknown" ? "; omt needs T3 Workflows" : "";
+  const needed = state.state === "unknown" ? "; omc3 needs :3 Code Workflows" : "";
   return check("workflows", status, `${installed}; ${state.message}${needed}`);
 }
 
@@ -334,14 +334,14 @@ async function linkedInto(skillsDir: string, agentsRoot: string, name: string): 
 }
 
 async function checkHomes(ctx: CliContext, names: string[]): Promise<DoctorCheck> {
-  const path = t3SettingsPath(ctx.env, ctx.homedir);
+  const path = colon3codeSettingsPath(ctx.env, ctx.homedir);
   let text: string | undefined;
   try {
     text = await readFileIfExists(path);
   } catch (error) {
     return check("homes", "WARN", `cannot read ${path}: ${errorMessage(error)}`);
   }
-  if (text === undefined) return check("homes", "INFO", "no T3 settings file; no instance sets a homePath");
+  if (text === undefined) return check("homes", "INFO", "no :3 Code settings file; no instance sets a homePath");
   let settings: unknown;
   try {
     settings = JSON.parse(text);
@@ -362,7 +362,7 @@ async function checkHomes(ctx: CliContext, names: string[]): Promise<DoctorCheck
     return check(
       "homes",
       "WARN",
-      `${lacking.join("; ")}; run CLAUDE_CONFIG_DIR=<homePath> omt install --targets agents,claude`,
+      `${lacking.join("; ")}; run CLAUDE_CONFIG_DIR=<homePath> omc3 install --targets agents,claude`,
     );
   }
   return check("homes", "PASS", `${plural(homes.length, "claudeAgent instance")} with a homePath have the skills`);
@@ -373,19 +373,19 @@ function checkRoles(report: ReturnType<typeof resolveAll>): DoctorCheck {
   const unavailable = resolutions.filter((r) => r.status === "unavailable").map((r) => r.role);
   if (unavailable.length > 0) {
     const status = unavailable.includes("execute") ? "FAIL" : "WARN";
-    return check("roles", status, `unavailable: ${unavailable.join(", ")}; run omt roles --capabilities <file>`);
+    return check("roles", status, `unavailable: ${unavailable.join(", ")}; run omc3 roles --capabilities <file>`);
   }
   return check("roles", "PASS", `${plural(resolutions.length, "role")} resolve against orchestrator_capabilities`);
 }
 
 export function checkUpdate(daily: DailyResult): DoctorCheck {
   if (daily.error !== undefined) return check("update", "INFO", `the update check failed: ${daily.error}`);
-  if (daily.outdated) return check("update", "INFO", `omt ${daily.latest} is out; run omt update`);
-  return check("update", "PASS", `omt ${daily.current} is the latest (checked ${daily.checkedAt.slice(0, 10)})`);
+  if (daily.outdated) return check("update", "INFO", `omc3 ${daily.latest} is out; run omc3 update`);
+  return check("update", "PASS", `omc3 ${daily.current} is the latest (checked ${daily.checkedAt.slice(0, 10)})`);
 }
 
 export function updateNote(daily: DailyResult | undefined): string | undefined {
-  return daily?.outdated === true ? `note: omt ${daily.latest} is out; run omt update\n` : undefined;
+  return daily?.outdated === true ? `note: omc3 ${daily.latest} is out; run omc3 update\n` : undefined;
 }
 
 // With `update: "apply"`, runs the update flow once per version, after the command's own output.
@@ -410,7 +410,7 @@ export async function autoUpdate(
       { latest, ...(seams.fetch === undefined ? {} : { fetch: seams.fetch }) },
     );
     if (code === 0) return true;
-    ctx.stderr(`warning: the automatic update failed: omt update exited ${code}\n`);
+    ctx.stderr(`warning: the automatic update failed: omc3 update exited ${code}\n`);
   } catch (error) {
     ctx.stderr(`warning: the automatic update failed: ${errorMessage(error)}\n`);
   }
@@ -427,7 +427,7 @@ export interface DoctorRun {
 async function checkLeftovers(paths: ScopePaths): Promise<DoctorCheck[]> {
   const guardrails = join(paths.stateDir, "guardrails.md");
   if (((await readFileIfExists(guardrails)) ?? "").trim() === "") return [];
-  return [check("leftovers", "INFO", `${guardrails} holds proposals from the retired guardrails step; omt no longer reads it, so delete it when you no longer need it`)];
+  return [check("leftovers", "INFO", `${guardrails} holds proposals from the retired guardrails step; omc3 no longer reads it, so delete it when you no longer need it`)];
 }
 
 export async function runDoctor(

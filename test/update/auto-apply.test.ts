@@ -10,7 +10,7 @@ const LATEST = "0.2.1";
 const START = Date.parse("2026-10-25T09:00:00.000Z");
 
 function scenario(isTTY: boolean, argv: string[] = []) {
-  const root = tempDir("omt-u7-auto-");
+  const root = tempDir("omc3-u7-auto-");
   let now = START;
   let fetches = 0;
   const context = () => fakeContext({ root, isTTY, argv, version: "0.2.0", now: () => new Date(now) });
@@ -28,7 +28,7 @@ test("U7 apply with a TTY runs once with the daily result and no second fetch", 
   let calls = 0;
   const runUpdate: NonNullable<UpdateCheckSeams["runUpdate"]> = async (ctx, options, seams) => {
     calls += 1;
-    assert.ok(s.ctx.out().includes(`omt ${LATEST} is out`), "doctor must print its report before the update");
+    assert.ok(s.ctx.out().includes(`omc3 ${LATEST} is out`), "doctor must print its report before the update");
     assert.equal(JSON.parse(readFileSync(updateStatePath(ctx.env, ctx.homedir), "utf8")).applyAttemptedFor, LATEST);
     assert.deepEqual(options, { check: false, dryRun: false, yes: true, skillsOnly: false, project: false, json: false });
     assert.equal(seams?.latest, LATEST);
@@ -50,7 +50,7 @@ test("U7 apply without a TTY prints the update note and does not run the update"
   assert.equal(await run(s.ctx, { fetch: s.fetch, runUpdate: async () => { calls += 1; return 0; } }), 0);
   assert.equal(calls, 0);
   assert.equal(s.fetches(), 1);
-  assert.ok(s.ctx.out().includes(`omt ${LATEST} is out; run omt update`));
+  assert.ok(s.ctx.out().includes(`omc3 ${LATEST} is out; run omc3 update`));
 });
 
 test("U7 failed apply keeps the doctor exit code and does not retry the same version on a later day", async () => {
@@ -58,7 +58,7 @@ test("U7 failed apply keeps the doctor exit code and does not retry the same ver
   let calls = 0;
   const runUpdate: NonNullable<UpdateCheckSeams["runUpdate"]> = async () => { calls += 1; return 1; };
   assert.equal(await run(s.ctx, { fetch: s.fetch, runUpdate }), 0);
-  assert.match(s.ctx.err(), /warning: the automatic update failed: omt update exited 1/);
+  assert.match(s.ctx.err(), /warning: the automatic update failed: omc3 update exited 1/);
   s.advance(60_000);
   assert.equal(await run(s.context(), { fetch: s.fetch, runUpdate }), 0);
   assert.equal(calls, 1);
@@ -68,7 +68,7 @@ test("U7 failed apply keeps the doctor exit code and does not retry the same ver
   assert.equal(await run(next, { fetch: s.fetch, runUpdate }), 0);
   assert.equal(calls, 1);
   assert.equal(s.fetches(), 2);
-  assert.ok(next.out().includes(`omt ${LATEST} is out; run omt update`));
+  assert.ok(next.out().includes(`omc3 ${LATEST} is out; run omc3 update`));
 });
 
 test("U7 apply with --json prints one doctor report and sends update output to stderr", async () => {

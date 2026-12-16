@@ -9,8 +9,8 @@ import { PROJECT_STARTER_CONFIG, USER_STARTER_CONFIG } from "../src/config/start
 import { fakeContext, tempDir, writeFile } from "./helpers.ts";
 
 test("a retired date pin loads with a warning and uses the current defaults", async () => {
-  const ctx = fakeContext({ root: tempDir("omt-retired-defaults-") });
-  writeFile(join(ctx.cwd, ".omt3", "config.jsonc"), JSON.stringify({ defaults: "2026-10" }));
+  const ctx = fakeContext({ root: tempDir("omc3-retired-defaults-") });
+  writeFile(join(ctx.cwd, ".omc3", "config.jsonc"), JSON.stringify({ defaults: "2026-10" }));
   const loaded = await loadConfig(ctx);
   assert.deepEqual(loaded.config, DEFAULT_CONFIG);
   assert.equal(loaded.issues.length, 1);
@@ -107,11 +107,11 @@ for (const [name, text] of Object.entries({ USER_STARTER_CONFIG, PROJECT_STARTER
     const parsed = JSON.parse(stripJsonc(text)) as Record<string, unknown>;
     assert.deepEqual(Object.keys(parsed).sort(), ["$schema", "limits", "roles", "version"]);
     assert.equal(Object.hasOwn(parsed, "defaults"), false);
-    assert.equal(parsed.$schema, "https://raw.githubusercontent.com/gabimoncha/oh-my-t3/main/schema/omt.schema.json");
+    assert.equal(parsed.$schema, "https://raw.githubusercontent.com/gnahiak2/oh-my-colon3/main/schema/omc3.schema.json");
     assert.equal(parsed.version, 1);
     assert.deepEqual(parsed.roles, {});
     assert.deepEqual(parsed.limits, {});
-    assert.match(text, /omt config show --defaults/);
+    assert.match(text, /omc3 config show --defaults/);
     assert.match(text, /^  \/\/ "profile": "prototype",$/m);
     assert.doesNotMatch(text, /visuals/);
   });

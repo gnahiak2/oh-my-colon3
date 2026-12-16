@@ -21,33 +21,14 @@ export function envPath(env: Env, name: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-export const STATE_DIR_NAME = ".omt3";
-export const LEGACY_STATE_DIR_NAME = ".omt";
-export const CONFIG_DIR_NAME = "oh-my-t3";
-export const LEGACY_CONFIG_DIR_NAME = "oh-my-t3code";
-
-// A folder pair: the current name, and the name that earlier releases used.
-export interface FolderPair {
-  current: string;
-  legacy: string;
-}
-
-function defaultConfigPair(env: Env, homedir: string): FolderPair {
-  const base = envPath(env, "XDG_CONFIG_HOME") ?? join(homedir, ".config");
-  return { current: join(base, CONFIG_DIR_NAME), legacy: join(base, LEGACY_CONFIG_DIR_NAME) };
-}
-
-// The current folder when it exists, else the legacy folder when it exists, else the current folder.
-// An install from an earlier release keeps reading and writing its legacy folder.
-function pick(pair: FolderPair): string {
-  if (existsSync(pair.current)) return pair.current;
-  return existsSync(pair.legacy) ? pair.legacy : pair.current;
-}
+export const STATE_DIR_NAME = ".omc3";
+export const CONFIG_DIR_NAME = "oh-my-colon3";
 
 export function configDir(env: Env, homedir: string): string {
-  const explicit = envPath(env, "OMT_CONFIG_DIR");
+  const explicit = envPath(env, "OMC3_CONFIG_DIR");
   if (explicit !== undefined) return explicit;
-  return pick(defaultConfigPair(env, homedir));
+  const base = envPath(env, "XDG_CONFIG_HOME") ?? join(homedir, ".config");
+  return join(base, CONFIG_DIR_NAME);
 }
 
 export function userConfigPath(env: Env, homedir: string): string {
@@ -118,7 +99,7 @@ export function hasProjectMarker(cwd: string): boolean {
 function nearestMarker(cwd: string): string | undefined {
   let dir = resolve(cwd);
   for (;;) {
-    if (existsSync(join(dir, STATE_DIR_NAME)) || existsSync(join(dir, LEGACY_STATE_DIR_NAME)) || existsSync(join(dir, ".git"))) return dir;
+    if (existsSync(join(dir, STATE_DIR_NAME)) || existsSync(join(dir, ".git"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return undefined;
     dir = parent;
@@ -168,25 +149,23 @@ export function t3ProjectFilePath(root: string): string {
 }
 
 export function worktreeRunnerPath(root: string): string {
-  return join(root, ".t3", "omt-worktree-setup.mjs");
+  return join(root, ".t3", "omc3-worktree-setup.mjs");
 }
 
 export function pnpmWorkspacePath(root: string): string {
   return join(root, "pnpm-workspace.yaml");
 }
 
-// A linked worktree whose own .omt3 or .omt holds plans that omt no longer reads. `dir` is the first of
-// the two that does.
+// A linked worktree whose own .omc3 holds plans that omc3 does not read, because all worktrees share the one
+// in the main checkout.
 export function shadowedWorktreeState(cwd: string): { worktree: string; main: string; dir: string } | undefined {
   const worktree = nearestMarker(cwd);
   if (worktree === undefined) return undefined;
   const found = mainCheckoutOf(worktree);
   if (found === undefined) return undefined;
   const main = underLogicalAncestor(worktree, found);
-  for (const own of [join(worktree, STATE_DIR_NAME), join(worktree, LEGACY_STATE_DIR_NAME)]) {
-    if (holdsState(own)) return { worktree, main, dir: own };
-  }
-  return undefined;
+  const own = join(worktree, STATE_DIR_NAME);
+  return holdsState(own) ? { worktree, main, dir: own } : undefined;
 }
 
 function holdsState(dir: string): boolean {
@@ -197,24 +176,20 @@ function holdsState(dir: string): boolean {
   }
 }
 
-export function stateDirPair(root: string): FolderPair {
-  return { current: join(root, STATE_DIR_NAME), legacy: join(root, LEGACY_STATE_DIR_NAME) };
-}
-
-export function omtDir(root: string): string {
-  return pick(stateDirPair(root));
+export function omc3Dir(root: string): string {
+  return join(root, STATE_DIR_NAME);
 }
 
 export function projectConfigPath(root: string): string {
-  return join(omtDir(root), "config.jsonc");
+  return join(omc3Dir(root), "config.jsonc");
 }
 
 export function projectRolesDir(root: string): string {
-  return join(omtDir(root), "roles");
+  return join(omc3Dir(root), "roles");
 }
 
 export function plansDir(root: string): string {
-  return join(omtDir(root), "plans");
+  return join(omc3Dir(root), "plans");
 }
 
 export function planPath(root: string, slug: string): string {
@@ -222,7 +197,7 @@ export function planPath(root: string, slug: string): string {
 }
 
 export function grillsDir(root: string): string {
-  return join(omtDir(root), "grills");
+  return join(omc3Dir(root), "grills");
 }
 
 export function grillPath(root: string, slug: string): string {
@@ -230,15 +205,15 @@ export function grillPath(root: string, slug: string): string {
 }
 
 export function evidenceDir(root: string): string {
-  return join(omtDir(root), "evidence");
+  return join(omc3Dir(root), "evidence");
 }
 
 export function projectManifestPath(root: string): string {
-  return join(omtDir(root), "install.json");
+  return join(omc3Dir(root), "install.json");
 }
 
 export function projectShimPath(root: string): string {
-  return join(omtDir(root), "bin", "omt");
+  return join(omc3Dir(root), "bin", "omc3");
 }
 
 export function projectSkillRoots(root: string): { agents: string; claude: string } {
@@ -248,10 +223,10 @@ export function projectSkillRoots(root: string): { agents: string; claude: strin
 export function projectInstallDirs(root: string): string[] {
   const skills = projectSkillRoots(root);
   return [
-    omtDir(root),
+    omc3Dir(root),
     plansDir(root),
     dirname(projectShimPath(root)),
-    join(omtDir(root), "backups"),
+    join(omc3Dir(root), "backups"),
     dirname(skills.agents),
     skills.agents,
     dirname(skills.claude),
@@ -279,10 +254,20 @@ export function claudeSettingsPath(env: Env, homedir: string): string {
   return join(claudeConfigDir(env, homedir), "settings.json");
 }
 
-export function t3HomeDir(env: Env, homedir: string): string {
-  return envPath(env, "T3CODE_HOME") ?? join(homedir, ".t3");
+export function colon3codeHomeDir(env: Env, homedir: string): string {
+  return envPath(env, "COLON3CODE_HOME") ?? join(homedir, ".colon3code");
 }
 
-export function t3SettingsPath(env: Env, homedir: string): string {
-  return join(t3HomeDir(env, homedir), "userdata", "settings.json");
+export function colon3codeSettingsPath(env: Env, homedir: string): string {
+  return join(colon3codeHomeDir(env, homedir), "userdata", "settings.json");
+}
+
+// The t3 command of :3 Code. The app writes its own wrapper at <home>/bin/t3, which is normally not on
+// PATH, and a bare t3 on PATH can belong to T3 Code, the other app, so a caller that finds the wrapper
+// uses it. Empty values count as unset.
+export function t3Command(env: Env, homedir: string): string {
+  const explicit = envPath(env, "OMC3_T3") ?? envPath(env, "COLON3CODE_CLI_PATH");
+  if (explicit !== undefined) return explicit;
+  const wrapper = join(colon3codeHomeDir(env, homedir), "bin", "t3");
+  return existsSync(wrapper) ? wrapper : "t3";
 }

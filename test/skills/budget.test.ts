@@ -7,26 +7,26 @@ import { SKILLS_DIR } from "./shared.ts";
 // Word targets from plans/skill-trim.md. A file may exceed its target by 10%. A key that ends in /*.md
 // is the total of the files in that folder.
 const TARGETS: Record<string, number> = {
-  "omt/SKILL.md": 120,
-  "omt-ulw/SKILL.md": 1_800,
-  "omt-plan/SKILL.md": 1_300,
-  "omt-code-review/SKILL.md": 1_100,
-  "omt-code-review/pr-extras.md": 350,
-  "omt-design/SKILL.md": 700,
-  // Raised from 1,050 for the required step that turns on T3 Workflows, and from 1,120 for the step that
+  "omc3/SKILL.md": 120,
+  "omc3-ulw/SKILL.md": 1_800,
+  "omc3-plan/SKILL.md": 1_300,
+  "omc3-code-review/SKILL.md": 1_100,
+  "omc3-code-review/pr-extras.md": 350,
+  "omc3-design/SKILL.md": 700,
+  // Raised from 1,050 for the required step that turns on :3 Code Workflows, and from 1,120 for the step that
   // connects issues and PRs.
-  "omt-setup/SKILL.md": 1_170,
-  "omt-climb/SKILL.md": 850,
-  "omt/references/delegation.md": 1_600,
-  "omt/references/roles.md": 500,
-  "omt/references/brief.md": 300,
-  "omt/references/results.md": 500,
-  "omt/references/worktrees.md": 500,
-  "omt/references/planning.md": 350,
-  "omt/references/t3-workflows.md": 1_000,
-  "omt/references/issue-pipeline.md": 650,
-  "omt/references/roles/*.md": 2_600,
-  "omt/references/results/*.md": 240,
+  "omc3-setup/SKILL.md": 1_170,
+  "omc3-climb/SKILL.md": 850,
+  "omc3/references/delegation.md": 1_600,
+  "omc3/references/roles.md": 500,
+  "omc3/references/brief.md": 300,
+  "omc3/references/results.md": 500,
+  "omc3/references/worktrees.md": 500,
+  "omc3/references/planning.md": 350,
+  "omc3/references/t3-workflows.md": 1_000,
+  "omc3/references/issue-pipeline.md": 650,
+  "omc3/references/roles/*.md": 2_600,
+  "omc3/references/results/*.md": 240,
 };
 const TOTAL = 16_000;
 
@@ -34,12 +34,12 @@ const TOTAL = 16_000;
 const BANNED: RegExp[] = [
   /gh pr checks[^\n]*--watch/,
   /ready PR/,
-  /omt ultrawork:/,
+  /omc3 ultrawork:/,
   /t3_thread_configuration/,
   /ledger\.dispatched/,
-  /omt ledger/,
-  /omt lock/,
-  /omt-research/,
+  /omc3 ledger/,
+  /omc3 lock/,
+  /omc3-research/,
   /against auto/,
   /shasum/,
   /t3_thread_wait/,
@@ -56,7 +56,8 @@ function walk(dir: string): string[] {
 }
 
 function words(text: string): number {
-  return text.split(/\s+/).filter((word) => word !== "").length;
+  // The product name is one term even though it holds a space, so a rename of the app does not spend the budget.
+  return text.replaceAll(":3 Code", "T3").split(/\s+/).filter((word) => word !== "").length;
 }
 
 const FILES = walk(SKILLS_DIR).map((path) => relative(SKILLS_DIR, path));

@@ -72,10 +72,10 @@ export function formatRolesHtml(report: RolesReport, profile: string): string {
   const sub = "<th class=\"group\">harness</th><th>model</th><th>effort</th><th>speed</th>";
   const noteList = notes.length === 0 ? "" : `<ul class="dim">${notes.map((n) => `<li>${escape(n)}</li>`).join("")}</ul>`;
   return `<!doctype html>
-<title>omt roles</title>
+<title>omc3 roles</title>
 <style>${STYLE}</style>
 <div class="wrap">
-<div class="head"><h2>omt roles</h2><span class="meta">profile ${escape(profile)} · ${report.verified ? "verified against T3" : "unverified"}</span></div>
+<div class="head"><h2>omc3 roles</h2><span class="meta">profile ${escape(profile)} · ${report.verified ? "verified against :3 Code" : "unverified"}</span></div>
 <div class="scroll"><table>
 <thead><tr><th></th><th class="group" colspan="4">Primary</th><th class="group" colspan="4">Fallback</th></tr>
 <tr><th>role</th>${sub}${sub}</tr></thead>

@@ -8,7 +8,7 @@ import { isRecord } from "../util/json.ts";
 import { loadRunnerTemplate } from "./runner.ts";
 import type { RunnerTemplate } from "./runner.ts";
 
-export const MANAGED_COMMAND = "node .t3/omt-worktree-setup.mjs";
+export const MANAGED_COMMAND = "node .t3/omc3-worktree-setup.mjs";
 export const T3_SCHEMA_URL = "https://t3.codes/schema/t3.json";
 
 export const GENERATED_T3_JSON = `${JSON.stringify(
@@ -29,11 +29,11 @@ export const MANAGED_SCRIPT_SNIPPET = JSON.stringify({
 });
 
 export const ACTIVATION_NOTE =
-  "T3 runs a setup script only from the project's saved scripts. t3.json is not read at worktree creation. " +
-  "Commit t3.json and .t3/ (and pnpm-workspace.yaml for pnpm) on the branch that new worktrees start from, then import Setup in T3 Project Settings. " +
-  "omt does not read or change T3 settings, so activation is unverified here.";
+  ":3 Code runs a setup script only from the project's saved scripts. t3.json is not read at worktree creation. " +
+  "Commit t3.json and .t3/ (and pnpm-workspace.yaml for pnpm) on the branch that new worktrees start from, then import Setup in :3 Code Project Settings. " +
+  "omc3 does not read or change :3 Code settings, so activation is unverified here.";
 
-// The t3.json schema of T3 Code (packages/contracts/src/t3ProjectFile.ts).
+// The t3.json schema of :3 Code (packages/contracts/src/t3ProjectFile.ts).
 const ICONS = ["play", "test", "lint", "configure", "build", "debug"];
 const MAX_SCRIPTS = 50;
 const MAX_ICON_PATH = 512;
@@ -107,7 +107,7 @@ async function inspectSetup(t3File: string, runnerFile: string, template: string
     return needed
       ? {
         status: "missing",
-        message: `${t3File} does not exist, so the repository has no worktree setup script; a saved or inherited T3 setup can still exist, and activation is unverified`,
+        message: `${t3File} does not exist, so the repository has no worktree setup script; a saved or inherited :3 Code setup can still exist, and activation is unverified`,
         runner,
       }
       : { status: "not-needed", message: "no package manager in the checkout; no worktree setup is needed", runner };
@@ -119,7 +119,7 @@ async function inspectSetup(t3File: string, runnerFile: string, template: string
     return { status: "invalid", message: `${t3File} is not valid JSONC`, issues: [errorMessage(error)] };
   }
   const issues = validateT3File(parsed);
-  if (issues.length > 0) return { status: "invalid", message: `${t3File} does not match the T3 project file schema`, issues };
+  if (issues.length > 0) return { status: "invalid", message: `${t3File} does not match the :3 Code project file schema`, issues };
   const scripts = isRecord(parsed) && Array.isArray(parsed.scripts) ? (parsed.scripts as Record<string, unknown>[]) : [];
   const setup = scripts.find((script) => script.runOnWorktreeCreate === true);
   if (setup === undefined) {
@@ -127,14 +127,14 @@ async function inspectSetup(t3File: string, runnerFile: string, template: string
   }
   const command = (setup.command as string).trim();
   const async = typeof setup.async === "boolean" ? setup.async : undefined;
-  const wait = async === false ? "T3 waits for it before the agent starts" : 'T3 starts the agent while it runs; set "async": false to wait for it';
+  const wait = async === false ? ":3 Code waits for it before the agent starts" : ':3 Code starts the agent while it runs; set "async": false to wait for it';
   if (command === MANAGED_COMMAND) {
     const runner = await runnerState(runnerFile, template);
     return { status: "managed", message: `the setup script "${setup.name as string}" runs ${MANAGED_COMMAND}; ${wait}`, command, async, runner };
   }
   return {
     status: "custom",
-    message: `the setup script "${setup.name as string}" runs "${command}"; ${wait}. omt keeps it and cannot verify that it installs dependencies or uses a global store`,
+    message: `the setup script "${setup.name as string}" runs "${command}"; ${wait}. omc3 keeps it and cannot verify that it installs dependencies or uses a global store`,
     command,
     async,
   };
@@ -159,14 +159,14 @@ function linkerCheck(linker: WorktreeLinker): WorktreeCheck {
 function storeCheck(store: WorktreeStore, setup: WorktreeSetup): WorktreeCheck {
   if (store.status === "set") return { id: "store", status: "PASS", message: store.message };
   const message = `${store.message}${store.action === undefined ? "" : `; ${store.action}`}`;
-  // omt does not judge a custom setup's store; the line is only information.
+  // omc3 does not judge a custom setup's store; the line is only information.
   return { id: "store", status: setup.status === "custom" ? "INFO" : "WARN", message };
 }
 
-const LINKED_RUNNER = "replace the symlinked .t3 folder or runner with a real folder, then run omt worktree setup";
+const LINKED_RUNNER = "replace the symlinked .t3 folder or runner with a real folder, then run omc3 worktree setup";
 
 function occupiedRunner(runnerFile: string): string {
-  return `move ${dirname(runnerFile)} away (omt needs a folder there), then run omt worktree setup`;
+  return `move ${dirname(runnerFile)} away (omc3 needs a folder there), then run omc3 worktree setup`;
 }
 
 function occupiedMessage(runnerFile: string): string {
@@ -194,7 +194,7 @@ function setupCheck(setup: WorktreeSetup, report: { manager: WorktreeManager; ru
         return { id, status: "WARN", message: `${setup.message}, but ${report.runnerFile} or its folder is a symlink, so the runner would work on another folder` };
       }
       if (setup.runner === "different") {
-        return { id, status: "WARN", message: `${setup.message}, but ${report.runnerFile} differs from the bundled runner (outdated or edited); omt keeps it` };
+        return { id, status: "WARN", message: `${setup.message}, but ${report.runnerFile} differs from the bundled runner (outdated or edited); omc3 keeps it` };
       }
       if (report.manager.status === "blocked") return { id, status: "WARN", message: `${setup.message}, but the runner will stop: ${report.manager.message ?? ""}` };
       return { id, status: setup.async === false ? "PASS" : "WARN", message: setup.message };
@@ -202,7 +202,7 @@ function setupCheck(setup: WorktreeSetup, report: { manager: WorktreeManager; ru
   }
 }
 
-// The manual step for a pnpm store setting that omt worktree setup cannot write.
+// The manual step for a pnpm store setting that omc3 worktree setup cannot write.
 function storeAction(report: Omit<WorktreeReport, "next" | "checks" | "summary">): string | undefined {
   const store = report.store;
   if (store === undefined || store.status === "set" || store.status === "no-file") return undefined;
@@ -219,11 +219,11 @@ function nextAction(report: Omit<WorktreeReport, "next" | "checks" | "summary">)
       if (!report.canGenerate) return report.blockers.join("; ");
       if (setup.runner === "linked") return LINKED_RUNNER;
       if (setup.runner === "occupied") return occupiedRunner(report.runnerFile);
-      return `run omt worktree setup --dry-run, then omt worktree setup${manual === undefined ? "" : `; also ${manual}`}`;
+      return `run omc3 worktree setup --dry-run, then omc3 worktree setup${manual === undefined ? "" : `; also ${manual}`}`;
     case "invalid":
-      return `fix ${report.t3File}; omt never rewrites it`;
+      return `fix ${report.t3File}; omc3 never rewrites it`;
     case "no-setup":
-      return `add this script to "scripts" in ${report.t3File}, then run omt worktree setup to write the runner: ${MANAGED_SCRIPT_SNIPPET}`;
+      return `add this script to "scripts" in ${report.t3File}, then run omc3 worktree setup to write the runner: ${MANAGED_SCRIPT_SNIPPET}`;
     case "custom":
       return setup.async === false
         ? "check that the custom setup installs the dependencies, and that a second worktree reuses the store"
@@ -233,14 +233,14 @@ function nextAction(report: Omit<WorktreeReport, "next" | "checks" | "summary">)
       if (setup.runner === "occupied") return occupiedRunner(report.runnerFile);
       if (setup.runner === "missing") {
         if (!report.canGenerate) return report.blockers.join("; ");
-        return `run omt worktree setup to write the runner${manual === undefined ? "" : `; also ${manual}`}`;
+        return `run omc3 worktree setup to write the runner${manual === undefined ? "" : `; also ${manual}`}`;
       }
-      if (setup.runner === "different") return `compare ${report.runnerFile} with the bundled runner and update it by hand, or delete it and run omt worktree setup`;
+      if (setup.runner === "different") return `compare ${report.runnerFile} with the bundled runner and update it by hand, or delete it and run omc3 worktree setup`;
       if (report.blockers.length > 0) return report.blockers.join("; ");
-      if (report.store?.status === "no-file") return "run omt worktree setup to create pnpm-workspace.yaml";
+      if (report.store?.status === "no-file") return "run omc3 worktree setup to create pnpm-workspace.yaml";
       if (manual !== undefined) return manual;
       if (setup.async !== false) return `set "async": false on the setup script in ${report.t3File}`;
-      return `commit t3.json, .t3/${report.store === undefined ? "" : ", and pnpm-workspace.yaml"} on the base branch of new worktrees, then import Setup in T3 Project Settings`;
+      return `commit t3.json, .t3/${report.store === undefined ? "" : ", and pnpm-workspace.yaml"} on the base branch of new worktrees, then import Setup in :3 Code Project Settings`;
   }
 }
 
@@ -315,7 +315,7 @@ export async function inspectWorktree(ctx: CliContext, template?: RunnerTemplate
   const summary: WorktreeCheck = {
     id: "worktree",
     status,
-    message: `${root}: ${setupLine}${storeLine}${status === "PASS" ? `; ${manager.manager ?? ""} global virtual store; activation in T3 is unverified` : ""}${next === undefined || status === "PASS" ? "" : `; next: ${next}`}`,
+    message: `${root}: ${setupLine}${storeLine}${status === "PASS" ? `; ${manager.manager ?? ""} global virtual store; activation in :3 Code is unverified` : ""}${next === undefined || status === "PASS" ? "" : `; next: ${next}`}`,
   };
   return { ...base, ...(next === undefined ? {} : { next }), checks, summary };
 }

@@ -2,7 +2,7 @@ import { PACKAGE_NAME } from "../brand.ts";
 import { updateStatePath } from "../paths.ts";
 import type { Env } from "../paths.ts";
 import type { CliContext, UpdateMode } from "../types.ts";
-import { errorMessage, OmtError } from "../util/errors.ts";
+import { errorMessage, Omc3Error } from "../util/errors.ts";
 import { readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 
@@ -62,7 +62,7 @@ export async function fetchLatest(opts: { env: Env; fetch?: typeof fetch; timeou
 }
 
 function parts(version: string): number[] {
-  if (!VERSION.test(version)) throw new OmtError("version", `not an x.y.z version: ${version}`);
+  if (!VERSION.test(version)) throw new Omc3Error("version", `not an x.y.z version: ${version}`);
   return version.split(".").map(Number);
 }
 

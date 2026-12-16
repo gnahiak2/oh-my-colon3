@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { chmod, readdir, readlink, rename, rm, rmdir, symlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { starterConfig } from "../config/starter.ts";
-import { errorMessage, OmtError } from "../util/errors.ts";
+import { errorMessage, Omc3Error } from "../util/errors.ts";
 import { copyDir, ensureDir, hashDir, lstatIfExists, pathExists, readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 import { writeHookChange } from "./claudeHook.ts";
 import type { HookChange } from "./claudeHook.ts";
@@ -22,7 +22,7 @@ export interface ApplyResult {
 }
 
 function scratchPath(agentsRoot: string, kind: "tmp" | "old"): string {
-  return join(dirname(agentsRoot), `.omt-${kind}-${randomBytes(6).toString("hex")}`);
+  return join(dirname(agentsRoot), `.omc3-${kind}-${randomBytes(6).toString("hex")}`);
 }
 
 // Lazily creates one backup directory per run, so a run without backups leaves no empty directory.
@@ -60,7 +60,7 @@ async function removeScratch(dir: string): Promise<void> {
   try {
     await rm(dir, { recursive: true, force: true });
   } catch (error) {
-    throw new OmtError("scratch", `cannot delete the scratch directory ${dir}: ${errorMessage(error)}`, {
+    throw new Omc3Error("scratch", `cannot delete the scratch directory ${dir}: ${errorMessage(error)}`, {
       hint: "fix the permissions, then run the command again; the next run removes the directory",
       cause: error,
     });
@@ -83,7 +83,7 @@ async function installSkill(step: SkillStep, plan: InstallPlan): Promise<void> {
     await copyDir(step.source, temp);
     const hash = await hashDir(temp);
     if (hash !== step.sourceHash) {
-      throw new OmtError("skill_changed", `the bundled skill ${step.name} changed while installing`, {
+      throw new Omc3Error("skill_changed", `the bundled skill ${step.name} changed while installing`, {
         hint: "run the command again",
       });
     }
@@ -94,7 +94,7 @@ async function installSkill(step: SkillStep, plan: InstallPlan): Promise<void> {
       await rename(step.path, old);
       // The hash runs after the move, so a later write to the skill path cannot reach the folder that this run deletes.
       if (step.installedHash === undefined || (await hashDir(old).catch(() => undefined)) !== step.installedHash) {
-        throw new OmtError("file_changed", `${step.path} changed after the plan was made; it was kept, and nothing more was written`, {
+        throw new Omc3Error("file_changed", `${step.path} changed after the plan was made; it was kept, and nothing more was written`, {
           hint: "run the command again",
         });
       }
@@ -108,7 +108,7 @@ async function installSkill(step: SkillStep, plan: InstallPlan): Promise<void> {
   if (old !== undefined) await removeScratch(old);
 }
 
-// Drops the omt entry and backs the old file up. It never deletes the settings file or a backup.
+// Drops the omc3 entry and backs the old file up. It never deletes the settings file or a backup.
 async function removeHook(step: HookStep, backupDir: () => Promise<string>, result: ApplyResult, root?: string): Promise<void> {
   if (root !== undefined) await projectWriteTarget(root, step.settingsPath);
   result.backups.push(await writeHookChange(step as HookChange, await backupDir(), root));
@@ -120,7 +120,7 @@ async function removeHook(step: HookStep, backupDir: () => Promise<string>, resu
 // the write goes to its real path, and a delete empties the target and keeps the link.
 async function writeFileStep(step: FileStep, mode?: number, root?: string): Promise<void> {
   if ((await readFileIfExists(step.path)) !== step.before) {
-    throw new OmtError("file_changed", `${step.path} changed after the plan was made; nothing more was written`, {
+    throw new Omc3Error("file_changed", `${step.path} changed after the plan was made; nothing more was written`, {
       hint: "run the command again",
     });
   }
@@ -138,7 +138,7 @@ async function removePath(path: string, options: { recursive?: boolean } = {}): 
   try {
     await rm(path, { force: true, ...options });
   } catch (error) {
-    throw new OmtError("remove", `cannot delete ${path}: ${errorMessage(error)}`, {
+    throw new Omc3Error("remove", `cannot delete ${path}: ${errorMessage(error)}`, {
       hint: "fix the permissions, then run the command again",
       cause: error,
     });
@@ -153,14 +153,14 @@ async function removeSkillDir(path: string, hash?: string): Promise<void> {
   try {
     await rename(path, old);
   } catch (error) {
-    throw new OmtError("remove", `cannot move ${path} out of the skills directory: ${errorMessage(error)}`, {
+    throw new Omc3Error("remove", `cannot move ${path} out of the skills directory: ${errorMessage(error)}`, {
       hint: "fix the permissions, then run the command again",
       cause: error,
     });
   }
   if (hash !== undefined && (!(await isManagedDir(old)) || (await hashDir(old).catch(() => undefined)) !== hash)) {
     if (!(await pathExists(path))) await rename(old, path);
-    throw new OmtError("file_changed", `${path} changed after the plan was made; it was kept, and nothing more was written`, {
+    throw new Omc3Error("file_changed", `${path} changed after the plan was made; it was kept, and nothing more was written`, {
       hint: "run the command again",
     });
   }
@@ -178,7 +178,7 @@ async function removeRetired(plan: InstallPlan, backupDir: () => Promise<string>
       result.changed.push(step.path);
     } else if (await lstatIfExists(step.path) !== undefined) {
       if (step.installedHash === undefined) {
-        throw new OmtError("file_changed", `${step.path} appeared after the plan was made; it was kept`, { hint: "run the command again" });
+        throw new Omc3Error("file_changed", `${step.path} appeared after the plan was made; it was kept`, { hint: "run the command again" });
       }
       await removeSkillDir(step.path, step.installedHash);
       result.changed.push(step.path);
@@ -186,7 +186,7 @@ async function removeRetired(plan: InstallPlan, backupDir: () => Promise<string>
     for (const link of plan.links) {
       if (link.name !== step.name || !removesRetired(link)) continue;
       if ((await readlink(link.path).catch(() => undefined)) !== link.target) {
-        throw new OmtError("file_changed", `${link.path} changed after the plan was made; it was kept`, { hint: "run the command again" });
+        throw new Omc3Error("file_changed", `${link.path} changed after the plan was made; it was kept`, { hint: "run the command again" });
       }
       await removePath(link.path);
       result.changed.push(link.path);
@@ -226,7 +226,7 @@ async function applyProjectInstall(
   }
   const shim = project.shim;
   if (shim.action === "replace") {
-    const backup = join(await backupDir(), "bin", "omt");
+    const backup = join(await backupDir(), "bin", "omc3");
     await movePath(shim.path, backup);
     result.backups.push(backup);
     shim.before = undefined;
@@ -250,7 +250,7 @@ function projectRecord(plan: InstallPlan, files: ManifestFile[], dirs: string[])
   if (project === undefined) return undefined;
   const exclude = project.exclude !== undefined && project.exclude.action !== "remove" ? project.exclude : undefined;
   return {
-    omtDirCreated: project.omtDirCreated,
+    omc3DirCreated: project.omc3DirCreated,
     settingsCreated: project.settingsCreated,
     shim: project.shim.path,
     ...(exclude === undefined ? {} : { gitExclude: exclude.path }),
@@ -322,8 +322,8 @@ async function beginProjectInstall(
     try {
       await writeFileStep(exclude);
     } catch (error) {
-      if (error instanceof OmtError) throw error;
-      throw new OmtError("git_exclude", `cannot write the git exclude block to ${exclude.path}: ${errorMessage(error)}; nothing was changed`, {
+      if (error instanceof Omc3Error) throw error;
+      throw new Omc3Error("git_exclude", `cannot write the git exclude block to ${exclude.path}: ${errorMessage(error)}; nothing was changed`, {
         hint: "fix the file's permissions, or run the install again with --no-git-exclude",
         cause: error,
       });
@@ -358,7 +358,7 @@ export async function applyInstall(plan: InstallPlan, now: Date): Promise<ApplyR
 
   for (const step of replaceableSteps(plan)) {
     if (step.action === "conflict") {
-      throw new OmtError("conflict", `cannot apply a plan with conflicts (${step.path})`, { hint: "use --force" });
+      throw new Omc3Error("conflict", `cannot apply a plan with conflicts (${step.path})`, { hint: "use --force" });
     }
   }
   const starter = starterConfig(plan.scope, plan.config.harnesses);

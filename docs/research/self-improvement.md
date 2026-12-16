@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # Self-improvement in prime-agent and deepseek-harness, and a design for omt
 
 Snapshot: prime-agent clone at commit `2ed8356` ("feed the tray context usage off the attach snapshot (#3334)"). deepseek-harness clone at commit `5badb15` ("Merge pull request #5648 from deepseek-harness/worktree/release-dsh-0.2.1-alpha.1"). Both from `git -C <clone> log --oneline -1`. Research date: 2026-10-07. I read both clones as data. I ran no script, build, or installer from them.

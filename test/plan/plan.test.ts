@@ -5,15 +5,15 @@ import assert from "node:assert/strict";
 import { run } from "../../src/commands/plan.ts";
 import { dependencyWarnings, parsePlan } from "../../src/plan/parse.ts";
 import { planTemplate } from "../../src/plan/template.ts";
-import { OmtError } from "../../src/util/errors.ts";
-import { omtExit, projectContext, spawnOmt, tempDir } from "../helpers.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
+import { omc3Exit, projectContext, spawnOmc3, tempDir } from "../helpers.ts";
 
-const header = (extra: string) => `# P\n\n<!-- omt-plan v1 slug=p created=2026-01-01T00:00:00.000Z${extra} -->\n`;
-const DEMO_HEADER = "<!-- omt-plan v1 slug=demo created=2026-01-02T03:04:05.000Z";
+const header = (extra: string) => `# P\n\n<!-- omc3-plan v1 slug=p created=2026-01-01T00:00:00.000Z${extra} -->\n`;
+const DEMO_HEADER = "<!-- omc3-plan v1 slug=demo created=2026-01-02T03:04:05.000Z";
 
 const SAMPLE = `# Auth refactor
 
-<!-- omt-plan v1 slug=auth-refactor created=2026-01-01T00:00:00.000Z -->
+<!-- omc3-plan v1 slug=auth-refactor created=2026-01-01T00:00:00.000Z -->
 
 ## Done when
 
@@ -39,7 +39,7 @@ const SAMPLE = `# Auth refactor
 
 test("planTemplate fills the title, slug, and timestamp", () => {
   const text = planTemplate("auth", "Auth work", "2026-01-02T03:04:05.000Z");
-  assert.match(text, /^# Auth work\n\n<!-- omt-plan v1 slug=auth created=2026-01-02T03:04:05\.000Z -->\n/);
+  assert.match(text, /^# Auth work\n\n<!-- omc3-plan v1 slug=auth created=2026-01-02T03:04:05\.000Z -->\n/);
   for (const heading of ["Summary", "Objective", "Done when", "Research", "Roles", "Tests", "Units", "Final verification", "Log"]) {
     assert.match(text, new RegExp(`^## ${heading}$`, "m"));
   }
@@ -86,11 +86,11 @@ test("parsePlan sets complete only when every U, D, and F item is done", () => {
 test("plan new writes the template and refuses to overwrite without --force", async () => {
   const ctx = projectContext(["new", "auth", "--title", "Auth work"]);
   assert.equal(await run(ctx), 0);
-  const path = join(ctx.cwd, ".omt3", "plans", "auth.md");
+  const path = join(ctx.cwd, ".omc3", "plans", "auth.md");
   assert.equal(ctx.out(), `${path}\n`);
   assert.equal(readFileSync(path, "utf8"), planTemplate("auth", "Auth work", "2026-01-02T03:04:05.000Z"));
 
-  await assert.rejects(run(ctx), omtExit(1));
+  await assert.rejects(run(ctx), omc3Exit(1));
   writeFileSync(path, "changed");
   assert.equal(await run(ctx.at(["new", "auth", "--force"])), 0);
   assert.match(readFileSync(path, "utf8"), /^# auth\n/);
@@ -99,13 +99,13 @@ test("plan new writes the template and refuses to overwrite without --force", as
 test("plan new rejects an invalid slug with exit code 2", async () => {
   for (const slug of ["Auth", "-a", "a_b", "a".repeat(65)]) {
     const ctx = projectContext(["new", slug]);
-    await assert.rejects(run(ctx), omtExit(2));
+    await assert.rejects(run(ctx), omc3Exit(2));
   }
 });
 
 test("plan status prints counts and the next unit, defaulting to the newest plan", async () => {
   const ctx = projectContext(["status"]);
-  const dir = join(ctx.cwd, ".omt3", "plans");
+  const dir = join(ctx.cwd, ".omc3", "plans");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "auth-refactor.md"), SAMPLE);
   writeFileSync(join(dir, "older.md"), "# Older\n\n- [ ] U1. x\n");
@@ -138,11 +138,11 @@ test("plan status prints counts and the next unit, defaulting to the newest plan
 test("plan status CLI lists only dependency-ready units in text and JSON", () => {
   const root = tempDir();
   mkdirSync(join(root, ".git"));
-  const dir = join(root, ".omt3", "plans");
+  const dir = join(root, ".omc3", "plans");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "dependencies.md"), `# Dependencies
 
-<!-- omt-plan v1 slug=dependencies created=2026-01-01T00:00:00.000Z -->
+<!-- omc3-plan v1 slug=dependencies created=2026-01-01T00:00:00.000Z -->
 
 ## Units
 
@@ -156,13 +156,13 @@ test("plan status CLI lists only dependency-ready units in text and JSON", () =>
   - Depends on: U1
 `);
 
-  const text = spawnOmt(["plan", "status", "dependencies"], { root });
+  const text = spawnOmc3(["plan", "status", "dependencies"], { root });
   assert.equal(text.code, 0, text.stderr);
   assert.match(text.stdout, /^next: U2 Add the endpoint\nready: U3$/m);
   const readyIds = text.stdout.match(/^ready: (.+)$/m)?.[1]?.split(", ");
   assert.deepEqual(readyIds, ["U3"]);
 
-  const json = spawnOmt(["plan", "status", "dependencies", "--json"], { root });
+  const json = spawnOmc3(["plan", "status", "dependencies", "--json"], { root });
   assert.equal(json.code, 0, json.stderr);
   const parsed = JSON.parse(json.stdout);
   assert.deepEqual(parsed.ready.map((item: { id: string }) => item.id), readyIds);
@@ -192,7 +192,7 @@ test("dependencyWarnings names unknown units, self-dependencies, and a cycle", (
 
 test("plan status prints one warning line per dependency problem, and --json has warnings", async () => {
   const ctx = projectContext(["status", "p"]);
-  const dir = join(ctx.cwd, ".omt3", "plans");
+  const dir = join(ctx.cwd, ".omc3", "plans");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "p.md"), `${header("")}\n- [ ] U1. a\n  - Depends on: U7\n`);
   assert.equal(await run(ctx), 0);
@@ -210,16 +210,16 @@ test("plan status prints one warning line per dependency problem, and --json has
 
 test("plan status fails when there is no plan or the slug is missing", async () => {
   const ctx = projectContext(["status"]);
-  await assert.rejects(run(ctx), omtExit(1));
+  await assert.rejects(run(ctx), omc3Exit(1));
   await assert.rejects(
     run(ctx.at(["status", "nope"])),
-    omtExit(1),
+    omc3Exit(1),
   );
 });
 
 test("plan list prints one line per plan and --json prints an array", async () => {
   const ctx = projectContext(["list"]);
-  const dir = join(ctx.cwd, ".omt3", "plans");
+  const dir = join(ctx.cwd, ".omc3", "plans");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "auth-refactor.md"), SAMPLE);
   writeFileSync(join(dir, "b.md"), "# B\n\n- [x] U1. x\n");
@@ -248,14 +248,14 @@ test("plan list prints one line per plan and --json prints an array", async () =
 test("plan rejects a missing or unknown subcommand with exit code 2", async () => {
   for (const argv of [[], ["nope"]]) {
     const ctx = projectContext(argv);
-    await assert.rejects(run(ctx), omtExit(2));
+    await assert.rejects(run(ctx), omc3Exit(2));
   }
 });
 
 test("plan new --light leaves out the oracle line", async () => {
   const ctx = projectContext(["new", "demo", "--light"]);
   assert.equal(await run(ctx), 0);
-  const text = readFileSync(join(ctx.cwd, ".omt3", "plans", "demo.md"), "utf8");
+  const text = readFileSync(join(ctx.cwd, ".omc3", "plans", "demo.md"), "utf8");
   assert.match(text, /^- \[ \] F1\. /m);
   assert.doesNotMatch(text, /F2\./);
   assert.match(planTemplate("x", "x", "t"), /^- \[ \] F2\. /m);
@@ -264,7 +264,7 @@ test("plan new --light leaves out the oracle line", async () => {
 test("plan mark rewrites the checkbox and appends a log line", async () => {
   const ctx = projectContext(["new", "demo"]);
   assert.equal(await run(ctx), 0);
-  const path = join(ctx.cwd, ".omt3", "plans", "demo.md");
+  const path = join(ctx.cwd, ".omc3", "plans", "demo.md");
 
   const done = ctx.at(["mark", "demo", "U1", "done"]);
   assert.equal(await run(done), 0);
@@ -292,17 +292,17 @@ test("plan mark rewrites the checkbox and appends a log line", async () => {
 test("plan mark exits 1 for a missing plan or id and 2 for a bad state", async () => {
   const ctx = projectContext(["new", "demo"]);
   assert.equal(await run(ctx), 0);
-  await assert.rejects(run(ctx.at(["mark", "nope", "U1", "done"])), omtExit(1));
-  await assert.rejects(run(ctx.at(["mark", "demo", "U7", "done"])), omtExit(1));
-  await assert.rejects(run(ctx.at(["mark", "demo", "X1", "done"])), omtExit(1));
-  await assert.rejects(run(ctx.at(["mark", "demo", "U1", "finished"])), omtExit(2));
-  await assert.rejects(run(ctx.at(["mark", "demo", "U1"])), omtExit(2));
+  await assert.rejects(run(ctx.at(["mark", "nope", "U1", "done"])), omc3Exit(1));
+  await assert.rejects(run(ctx.at(["mark", "demo", "U7", "done"])), omc3Exit(1));
+  await assert.rejects(run(ctx.at(["mark", "demo", "X1", "done"])), omc3Exit(1));
+  await assert.rejects(run(ctx.at(["mark", "demo", "U1", "finished"])), omc3Exit(2));
+  await assert.rejects(run(ctx.at(["mark", "demo", "U1"])), omc3Exit(2));
 });
 
 test("plan list and status skip a dangling plan symlink", async () => {
   const ctx = projectContext(["new", "demo"]);
   assert.equal(await run(ctx), 0);
-  symlinkSync(join(ctx.cwd, "missing.md"), join(ctx.cwd, ".omt3", "plans", "gone.md"));
+  symlinkSync(join(ctx.cwd, "missing.md"), join(ctx.cwd, ".omc3", "plans", "gone.md"));
   const list = ctx.at(["list"]);
   assert.equal(await run(list), 0);
   assert.match(list.out(), /^demo /);
@@ -314,9 +314,9 @@ test("plan list and status skip a dangling plan symlink", async () => {
 test("plan mark and plan new --force write through a symlinked plan file", async () => {
   const ctx = projectContext([]);
   const real = join(ctx.cwd, "shared", "real.md");
-  const link = join(ctx.cwd, ".omt3", "plans", "linked.md");
+  const link = join(ctx.cwd, ".omc3", "plans", "linked.md");
   mkdirSync(join(ctx.cwd, "shared"));
-  mkdirSync(join(ctx.cwd, ".omt3", "plans"), { recursive: true });
+  mkdirSync(join(ctx.cwd, ".omc3", "plans"), { recursive: true });
   writeFileSync(real, planTemplate("linked", "Linked", "2026-01-01T00:00:00.000Z"));
   symlinkSync(join("..", "..", "shared", "real.md"), link);
 
@@ -329,10 +329,10 @@ test("plan mark and plan new --force write through a symlinked plan file", async
   assert.match(readFileSync(real, "utf8"), /^# Rewritten$/m);
 });
 
-const QUOTED = "- [ ] U2. Add the key, for example `<!-- omt-plan v1 slug=x created=... profile=normal -->`\n\n<!-- omt-plan v1 slug=y created=2026-01-01T00:00:00.000Z profile=normal -->\n";
+const QUOTED = "- [ ] U2. Add the key, for example `<!-- omc3-plan v1 slug=x created=... profile=normal -->`\n\n<!-- omc3-plan v1 slug=y created=2026-01-01T00:00:00.000Z profile=normal -->\n";
 
 test("parsePlan reads slug and profile only from the first header comment, not from a quoted example", () => {
-  const plan = (extra: string) => `# P\n\n<!-- omt-plan v1 slug=p created=2026-01-01T00:00:00.000Z${extra} -->\n\n## Units\n\n${QUOTED}`;
+  const plan = (extra: string) => `# P\n\n<!-- omc3-plan v1 slug=p created=2026-01-01T00:00:00.000Z${extra} -->\n\n## Units\n\n${QUOTED}`;
   assert.equal(parsePlan(plan("")).profile, undefined);
   assert.equal(parsePlan(plan("")).slug, "p");
   assert.equal(parsePlan(plan(" profile=prototype")).profile, "prototype");
@@ -342,20 +342,20 @@ test("parsePlan reads slug and profile only from the first header comment, not f
 test("plan new --max-tasks exits 2 because the task budget was removed, and plan limit and --max-parallel are gone", async () => {
   const ctx = projectContext(["new", "demo"]);
   assert.equal(await run(ctx), 0);
-  const path = join(ctx.cwd, ".omt3", "plans", "demo.md");
+  const path = join(ctx.cwd, ".omc3", "plans", "demo.md");
   const original = readFileSync(path, "utf8");
   await assert.rejects(run(ctx.at(["new", "other", "--max-tasks", "80"])), (error: unknown) =>
-    error instanceof OmtError && error.exitCode === 2 && /the task budget was removed/.test(error.message));
-  await assert.rejects(run(ctx.at(["new", "other", "--max-parallel", "2"])), omtExit(2));
-  await assert.rejects(run(ctx.at(["limit", "demo", "2"])), omtExit(2));
+    error instanceof Omc3Error && error.exitCode === 2 && /the task budget was removed/.test(error.message));
+  await assert.rejects(run(ctx.at(["new", "other", "--max-parallel", "2"])), omc3Exit(2));
+  await assert.rejects(run(ctx.at(["limit", "demo", "2"])), omc3Exit(2));
   assert.equal(readFileSync(path, "utf8"), original);
-  assert.equal(existsSync(join(ctx.cwd, ".omt3", "plans", "other.md")), false);
+  assert.equal(existsSync(join(ctx.cwd, ".omc3", "plans", "other.md")), false);
 });
 
 test("plan status warns about the retired max-tasks and max-parallel header keys, which have no effect", async () => {
   const ctx = projectContext(["new", "demo"]);
   assert.equal(await run(ctx), 0);
-  const path = join(ctx.cwd, ".omt3", "plans", "demo.md");
+  const path = join(ctx.cwd, ".omc3", "plans", "demo.md");
   writeFileSync(path, readFileSync(path, "utf8").replace(" -->", " max-parallel=2 max-tasks=80 -->"));
   const status = ctx.at(["status", "demo"]);
   assert.equal(await run(status), 0);
@@ -372,8 +372,8 @@ test("plan mutations reject external leaf and parent symlinks", async () => {
     const ctx = projectContext(["mark", "demo", "U1", "done"]);
     const outside = join(tempDir(), "demo.md");
     writeFileSync(outside, SAMPLE);
-    mkdirSync(join(ctx.cwd, ".omt3"), { recursive: true });
-    const plans = join(ctx.cwd, ".omt3", "plans");
+    mkdirSync(join(ctx.cwd, ".omc3"), { recursive: true });
+    const plans = join(ctx.cwd, ".omc3", "plans");
     if (parent) symlinkSync(join(outside, ".."), plans);
     else {
       mkdirSync(plans, { recursive: true });

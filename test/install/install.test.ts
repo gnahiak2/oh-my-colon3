@@ -25,12 +25,12 @@ function assertNoSkillRootBackups(f: Fixture): void {
   for (const root of [f.agents, f.claudeSkills, f.gemini]) {
     if (!existsSync(root)) continue;
     for (const path of Object.keys(snapshot(root))) {
-      assert.ok(!path.includes(".omt-tmp-") && !path.includes(".omt-old-"), `scratch path inside ${root}: ${path}`);
+      assert.ok(!path.includes(".omc3-tmp-") && !path.includes(".omc3-old-"), `scratch path inside ${root}: ${path}`);
     }
   }
   for (const dir of [dirname(f.agents)]) {
     for (const path of Object.keys(snapshot(dir))) {
-      assert.ok(!/\.omt-(tmp|old)-/.test(path), `leftover scratch directory ${path}`);
+      assert.ok(!/\.omc3-(tmp|old)-/.test(path), `leftover scratch directory ${path}`);
     }
   }
 }
@@ -45,7 +45,7 @@ test("install creates managed skills, relative links, the starter config, and th
   for (const name of ["alpha", "beta"]) {
     const dir = join(f.agents, name);
     const marker = readJson(join(dir, MANAGED_MARKER));
-    assert.equal(marker.package, "oh-my-t3code");
+    assert.equal(marker.package, "oh-my-colon3");
     assert.equal(marker.version, "0.1.0");
     assert.equal(marker.skill, name);
     assert.equal(marker.hash, await hashDir(join(f.packageRoot, "skills", name)));
@@ -63,7 +63,7 @@ test("install creates managed skills, relative links, the starter config, and th
   assert.equal(readFileSync(join(f.configDir, "config.jsonc"), "utf8"), USER_STARTER_CONFIG);
 
   const manifest = readJson(f.manifest);
-  assert.equal(manifest.package, "oh-my-t3code");
+  assert.equal(manifest.package, "oh-my-colon3");
   assert.equal(manifest.installedAt, "2026-01-02T03:04:05.000Z");
   assert.equal(manifest.skillsRoot, f.agents);
   assert.deepEqual(manifest.skills, ["alpha", "beta"]);
@@ -76,7 +76,7 @@ test("install creates managed skills, relative links, the starter config, and th
   assert.ok(!existsSync(f.backups));
   assertNoSkillRootBackups(f);
   assert.match(ctx.out(), /Restart agent sessions/);
-  assert.match(ctx.out(), /\$omt-ulw <task>/);
+  assert.match(ctx.out(), /\$omc3-ulw <task>/);
 });
 
 test("a second install shows only unchanged and writes nothing but the manifest timestamp", async () => {
@@ -116,7 +116,7 @@ test("an unmanaged skill directory is a conflict, and nothing is written without
   const before = snapshot(f.home);
   const { code, ctx } = await f.run(["install", "--yes"]);
   assert.equal(code, 1);
-  assert.match(ctx.out(), /conflict alpha {2}\(exists and is not managed by omt\)/);
+  assert.match(ctx.out(), /conflict alpha {2}\(exists and is not managed by omc3\)/);
   assert.match(ctx.err(), /--force/);
   assert.deepEqual(snapshot(f.home), before);
 });
@@ -256,7 +256,7 @@ test("update removes the retired hook from settings.json, backs the file up, and
   const before = `${JSON.stringify(withOldHook(original), null, 2)}\n`;
   writeFile(f.settings, before);
   recordOldHook(f, f.settings);
-  assert.match((await doctor(f)).get("hooks").message, /^the retired omt prompt hook is still in .*settings\.json; run omt update to remove it$/);
+  assert.match((await doctor(f)).get("hooks").message, /^the retired omc3 prompt hook is still in .*settings\.json; run omc3 update to remove it$/);
 
   const { ctx } = await f.runOk(["update", "--skills-only", "--yes"]);
   assert.match(ctx.out(), /^ {2}remove {3}Claude UserPromptSubmit in .*settings\.json {2}\(retired\)$/m);
@@ -285,7 +285,7 @@ test("install removes the retired hook, keeps every other setting, the style, an
 });
 
 // The restore and delete paths of an earlier fix deleted a settings file or a backup that a wrong or aliased record
-// named. The removal now ignores the recorded created flag and backup: it only drops the omt entry.
+// named. The removal now ignores the recorded created flag and backup: it only drops the omc3 entry.
 test("the hook removal never deletes a settings file or a recorded backup, whatever the records say", async () => {
   const f = makeFixture();
   await f.runOk(["install", "--yes"]);
@@ -299,9 +299,9 @@ test("the hook removal never deletes a settings file or a recorded backup, whate
   symlinkSync(dirname(f.settings), alias);
   const manifest = readJson(f.manifest);
   manifest.hooks = [
-    { kind: "claude-user-prompt-submit", settingsPath: join(alias, "settings.json"), command: "x # oh-my-t3code", created: true },
-    { kind: "claude-user-prompt-submit", settingsPath: f.settings, command: "x # oh-my-t3code", backup },
-    { kind: "claude-user-prompt-submit", settingsPath: f.settings, command: "x # oh-my-t3code", backup: join(f.backups, "20251201000001", "claude-settings.json") },
+    { kind: "claude-user-prompt-submit", settingsPath: join(alias, "settings.json"), command: "x # oh-my-colon3", created: true },
+    { kind: "claude-user-prompt-submit", settingsPath: f.settings, command: "x # oh-my-colon3", backup },
+    { kind: "claude-user-prompt-submit", settingsPath: f.settings, command: "x # oh-my-colon3", backup: join(f.backups, "20251201000001", "claude-settings.json") },
   ];
   writeFileSync(f.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -342,7 +342,7 @@ test("install keeps the record of a retired hook in an invalid settings.json, wa
   writeFile(f.settings, valid.replace("{", "{ not json"));
   recordOldHook(f, f.settings);
   const { ctx } = await f.runOk(["install", "--yes"]);
-  assert.match(ctx.out(), /^ {2}keep {5}Claude UserPromptSubmit in .*settings\.json {2}\(retired; not valid JSON, so fix the file and run omt update again\)$/m);
+  assert.match(ctx.out(), /^ {2}keep {5}Claude UserPromptSubmit in .*settings\.json {2}\(retired; not valid JSON, so fix the file and run omc3 update again\)$/m);
   assert.equal((readJson(f.manifest).hooks as unknown[]).length, 1);
 
   writeFile(f.settings, valid);
@@ -351,7 +351,7 @@ test("install keeps the record of a retired hook in an invalid settings.json, wa
   assert.deepEqual(readJson(f.manifest).hooks, []);
 });
 
-// omt update of v0.7.1 parses the install manifest's accepted defaults and rejects them without limits.maxParallel.
+// omc3 update of v0.7.1 parses the install manifest's accepted defaults and rejects them without limits.maxParallel.
 test("the install manifest keeps limits.maxParallel in its accepted defaults for the v0.7.1 updater", async () => {
   const f = makeFixture();
   await f.runOk(["install", "--yes"]);
@@ -359,9 +359,9 @@ test("the install manifest keeps limits.maxParallel in its accepted defaults for
   assert.equal(snapshot.config.limits.maxParallel, 6);
 });
 
-// npx oh-my-t3 install is how a one-shot user gets the T3 workflow file, so it must not be refused.
+// npx oh-my-colon3 install is how a one-shot user gets the :3 Code workflow file, so it must not be refused.
 test("a user install runs from a temp or npx cliPath", async () => {
-  for (const cliPath of [join(tmpdir(), "omt-x", "cli.js"), "/home/u/.npm/_npx/abc/node_modules/oh-my-t3code/dist/cli.js"]) {
+  for (const cliPath of [join(tmpdir(), "omc3-x", "cli.js"), "/home/u/.npm/_npx/abc/node_modules/oh-my-colon3/dist/cli.js"]) {
     const f = makeFixture();
     await f.runOk(["install", "--yes"], { cliPath });
     assert.ok(existsSync(join(f.agents, "alpha", "SKILL.md")), cliPath);

@@ -2,8 +2,8 @@ import { withUpdaterLimits } from "../config/defaults.ts";
 import { parseDefaultsSnapshot } from "../config/defaultsState.ts";
 import type { DefaultsSnapshot } from "../config/defaultsState.ts";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { isWithin, omtDir, projectClaudeSettingsPath, projectConfigPath, projectInstallDirs, projectShimPath, projectSkillRoots } from "../paths.ts";
-import { OmtError } from "../util/errors.ts";
+import { isWithin, omc3Dir, projectClaudeSettingsPath, projectConfigPath, projectInstallDirs, projectShimPath, projectSkillRoots } from "../paths.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { PACKAGE_NAME } from "./skills.ts";
@@ -41,15 +41,15 @@ export interface ManifestExisting {
 }
 
 export interface ManifestProject {
-  omtDirCreated: boolean; // the install created <root>/.omt3
+  omc3DirCreated: boolean; // the install created <root>/.omc3
   settingsCreated: boolean; // the install created <root>/.claude/settings.local.json
   shim?: string;
   gitExclude?: string; // the exclude file that holds the managed block
   excludeFile?: ManifestExcludeFile;
   gitExcludeOff?: boolean; // the last install ran with --no-git-exclude
-  gitignoreRestore?: { before: string; sha256: string }; // an existing .omt3/.gitignore that the install appended to
+  gitignoreRestore?: { before: string; sha256: string }; // an existing .omc3/.gitignore that the install appended to
   existing?: ManifestExisting;
-  files?: ManifestFile[]; // files the install created, such as .omt3/config.jsonc and .omt3/.gitignore
+  files?: ManifestFile[]; // files the install created, such as .omc3/config.jsonc and .omc3/.gitignore
   dirs?: string[]; // directories the install created
 }
 
@@ -67,7 +67,7 @@ export interface Manifest {
   hooks: ManifestHook[];
   backups: string[];
   project?: ManifestProject;
-  workflows?: ManifestFile[]; // user scope: the T3 workflow files that omt wrote
+  workflows?: ManifestFile[]; // user scope: the :3 Code workflow files that omc3 wrote
 }
 
 function strings(value: unknown): string[] {
@@ -90,13 +90,13 @@ export async function readManifest(path: string): Promise<Manifest | undefined> 
   try {
     raw = JSON.parse(text);
   } catch (error) {
-    throw new OmtError("manifest", `the install manifest ${path} is not valid JSON`, {
+    throw new Omc3Error("manifest", `the install manifest ${path} is not valid JSON`, {
       hint: "fix or delete the file, then run the command again",
       cause: error,
     });
   }
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new OmtError("manifest", `the install manifest ${path} does not hold a JSON object`, {
+    throw new Omc3Error("manifest", `the install manifest ${path} does not hold a JSON object`, {
       hint: "fix or delete the file, then run the command again",
     });
   }
@@ -148,7 +148,7 @@ export async function readManifest(path: string): Promise<Manifest | undefined> 
     ...(project !== null && typeof project === "object"
       ? {
           project: {
-            omtDirCreated: project.omtDirCreated === true,
+            omc3DirCreated: project.omc3DirCreated === true,
             settingsCreated: project.settingsCreated === true,
             ...(typeof project.shim === "string" ? { shim: project.shim } : {}),
             ...(typeof project.gitExclude === "string" ? { gitExclude: project.gitExclude } : {}),
@@ -216,7 +216,7 @@ export function mergeManifest(previous: Manifest | undefined, next: Manifest): M
       : {
           project: {
             ...next.project,
-            omtDirCreated: next.project.omtDirCreated || previous.project?.omtDirCreated === true,
+            omc3DirCreated: next.project.omc3DirCreated || previous.project?.omc3DirCreated === true,
             settingsCreated: next.project.settingsCreated || previous.project?.settingsCreated === true,
             files: unique([...(previous.project?.files ?? []), ...(next.project.files ?? [])], (file) => file.path),
             dirs: [...new Set([...(previous.project?.dirs ?? []), ...(next.project.dirs ?? [])])],
@@ -232,13 +232,13 @@ function isName(name: string): boolean {
 // The paths that a project install can have created. A manifest that the repository tracks, or that
 // someone copied in, may name other files; the run never acts on those.
 function projectAllowlist(root: string) {
-  const omt = omtDir(root);
-  const backups = join(omt, "backups");
+  const omc3 = omc3Dir(root);
+  const backups = join(omc3, "backups");
   const skills = projectSkillRoots(root);
   return {
     backups,
     skills,
-    files: new Set([join(omt, ".gitignore"), projectConfigPath(root), join(backups, ".gitignore")]),
+    files: new Set([join(omc3, ".gitignore"), projectConfigPath(root), join(backups, ".gitignore")]),
     dirs: new Set(projectInstallDirs(root)),
   };
 }
@@ -246,7 +246,7 @@ function projectAllowlist(root: string) {
 // Maps every path that a project manifest records from the root it was written in to `root`, and
 // keeps only the paths that a project install writes. A copied or moved clone, or a manifest that the
 // repository tracks, then never acts on another project, on the user install, or on a file of the
-// project that omt did not create. `gitExclude` names a file in the git directory, so it stays as
+// project that omc3 did not create. `gitExclude` names a file in the git directory, so it stays as
 // recorded; the plan finds the exclude file from `root` itself.
 export function rebaseManifest(manifest: Manifest, root: string): Manifest {
   const from = manifest.root ?? root;
@@ -262,7 +262,7 @@ export function rebaseManifest(manifest: Manifest, root: string): Manifest {
   const { config: _config, project: _project, ...rest } = manifest;
   const project = manifest.project;
   const shim = project?.shim === undefined ? undefined : mapIf(project.shim, (path) => path === projectShimPath(root));
-  const { shim: _shim, existing, ...projectRest } = project ?? { omtDirCreated: false, settingsCreated: false };
+  const { shim: _shim, existing, ...projectRest } = project ?? { omc3DirCreated: false, settingsCreated: false };
   const linkPath = (path: string) => mapIf(path, (mapped) => dirname(mapped) === allowed.skills.claude && isName(basename(mapped)));
   return {
     ...rest,

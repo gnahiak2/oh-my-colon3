@@ -17,19 +17,19 @@ import { plural } from "../util/output.ts";
 import { worktreeSummary } from "../worktree/check.ts";
 import { readCapabilities } from "./shared.ts";
 
-export const summary = "Install the omt skills, links, and starter config.";
+export const summary = "Install the omc3 skills, links, and starter config.";
 
-export const usage = `Usage: omt install [--project [--no-git-exclude]] [--targets <list>] [--capabilities <file>] [--yes] [--dry-run] [--force]
+export const usage = `Usage: omc3 install [--project [--no-git-exclude]] [--targets <list>] [--capabilities <file>] [--yes] [--dry-run] [--force]
 
 Install the bundled skills into ~/.agents/skills and link them into the
 selected agent skill roots. Shows the plan first, then asks to apply it.
 With --project, install into the current project instead: skills in
-.agents/skills, links in .claude/skills, and the CLI shim .omt3/bin/omt,
-all hidden from git. When omt runs from npx, pnpm dlx, or bunx, the
-project shim calls that runner. A user install also writes the omt T3
-workflow file, which every scope needs. --project also prints the T3 worktree setup state of the current checkout
-(omt worktree check). It removes what retired features left, as omt update
-does.
+.agents/skills, links in .claude/skills, and the CLI shim .omc3/bin/omc3,
+all hidden from git. When omc3 runs from npx, pnpm dlx, or bunx, the
+project shim calls that runner. A user install also writes the omc3 :3 Code
+workflow file, which every scope needs. --project also prints the :3 Code
+worktree setup state of the current checkout (omc3 worktree check). It
+removes what retired features left, as omc3 update does.
 
 Options:
   --project         install into the project root, not the home directory
@@ -41,7 +41,7 @@ Options:
                     with --project)
   --capabilities <file>
                     orchestrator_capabilities output (- for stdin) for the
-                    harness detection; without it, omt reads the T3
+                    harness detection; without it, omc3 reads the :3 Code
                     settings and PATH
   --yes             apply the plan without asking
   --dry-run         print the plan and write nothing
@@ -87,7 +87,7 @@ export async function run(ctx: CliContext, seams: UpdateCheckSeams = {}): Promis
   const conflicts = installConflicts(plan);
   if (conflicts > 0) {
     ctx.stderr(
-      `${plural(conflicts, "conflict")}: these paths exist and omt does not manage them, or they were edited.\n` +
+      `${plural(conflicts, "conflict")}: these paths exist and omc3 does not manage them, or they were edited.\n` +
         "hint: re-run with --force to back them up and replace them\n",
     );
     return 1;
@@ -124,12 +124,12 @@ export async function run(ctx: CliContext, seams: UpdateCheckSeams = {}): Promis
   ctx.stdout(
     plan.project === undefined
       ? "Next steps:\n" +
-          "  1. Restart agent sessions in T3 Code so they load the new skills.\n" +
-          "  2. Try $omt-ulw <task>.\n"
+          "  1. Restart agent sessions in :3 Code so they load the new skills.\n" +
+          "  2. Try $omc3-ulw <task>.\n"
       : "Next steps:\n" +
-          "  1. Restart agent sessions in T3 Code for this project so they load the new skills.\n" +
+          "  1. Restart agent sessions in :3 Code for this project so they load the new skills.\n" +
           `  2. Agents in this project call the CLI as ${shim}.\n` +
-          "  3. Try $omt-ulw <task>.\n",
+          "  3. Try $omc3-ulw <task>.\n",
   );
   await updateCheck(ctx, scope === "project", seams);
   return 0;

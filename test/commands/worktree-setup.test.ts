@@ -6,7 +6,7 @@ import { test } from "bun:test";
 import { CLI_PATH, NODE, PACKAGE_ROOT, childEnv, gitRepo, tempDir, writeFile } from "../helpers.ts";
 
 function fixture(manager = "pnpm", version: string | undefined = "12.13.0", lock = "pnpm-lock.yaml") {
-  const root = tempDir("omt-setup-");
+  const root = tempDir("omc3-setup-");
   const project = join(root, "project");
   const git = gitRepo(root, project, {
     "package.json": JSON.stringify(version === undefined ? {} : { packageManager: `${manager}@${version}` }),
@@ -14,13 +14,15 @@ function fixture(manager = "pnpm", version: string | undefined = "12.13.0", lock
   });
   const env = childEnv(root);
   for (const key of Object.keys(env)) {
-    if (/^(OMT_|XDG_|CLAUDE_|T3CODE_)/.test(key)) env[key] = join(root, "environment", key);
+    if (/^(OMC3_|XDG_|CLAUDE_|COLON3CODE_)/.test(key)) env[key] = join(root, "environment", key);
     if (/^(npm_config_|pnpm_config_|BUN_|COREPACK_|CI$)/i.test(key)) delete env[key];
   }
-  env.OMT_CONFIG_DIR = join(root, "home", ".config", "omt");
+  // A value of the app session must not decide which t3 this test runs.
+  for (const name of ["COLON3CODE_CLI_PATH", "COLON3CODE_THREAD_ID", "COLON3CODE_WORKFLOWS"]) delete env[name];
+  env.OMC3_CONFIG_DIR = join(root, "home", ".config", "omc3");
   env.XDG_CONFIG_HOME = join(root, "home", ".config");
   env.CLAUDE_CONFIG_DIR = join(root, "home", ".claude");
-  env.T3CODE_HOME = join(root, "home", ".t3");
+  env.COLON3CODE_HOME = join(root, "home", ".colon3code");
   mkdirSync(env.HOME!, { recursive: true });
   const bin = join(root, "bin");
   mkdirSync(bin);
@@ -32,8 +34,8 @@ function fixture(manager = "pnpm", version: string | undefined = "12.13.0", lock
   };
   const cli = (args: string[], cwd = project) => run(process.execPath, [CLI_PATH, ...args], cwd);
   const setup = (dry = false) => cli(["worktree", "setup", dry ? "--dry-run" : "--yes"]);
-  // T3 starts the generated runner with `node`, the command in t3.json.
-  const runner = () => run(NODE, [join(project, ".t3", "omt-worktree-setup.mjs")], root);
+  // :3 Code starts the generated runner with `node`, the command in t3.json.
+  const runner = () => run(NODE, [join(project, ".t3", "omc3-worktree-setup.mjs")], root);
   const record = join(root, "calls.jsonl");
   const tool = (actual = version ?? "12.13.0", exit = 0, query = "isolated", queryExit = 0) => {
     const path = join(bin, manager);
@@ -73,8 +75,8 @@ test("U1 pnpm linked checkout keeps shared state and local setup files", () => {
   const linked = join(f.root, "linked");
   f.git(["worktree", "add", "-q", linked]);
   ok(f.cli(["init"], linked));
-  assert.ok(existsSync(join(f.project, ".omt3", "config.jsonc")));
-  assert.ok(!existsSync(join(linked, ".omt3")));
+  assert.ok(existsSync(join(f.project, ".omc3", "config.jsonc")));
+  assert.ok(!existsSync(join(linked, ".omc3")));
   const before = bytes(linked);
   assert.match(ok(f.cli(["install", "--project", "--dry-run"], linked)).out, /Dry run: nothing was written/);
   assert.deepEqual(bytes(linked), before);
@@ -82,7 +84,7 @@ test("U1 pnpm linked checkout keeps shared state and local setup files", () => {
   assert.deepEqual(bytes(linked), before);
   ok(f.cli(["worktree", "setup", "--yes"], linked));
   assert.equal(readFileSync(join(linked, "pnpm-workspace.yaml"), "utf8"), "enableGlobalVirtualStore: true\n");
-  assert.equal(readFileSync(join(linked, ".t3", "omt-worktree-setup.mjs"), "utf8"), readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs"), "utf8"));
+  assert.equal(readFileSync(join(linked, ".t3", "omc3-worktree-setup.mjs"), "utf8"), readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs"), "utf8"));
   assert.equal(JSON.parse(readFileSync(join(linked, "t3.json"), "utf8")).scripts[0].async, false);
   for (const name of ["t3.json", ".t3", "pnpm-workspace.yaml"]) assert.ok(!existsSync(join(f.project, name)), name);
   const report = JSON.parse(ok(f.cli(["worktree", "check", "--json"], linked)).out);
@@ -90,12 +92,12 @@ test("U1 pnpm linked checkout keeps shared state and local setup files", () => {
   assert.equal(realpathSync(report.mainCheckout), realpathSync(f.project));
   assert.equal(report.complete, true);
   assert.equal(report.summary.status, "PASS");
-  assert.match(report.activation, /import Setup in T3 Project Settings/);
+  assert.match(report.activation, /import Setup in :3 Code Project Settings/);
   assert.match(ok(f.cli(["doctor", "--project"], linked)).out, /PASS\s+worktree/);
   const applied = bytes(linked);
   assert.match(ok(f.cli(["worktree", "setup", "--yes"], linked)).out, /Everything is up to date/);
   assert.deepEqual(bytes(linked), applied);
-  assert.ok(!existsSync(join(linked, ".omt3")));
+  assert.ok(!existsSync(join(linked, ".omc3")));
 });
 
 // e2e U1: Bun generation and the standalone runner with a controlled executable.
@@ -118,8 +120,8 @@ test("U2 repository setup blocks until its current manager finishes and adapts t
   assert.ok(setup, "repository selects a worktree setup script");
   assert.equal(setup.runOnWorktreeCreate, true);
   assert.equal(setup.async, false, "repository setup waits for completion");
-  assert.equal(setup.command, "node .t3/omt-worktree-setup.mjs", "repository setup runs the managed command");
-  const runner = readFileSync(join(PACKAGE_ROOT, ".t3", "omt-worktree-setup.mjs"), "utf8");
+  assert.equal(setup.command, "node .t3/omc3-worktree-setup.mjs", "repository setup runs the managed command");
+  const runner = readFileSync(join(PACKAGE_ROOT, ".t3", "omc3-worktree-setup.mjs"), "utf8");
   assert.equal(runner, readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs"), "utf8"), "repository runner matches the generator bytes");
 
   const manifest = readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8");
@@ -143,7 +145,7 @@ test("U2 repository setup blocks until its current manager finishes and adapts t
   for (const file of ["pnpm-workspace.yaml", ".npmrc", "bunfig.toml"]) {
     if (existsSync(join(PACKAGE_ROOT, file))) writeFile(join(f.project, file), readFileSync(join(PACKAGE_ROOT, file), "utf8"));
   }
-  writeFile(join(f.project, ".t3", "omt-worktree-setup.mjs"), runner);
+  writeFile(join(f.project, ".t3", "omc3-worktree-setup.mjs"), runner);
   const record = join(f.root, "managers.jsonl");
   for (const manager of ["pnpm", "bun"]) {
     const executable = join(f.env.PATH!, manager);
@@ -178,7 +180,7 @@ else if (args[0] === "config") console.log("isolated");
   writeFile(join(f.project, locks[migrated][0]!), "");
   if (migrated === "pnpm") writeFile(join(f.project, "pnpm-workspace.yaml"), "enableGlobalVirtualStore: true\n");
   check(migrated);
-  assert.equal(readFileSync(join(f.project, ".t3", "omt-worktree-setup.mjs"), "utf8"), runner);
+  assert.equal(readFileSync(join(f.project, ".t3", "omc3-worktree-setup.mjs"), "utf8"), runner);
 });
 
 // integration U1: Bun lockfiles, versions, environment, frozen arguments, and failures.
@@ -213,7 +215,7 @@ test("U1 Bun runner validates lockfiles and versions and propagates install fail
 
 // integration U1: configuration, refusals, byte preservation, and dry runs.
 test("U1 setup preserves configuration and refuses unsafe or unsupported inputs", () => {
-  const managed = '{ // keep comments\n "unknown": 1, "scripts": [{"name":"Setup","command":"node .t3/omt-worktree-setup.mjs","runOnWorktreeCreate":true,"async":false}]\n}\n';
+  const managed = '{ // keep comments\n "unknown": 1, "scripts": [{"name":"Setup","command":"node .t3/omc3-worktree-setup.mjs","runOnWorktreeCreate":true,"async":false}]\n}\n';
   for (const [content, code, diagnostic] of [
     [managed, 0, /created/],
     ['{// custom\n"scripts":[{"name":"Mine","command":"echo mine","runOnWorktreeCreate":true,"async":false}]}\n', 0, /custom setup/],
@@ -255,7 +257,7 @@ test("U1 setup preserves configuration and refuses unsafe or unsupported inputs"
     const f = fixture();
     const outside = join(f.root, "outside");
     mkdirSync(outside);
-    if (conflict === "runner") writeFile(join(f.project, ".t3", "omt-worktree-setup.mjs"), "edited\n");
+    if (conflict === "runner") writeFile(join(f.project, ".t3", "omc3-worktree-setup.mjs"), "edited\n");
     if (conflict === "folder") writeFile(join(f.project, ".t3"), "occupied\n");
     if (conflict === "symlink") symlinkSync(outside, join(f.project, ".t3"));
     if (conflict === "config-read") mkdirSync(join(f.project, ".npmrc"));
@@ -352,7 +354,7 @@ test("U1 pnpm runner selects version flags and handles process and configuration
   ok(f.setup());
   const script = join(f.root, "windows.mjs");
   writeFile(script, `import assert from "node:assert/strict";
-import { launchSpec } from ${JSON.stringify(`file://${join(f.project, ".t3", "omt-worktree-setup.mjs")}`)};
+import { launchSpec } from ${JSON.stringify(`file://${join(f.project, ".t3", "omc3-worktree-setup.mjs")}`)};
 const args = ["install", "--frozen-lockfile"];
 const env = { Path: "C:\\\\Program Files\\\\pnpm", ComSpec: "C:\\\\Windows\\\\cmd.exe" };
 const cmd = launchSpec("pnpm", args, { platform: "win32", env, exists: p => p.endsWith(".cmd") });

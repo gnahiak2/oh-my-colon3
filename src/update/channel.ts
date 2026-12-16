@@ -7,7 +7,7 @@ import type { Env } from "../paths.ts";
 import { oneShotRunner, runnerCommand } from "../install/project.ts";
 import type { Runner } from "../install/project.ts";
 import type { CliBuild } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { realOrSelf } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 
@@ -18,7 +18,7 @@ export type ChannelKind =
 export interface Channel {
   kind: ChannelKind;
   label: string; // for people, such as "npm global" or "mise (release binary)"
-  packageName: "oh-my-t3code" | "omt3" | "oh-my-t3";
+  packageName: "oh-my-colon3" | "omc3";
   key: string; // the same key means the same install
   projectRoot?: string; // dev-dependency: the folder above the first node_modules; one-shot: the project of cwd
   packageManager?: "npm" | "pnpm" | "bun" | "yarn"; // dev-dependency: from the lockfile
@@ -35,7 +35,7 @@ export interface ChannelInput {
   tempRoot?: string;
 }
 
-// `env` holds variables that the command gets in addition to the environment of omt.
+// `env` holds variables that the command gets in addition to the environment of omc3.
 export type RunCommand = (argv: string[], opts: { cwd?: string; inherit?: boolean; toStderr?: boolean; env?: Env }) => Promise<{ code: number; stdout: string }>;
 
 export interface Command {
@@ -43,32 +43,14 @@ export interface Command {
   display: string;
 }
 
-// An install of the deprecated oh-my-t3code package moves to oh-my-t3. `commands` lists the displays in the
-// order that they run.
-export interface PackageSwitch {
-  from: typeof LEGACY_PACKAGE;
-  to: typeof PACKAGE_NAME;
-  commands: string[];
-}
-
-// `restore` reinstalls the old package at the version that runs now.
-export interface RunSwitch extends PackageSwitch {
-  removeFirst: boolean;
-  remove: Command;
-  restore: Command;
-  removeNew: Command; // a remove-first switch undoes a broken new install with it before the restore
-}
-
 export type UpdateAction =
-  | { kind: "run"; argv: string[]; display: string; switch?: RunSwitch }
-  | { kind: "hint"; text: string; switch?: PackageSwitch }
+  | { kind: "run"; argv: string[]; display: string }
+  | { kind: "hint"; text: string }
   | { kind: "repin" };
 
-export const LEGACY_PACKAGE = "oh-my-t3code";
-
 const RELEASES_URL = `${REPOSITORY_URL}/releases`;
-// Set by omt update for the new CLI of a global channel: the CLI file that the package manager reported.
-const CONFIRMED_GLOBAL_CLI = "OMT_UPDATE_GLOBAL_CLI";
+// Set by omc3 update for the new CLI of a global channel: the CLI file that the package manager reported.
+const CONFIRMED_GLOBAL_CLI = "OMC3_UPDATE_GLOBAL_CLI";
 
 const LABELS: Readonly<Record<ChannelKind, string>> = {
   "npm-global": "npm global",
@@ -126,7 +108,7 @@ function readPackageJson(path: string): Record<string, unknown> | undefined {
 function packageNameOf(input: ChannelInput): Channel["packageName"] {
   if (input.build !== "bundle") return PACKAGE_NAME;
   const name = readPackageJson(join(input.packageRoot, "package.json"))?.name;
-  return name === "omt3" || name === "oh-my-t3code" ? name : PACKAGE_NAME;
+  return name === "omc3" || name === "oh-my-colon3" ? name : PACKAGE_NAME;
 }
 
 function channel(kind: ChannelKind, packageName: Channel["packageName"], key: string, extra: Partial<Channel> = {}): Channel {
@@ -169,7 +151,7 @@ function aboveNodeModules(path: string | undefined): string | undefined {
   return path.slice(0, index) || "/";
 }
 
-function listsOmt(root: string): boolean {
+function listsOmc3(root: string): boolean {
   const manifest = readPackageJson(join(root, "package.json"));
   if (manifest === undefined) return false;
   return [manifest.devDependencies, manifest.dependencies].some(
@@ -184,25 +166,25 @@ function lockfileManager(root: string): NonNullable<Channel["packageManager"]> {
   return "npm";
 }
 
-// The project's node_modules resolves its omt dependency to the CLI file `real`.
+// The project's node_modules resolves its omc3 dependency to the CLI file `real`.
 function linksCli(root: string, real: string): boolean {
   return PACKAGE_NAMES.some((name) => realOrSelf(join(root, "node_modules", name, "dist", "cli.js")) === real);
 }
 
-// The project of a dev-dependency channel resolves its omt dependency to the CLI file `cliPath`, so that CLI is the
-// project's own omt now, also when the shim still records an older file.
+// The project of a dev-dependency channel resolves its omc3 dependency to the CLI file `cliPath`, so that CLI is the
+// project's own omc3 now, also when the shim still records an older file.
 export function linksProjectCli(found: Channel, cliPath: string): boolean {
   return found.kind === "dev-dependency" && found.projectRoot !== undefined && linksCli(found.projectRoot, realOrSelf(cliPath));
 }
 
-// Rule 6, or undefined when no project lists omt. With `linked`, the project must also link this CLI file,
+// Rule 6, or undefined when no project lists omc3. With `linked`, the project must also link this CLI file,
 // because a path in the shared pnpm store does not show the project that it belongs to.
 function devDependency(input: ChannelInput, packageName: Channel["packageName"], linked = false): Channel | undefined {
   const real = realOrSelf(input.cliPath);
   if (input.build === "binary" || ![input.cliPath, real].some((path) => aboveNodeModules(path) !== undefined)) return undefined;
   const roots = [aboveNodeModules(input.cliPath), aboveNodeModules(real), aboveNodeModules(input.argv1), findProjectRoot(input.cwd)];
   for (const root of roots) {
-    if (root === undefined || !listsOmt(root) || (linked && !linksCli(root, real))) continue;
+    if (root === undefined || !listsOmc3(root) || (linked && !linksCli(root, real))) continue;
     return channel("dev-dependency", packageName, `dev:${root}`, { projectRoot: root, packageManager: lockfileManager(root) });
   }
   return undefined;
@@ -229,15 +211,15 @@ export function detectChannel(input: ChannelInput): Channel {
 
 // The channel of the CLI that a project's path shim records, with cwd set to that project. No package manager
 // confirms it, and a real path in the shared pnpm store can be the global install or the project's own
-// dependency, so a project whose package.json lists omt makes it a dev dependency (rule 6).
+// dependency, so a project whose package.json lists omc3 makes it a dev dependency (rule 6).
 export function shimChannel(input: ChannelInput): Channel {
   return detect(input, "shim");
 }
 
-// The channel of the running CLI in omt update --skills-only, which starts no package manager. A shared pnpm
+// The channel of the running CLI in omc3 update --skills-only, which starts no package manager. A shared pnpm
 // store path stays a global candidate when argv1 is in a global folder, as the pnpm global bin passes it, or when
-// the omt update that started this CLI confirmed its file with the manager. Else it is the dev dependency of a
-// project that lists omt and links this CLI file, or unknown, so the sync leaves the user scope alone.
+// the omc3 update that started this CLI confirmed its file with the manager. Else it is the dev dependency of a
+// project that lists omc3 and links this CLI file, or unknown, so the sync leaves the user scope alone.
 export function offlineChannel(input: ChannelInput): Channel {
   return detect(input, "offline");
 }
@@ -252,7 +234,7 @@ function confirmedGlobal(input: ChannelInput): boolean {
   return file !== undefined && file !== "" && realOrSelf(file) === realOrSelf(input.cliPath);
 }
 
-// The environment that omt update adds for the new CLI of a global channel, whose `cli` newCliCommand returned.
+// The environment that omc3 update adds for the new CLI of a global channel, whose `cli` newCliCommand returned.
 export function confirmedGlobalEnv(found: Channel, cli: string[]): Env | undefined {
   const file = cli[1];
   return isGlobal(found.kind) && file !== undefined ? { [CONFIRMED_GLOBAL_CLI]: file } : undefined;
@@ -271,10 +253,10 @@ function detect(input: ChannelInput, sharedStore: SharedStore): Channel {
       projectRoot: findProjectRoot(input.cwd),
     });
   }
-  if (input.build === "binary" && paths.some((path) => /\/installs\/github-gabimoncha-oh-my-t3(?:code)?\/[^/]+\//.test(path))) {
+  if (input.build === "binary" && paths.some((path) => /\/installs\/github-gnahiak2-oh-my-colon3\/[^/]+\//.test(path))) {
     return channel("mise-github", packageName, "mise-github");
   }
-  if (paths.some((path) => /\/installs\/npm-(?:oh-my-t3code|omt3|oh-my-t3)\/[^/]+\//.test(path))) {
+  if (paths.some((path) => /\/installs\/npm-(?:oh-my-colon3|omc3)\/[^/]+\//.test(path))) {
     return channel("mise-npm", packageName, "mise-npm");
   }
   const global = globalCandidate(paths, input.env);
@@ -334,7 +316,7 @@ async function globalPackageFolders(kind: GlobalKind, packageName: string, run: 
   return { direct: hasCli(direct) ? direct : undefined, pnpm11: kind === "pnpm-global" ? pnpm11Folders(first, packageName) : [] };
 }
 
-// Runs only in omt update. A global candidate stays only when its manager reports the same CLI file;
+// Runs only in omc3 update. A global candidate stays only when its manager reports the same CLI file;
 // else detection continues at rule 6.
 export async function confirmChannel(found: Channel, input: ChannelInput, run: RunCommand): Promise<Channel> {
   if (!isGlobal(found.kind)) return found;
@@ -348,14 +330,14 @@ export async function confirmChannel(found: Channel, input: ChannelInput, run: R
 function installTable(version: string): string {
   return [
     `  mise, release binary: mise use -g ${MISE_GITHUB_TOOL}@${version}`,
-    `  mise, npm package: mise use -g npm:oh-my-t3@${version}`,
-    `  npm, global: npm i -g oh-my-t3@${version}`,
-    `  pnpm, global: pnpm add -g oh-my-t3@${version}`,
-    `  Bun, global: bun add -g oh-my-t3@${version}`,
-    `  npm, dev dependency: npm i -D oh-my-t3@${version}`,
-    `  pnpm, dev dependency: pnpm add -D oh-my-t3@${version}`,
-    `  Bun, dev dependency: bun add -D oh-my-t3@${version}`,
-    `  one-shot: npx oh-my-t3@${version}, bunx oh-my-t3@${version}, or pnpm dlx oh-my-t3@${version}`,
+    `  mise, npm package: mise use -g npm:oh-my-colon3@${version}`,
+    `  npm, global: npm i -g oh-my-colon3@${version}`,
+    `  pnpm, global: pnpm add -g oh-my-colon3@${version}`,
+    `  Bun, global: bun add -g oh-my-colon3@${version}`,
+    `  npm, dev dependency: npm i -D oh-my-colon3@${version}`,
+    `  pnpm, dev dependency: pnpm add -D oh-my-colon3@${version}`,
+    `  Bun, dev dependency: bun add -D oh-my-colon3@${version}`,
+    `  one-shot: npx oh-my-colon3@${version}, bunx oh-my-colon3@${version}, or pnpm dlx oh-my-colon3@${version}`,
   ].join("\n");
 }
 
@@ -366,24 +348,17 @@ const DEV_COMMANDS: Readonly<Record<NonNullable<Channel["packageManager"]>, stri
   yarn: "yarn add -D",
 };
 
-const DEV_REMOVE_COMMANDS: Readonly<Record<NonNullable<Channel["packageManager"]>, string>> = {
-  npm: "npm uninstall",
-  pnpm: "pnpm remove",
-  bun: "bun remove",
-  yarn: "yarn remove",
-};
-
-// The project's own omt, through its package manager. The shim can still name the old CLI file after the
+// The project's own omc3, through its package manager. The shim can still name the old CLI file after the
 // update, such as an old folder of the shared pnpm store, so the sync after a dependency update avoids it.
 const EXEC_COMMANDS: Readonly<Record<NonNullable<Channel["packageManager"]>, string>> = {
-  npm: "npx omt",
-  pnpm: "pnpm exec omt",
-  bun: "bunx omt",
-  yarn: "yarn omt",
+  npm: "npx omc3",
+  pnpm: "pnpm exec omc3",
+  bun: "bunx omc3",
+  yarn: "yarn omc3",
 };
 
-function runAction(channel: Channel, version: string, packageName: string = channel.packageName): Command | undefined {
-  const spec = `${packageName}@${version}`;
+function runAction(channel: Channel, version: string): Command | undefined {
+  const spec = `${channel.packageName}@${version}`;
   switch (channel.kind) {
     case "npm-global":
       return { argv: ["npm", "install", "-g", spec], display: `npm install -g ${spec}` };
@@ -401,99 +376,38 @@ function runAction(channel: Channel, version: string, packageName: string = chan
   }
 }
 
-// The command that removes a package from a global channel.
-function removeAction(channel: Channel, name: string = LEGACY_PACKAGE): Command | undefined {
-  switch (channel.kind) {
-    case "npm-global":
-      return { argv: ["npm", "uninstall", "-g", name], display: `npm uninstall -g ${name}` };
-    case "pnpm-global":
-      return { argv: ["pnpm", "remove", "-g", name], display: `pnpm remove -g ${name}` };
-    case "bun-global":
-      return { argv: ["bun", "remove", "-g", name], display: `bun remove -g ${name}` };
-    case "mise-npm": {
-      const tool = `npm:${name}`;
-      return { argv: ["mise", "unuse", "-g", tool], display: `mise unuse -g ${tool} (removes ${tool} from your global mise config)` };
-    }
-    default:
-      return undefined;
-  }
-}
-
-// Both packages ship the bins omt, omt3, oh-my-t3code, and oh-my-t3. npm refuses to install a package whose bin
-// another global package owns (EEXIST), and its uninstall of the old package removes those bin links even after
-// --force pointed them at the new package. pnpm refuses with ERR_PNPM_GLOBAL_BIN_CONFLICT. So npm and pnpm remove
-// the old package first, and omt reinstalls it when the new install fails. Bun and mise keep both packages side
-// by side, so they install the new package first and remove the old one after the new CLI starts.
-const REMOVE_FIRST: ReadonlySet<ChannelKind> = new Set(["npm-global", "pnpm-global"]);
-
-// In a project, npm uninstall removes the .bin links that the new package took over, so npm removes the old
-// package first. pnpm and Bun keep the new links. yarn takes the npm order, which works with any manager.
-const DEV_REMOVE_FIRST: ReadonlySet<NonNullable<Channel["packageManager"]>> = new Set(["npm", "yarn"]);
-
-function runSwitch(channel: Channel, install: Command, current: string): RunSwitch | undefined {
-  const remove = removeAction(channel);
-  const removeNew = removeAction(channel, PACKAGE_NAME);
-  const restore = runAction(channel, current, LEGACY_PACKAGE);
-  if (channel.packageName !== LEGACY_PACKAGE || remove === undefined || removeNew === undefined || restore === undefined) return undefined;
-  const removeFirst = REMOVE_FIRST.has(channel.kind);
-  const commands = removeFirst ? [remove.display, install.display] : [install.display, remove.display];
-  return { from: LEGACY_PACKAGE, to: PACKAGE_NAME, commands, removeFirst, remove, restore, removeNew };
-}
-
-function devSwitch(channel: Channel, version: string): PackageSwitch | undefined {
-  if (channel.kind !== "dev-dependency" || channel.packageName !== LEGACY_PACKAGE) return undefined;
-  const manager = channel.packageManager ?? "npm";
-  const add = `${DEV_COMMANDS[manager]} ${PACKAGE_NAME}@${version}`;
-  const remove = `${DEV_REMOVE_COMMANDS[manager]} ${LEGACY_PACKAGE}`;
-  return { from: LEGACY_PACKAGE, to: PACKAGE_NAME, commands: DEV_REMOVE_FIRST.has(manager) ? [remove, add] : [add, remove] };
-}
-
-// The channel after the update: a switch installs oh-my-t3, so newCliCommand looks for that package.
-export function updatedChannel(channel: Channel, action: UpdateAction): Channel {
-  return action.kind === "run" && action.switch !== undefined ? { ...channel, packageName: action.switch.to } : channel;
-}
-
 function hintText(channel: Channel, version: string, cliPath: string): string {
   switch (channel.kind) {
     case "source":
-      return "update the clone with git pull and bun install, then run omt update --skills-only";
+      return "update the clone with git pull and bun install, then run omc3 update --skills-only";
     case "dev-dependency": {
       const manager = channel.packageManager ?? "npm";
-      const commands = devSwitch(channel, version)?.commands ?? [`${DEV_COMMANDS[manager]} ${channel.packageName}@${version}`];
-      return `run ${commands.join(", then ")} in ${channel.projectRoot}, then run ${EXEC_COMMANDS[manager]} update --skills-only --project there`;
+      return `run ${DEV_COMMANDS[manager]} ${channel.packageName}@${version} in ${channel.projectRoot}, then run ${EXEC_COMMANDS[manager]} update --skills-only --project there`;
     }
     case "binary":
       return `download the release binary from ${RELEASES_URL}, or install with mise use -g ${MISE_GITHUB_TOOL}@${version}`;
     default:
-      return `omt cannot tell how it was installed (${cliPath}); update it with the command of your channel:\n${installTable(version)}`;
+      return `omc3 cannot tell how it was installed (${cliPath}); update it with the command of your channel:\n${installTable(version)}`;
   }
 }
 
-// `current` is the version that runs now; a switch reinstalls it when the new package fails to install.
-export function updateAction(channel: Channel, version: string, current: string = version): UpdateAction {
-  const legacy = channel.packageName === LEGACY_PACKAGE && removeAction(channel) !== undefined;
-  const run = runAction(channel, version, legacy ? PACKAGE_NAME : channel.packageName);
+export function updateAction(channel: Channel, version: string): UpdateAction {
   const windows = process.platform === "win32";
+  const run = runAction(channel, version);
   if (run !== undefined) {
-    const moved = runSwitch(channel, run, current);
-    if (windows) {
-      const text = `run ${moved?.commands.join(", then ") ?? run.display}`;
-      return moved === undefined ? { kind: "hint", text } : { kind: "hint", text, switch: { from: moved.from, to: moved.to, commands: moved.commands } };
-    }
-    return moved === undefined ? { kind: "run", ...run } : { kind: "run", ...run, switch: moved };
+    if (windows) return { kind: "hint", text: `run ${run.display}` };
+    return { kind: "run", ...run };
   }
   if (channel.kind === "one-shot") {
     if (!windows) return { kind: "repin" };
     const command = runnerCommand(channel.runner ?? "npx", version);
     return { kind: "hint", text: `run ${command} install --project in ${channel.projectRoot}` };
   }
-  const text = hintText(channel, version, channel.key.slice(channel.key.indexOf(":") + 1));
-  const moved = devSwitch(channel, version);
-  return moved === undefined ? { kind: "hint", text } : { kind: "hint", text, switch: moved };
+  return { kind: "hint", text: hintText(channel, version, channel.key.slice(channel.key.indexOf(":") + 1)) };
 }
 
 // The argv prefix that runs the CLI after the update. The global kinds run the bundle with the runtime that
-// runs omt now, so a machine with only Bun does not go through the `#!/usr/bin/env node` bin.
+// runs omc3 now, so a machine with only Bun does not go through the `#!/usr/bin/env node` bin.
 export async function newCliCommand(channel: Channel, version: string, run: RunCommand): Promise<string[]> {
   if (isGlobal(channel.kind)) {
     const reported = await globalPackageFolders(channel.kind, channel.packageName, run);
@@ -501,12 +415,12 @@ export async function newCliCommand(channel: Channel, version: string, run: RunC
     const folder = folders.find((candidate) => readPackageJson(join(candidate, "package.json"))?.version === version);
     if (folder === undefined) {
       const shown = folders.length === 0 ? "no folder" : folders.join(", ");
-      throw new OmtError("update_new_cli", `the update finished, but ${ROOT_COMMANDS[channel.kind].join(" ")} shows no ${channel.packageName}@${version} (folders: ${shown})`);
+      throw new Omc3Error("update_new_cli", `the update finished, but ${ROOT_COMMANDS[channel.kind].join(" ")} shows no ${channel.packageName}@${version} (folders: ${shown})`);
     }
     return [process.execPath, join(folder, "dist", "cli.js")];
   }
-  if (channel.kind === "mise-github") return ["mise", "exec", `${MISE_GITHUB_TOOL}@${version}`, "--", "omt"];
-  if (channel.kind === "mise-npm") return ["mise", "exec", `npm:${channel.packageName}@${version}`, "--", "omt"];
+  if (channel.kind === "mise-github") return ["mise", "exec", `${MISE_GITHUB_TOOL}@${version}`, "--", "omc3"];
+  if (channel.kind === "mise-npm") return ["mise", "exec", `npm:${channel.packageName}@${version}`, "--", "omc3"];
   if (channel.kind === "one-shot" && channel.projectRoot !== undefined) return [projectShimPath(channel.projectRoot)];
   return channel.kind === "binary" || process.argv[1] === undefined ? [process.execPath] : [process.execPath, process.argv[1]];
 }

@@ -1,6 +1,6 @@
 # CodeRabbit scan assessment
 
-The report `gabimoncha-oh-my-t3code-agent-findings.json` contains 14 findings against commit `5136861223a3e8d0943642436d96c17c2e88e496`. CodeRabbit generated it on 2026-10-26. The affected code is present at that commit. All 14 findings apply to operations on repository files or to the local config editor.
+The report `gnahiak2-oh-my-colon3-agent-findings.json` contains 14 findings against commit `5136861223a3e8d0943642436d96c17c2e88e496`. CodeRabbit generated it on 2026-10-26. The affected code is present at that commit. All 14 findings apply to operations on repository files or to the local config editor.
 
 The changes address each finding as follows. Row numbers refer to the report.
 
@@ -21,7 +21,7 @@ The changes address each finding as follows. Row numbers refer to the report.
 | 13 | Global channel matching can rescan repeated links segments. | Channel detection uses path segments. CLI paths stop at 32,768 characters, and shim inspection stops at 65,536 characters. | `test/update/channel.test.ts` |
 | 14 | Plan graphs reach dependency reduction and layout without limits. | Plans allow at most 60 units and 120 direct dependencies before graph work starts. Lane ordering indexes its dependencies. | `test/visual/plan.test.ts`, `test/visual/flow.test.ts` |
 
-Project hooks and `.omt/.gitignore` links to external dotfiles now fail when an operation would write their targets. Links inside the project remain supported. Git exclude files retain their separate Git storage rules. User-scope settings retain their existing symlink behavior.
+Project hooks and `.omc3/.gitignore` links to external dotfiles now fail when an operation would write their targets. Links inside the project remain supported. Git exclude files retain their separate Git storage rules. User-scope settings retain their existing symlink behavior.
 
 The state-file checks address planted links and verify the opened inode before content changes. Portable Node filesystem APIs do not provide directory-relative `openat` operations. These checks do not claim protection against every concurrent directory rename by another process with write access to the checkout.
 

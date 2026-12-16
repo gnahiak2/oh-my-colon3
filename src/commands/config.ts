@@ -8,16 +8,16 @@ import { retiredProfileIssue } from "../config/validate.ts";
 import { findProjectRoot, projectConfigPath, userConfigPath } from "../paths.ts";
 import type { CliContext, CommandRun } from "../types.ts";
 import { parseArgs } from "../util/args.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { writeTargetFor } from "../install/fsops.ts";
 import { pathExists, writeFileAtomic } from "../util/fs.ts";
 import { formatJson } from "../util/output.ts";
 import { formatIssue, loadConfigReporting } from "./shared.ts";
 
-export const summary = "Show, explain, locate, validate, or create the omt config.";
+export const summary = "Show, explain, locate, validate, or create the omc3 config.";
 
-export const usage = `Usage: omt config [show | explain | path | validate | init] [--json] [--defaults] [--force]
-       omt config explain [--profile <name>] [--json]
+export const usage = `Usage: omc3 config [show | explain | path | validate | init] [--json] [--defaults] [--force]
+       omc3 config explain [--profile <name>] [--json]
 
 Subcommands:
   show              print the merged config as JSON before profile selection (default)
@@ -104,7 +104,7 @@ async function init(ctx: CliContext, force: boolean): Promise<number> {
   const target = userConfigPath(ctx.env, ctx.homedir);
   const exists = await pathExists(target);
   if (exists && !force) {
-    throw new OmtError("exists", `${target} already exists`, { hint: "use --force to overwrite it" });
+    throw new Omc3Error("exists", `${target} already exists`, { hint: "use --force to overwrite it" });
   }
   await writeFileAtomic(await writeTargetFor(target), USER_STARTER_CONFIG);
   ctx.stdout(`${exists ? "overwrite" : "create"} ${target}\n`);

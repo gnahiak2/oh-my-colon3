@@ -5,8 +5,8 @@ import { fetchLatest, dailyCheck } from "../../src/update/check.ts";
 import { updateStatePath } from "../../src/paths.ts";
 import { fakeContext, tempDir, writeFile } from "../helpers.ts";
 
-const captured = readFileSync(new URL("../fixtures/npm-dist-tags-oh-my-t3code.json", import.meta.url), "utf8");
-const endpoint = "https://registry.npmjs.org/-/package/oh-my-t3/dist-tags";
+const captured = readFileSync(new URL("../fixtures/npm-dist-tags-oh-my-colon3.json", import.meta.url), "utf8");
+const endpoint = "https://registry.npmjs.org/-/package/oh-my-colon3/dist-tags";
 
 test("fetchLatest: captured registry response", async () => {
   const request = (async (url: Parameters<typeof fetch>[0], opts?: RequestInit) => {

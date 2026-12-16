@@ -4,7 +4,7 @@ import type { Stats } from "node:fs";
 import { chmod, lstat, mkdir, readFile, readdir, readlink, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 
-export const MANAGED_MARKER = ".omt-managed.json";
+export const MANAGED_MARKER = ".omc3-managed.json";
 
 export function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException | undefined)?.code;

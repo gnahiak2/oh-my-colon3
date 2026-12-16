@@ -1,18 +1,15 @@
 {
-  "name": "oh-my-t3",
+  "name": "oh-my-colon3",
   "version": "0.10.0",
   "private": true,
-  "description": "Roles, briefs, plans, and review loops for agents that run in T3 Code.",
+  "description": "Roles, briefs, plans, and review loops for agents that run in :3 Code.",
   "type": "module",
   "license": "MIT",
-  "repository": "github:gabimoncha/oh-my-t3",
-  "homepage": "https://omt3.dev",
+  "repository": "github:gnahiak2/oh-my-colon3",
   "packageManager": "bun@1.4.4",
   "bin": {
-    "omt": "dist/cli.js",
-    "oh-my-t3code": "dist/cli.js",
-    "oh-my-t3": "dist/cli.js",
-    "omt3": "dist/cli.js"
+    "omc3": "dist/cli.js",
+    "oh-my-colon3": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -27,7 +24,7 @@
     "bun": ">=1.4.4"
   },
   "scripts": {
-    "omt": "bun src/cli.ts",
+    "omc3": "bun src/cli.ts",
     "test": "bun test",
     "typecheck": "sh scripts/tsrs.sh -p tsconfig.json",
     "schema": "bun scripts/build-schema.ts",

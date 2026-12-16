@@ -8,10 +8,10 @@ import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
 import { parseJsonc } from "../../src/config/jsonc.ts";
 import { PROJECT_STARTER_CONFIG, USER_STARTER_CONFIG } from "../../src/config/starter.ts";
 import { validateLayer } from "../../src/config/validate.ts";
-import { OmtError } from "../../src/util/errors.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
 import { logicalCwd } from "../../src/main.ts";
 import { findProjectRoot } from "../../src/paths.ts";
-import { OMT_GITIGNORE, fakeContext, omtExit, spawnOmt, tempDir, writeFile } from "../helpers.ts";
+import { OMC3_GITIGNORE, fakeContext, omc3Exit, spawnOmc3, tempDir, writeFile } from "../helpers.ts";
 
 function setup() {
   const root = tempDir();
@@ -19,11 +19,11 @@ function setup() {
   mkdirSync(join(project, ".git"), { recursive: true });
   const configDir = join(root, "cfg");
   const userPath = join(configDir, "config.jsonc");
-  const projectPath = join(project, ".omt3", "config.jsonc");
+  const projectPath = join(project, ".omc3", "config.jsonc");
   const ctx = (argv: string[]) => fakeContext({
     root,
     argv,
-    env: { HOME: join(root, "home"), OMT_CONFIG_DIR: configDir },
+    env: { HOME: join(root, "home"), OMC3_CONFIG_DIR: configDir },
   });
   return { root, project, configDir, userPath, projectPath, ctx, write: writeFile };
 }
@@ -125,7 +125,7 @@ test("config validate reports the role, missing-description, and unknown-parent 
       broken: { extends: "protoype" },
     },
   }));
-  const result = spawnOmt(["config", "validate"], { root, cwd: project, env: { PWD: project } });
+  const result = spawnOmc3(["config", "validate"], { root, cwd: project, env: { PWD: project } });
   assert.equal(result.code, 1, result.stderr);
   assert.equal(result.stderr, "");
   assert.deepEqual(result.stdout.trimEnd().split("\n").sort(), [
@@ -173,7 +173,7 @@ test("config init refuses to overwrite without --force", async () => {
   const { ctx, write, userPath } = setup();
   write(userPath, "{ }");
   await assert.rejects(config(ctx(["init"])), (error: unknown) => {
-    assert.ok(error instanceof OmtError);
+    assert.ok(error instanceof Omc3Error);
     assert.equal(error.exitCode, 1);
     assert.match(error.message, /already exists/);
     return true;
@@ -187,7 +187,7 @@ test("config init refuses to overwrite without --force", async () => {
 
 test("config init --force keeps a symlinked config a symlink", async () => {
   const { root, ctx, configDir, userPath } = setup();
-  const real = join(root, "dotfiles", "omt.jsonc");
+  const real = join(root, "dotfiles", "omc3.jsonc");
   mkdirSync(join(root, "dotfiles"), { recursive: true });
   mkdirSync(configDir, { recursive: true });
   writeFileSync(real, "{}");
@@ -199,9 +199,9 @@ test("config init --force keeps a symlinked config a symlink", async () => {
 
 test("config rejects an unknown subcommand, an extra argument, and an unknown flag", async () => {
   const { ctx } = setup();
-  await assert.rejects(config(ctx(["edit"])), omtExit(2));
-  await assert.rejects(config(ctx(["show", "extra"])), omtExit(2));
-  await assert.rejects(config(ctx(["show", "--yaml"])), omtExit(2));
+  await assert.rejects(config(ctx(["edit"])), omc3Exit(2));
+  await assert.rejects(config(ctx(["show", "extra"])), omc3Exit(2));
+  await assert.rejects(config(ctx(["show", "--yaml"])), omc3Exit(2));
 });
 
 test("the starter configs are valid layers", () => {
@@ -225,44 +225,44 @@ test("init creates the config, plans dir, and .gitignore in the project root", a
     out += text;
   };
   assert.equal(await init(c), 0);
-  const omt = join(project, ".omt3");
+  const omc3 = join(project, ".omc3");
   assert.equal(
     pathLines(out),
-    `create ${join(omt, "config.jsonc")}\ncreate ${join(omt, "plans")}\ncreate ${join(omt, ".gitignore")}\n`,
+    `create ${join(omc3, "config.jsonc")}\ncreate ${join(omc3, "plans")}\ncreate ${join(omc3, ".gitignore")}\n`,
   );
-  assert.equal(readFileSync(join(omt, "config.jsonc"), "utf8"), PROJECT_STARTER_CONFIG);
-  assert.ok(statSync(join(omt, "plans")).isDirectory());
-  assert.equal(readFileSync(join(omt, ".gitignore"), "utf8"), OMT_GITIGNORE);
+  assert.equal(readFileSync(join(omc3, "config.jsonc"), "utf8"), PROJECT_STARTER_CONFIG);
+  assert.ok(statSync(join(omc3, "plans")).isDirectory());
+  assert.equal(readFileSync(join(omc3, ".gitignore"), "utf8"), OMC3_GITIGNORE);
 });
 
 test("init creates only what is missing and never overwrites the config", async () => {
   const { project, ctx, write, projectPath } = setup();
   write(projectPath, "{ /* mine */ }");
-  const omt = join(project, ".omt3");
+  const omc3 = join(project, ".omc3");
   const c = ctx([]);
   assert.equal(await init(c), 0);
   assert.equal(
     pathLines(c.out()),
-    `exists ${projectPath}\ncreate ${join(omt, "plans")}\ncreate ${join(omt, ".gitignore")}\n`,
+    `exists ${projectPath}\ncreate ${join(omc3, "plans")}\ncreate ${join(omc3, ".gitignore")}\n`,
   );
   assert.equal(readFileSync(projectPath, "utf8"), "{ /* mine */ }");
   const again = ctx([]);
   assert.equal(await init(again), 0);
   assert.equal(
     pathLines(again.out()),
-    `exists ${projectPath}\nexists ${join(omt, "plans")}\nexists ${join(omt, ".gitignore")}\n`,
+    `exists ${projectPath}\nexists ${join(omc3, "plans")}\nexists ${join(omc3, ".gitignore")}\n`,
   );
 });
 
 test("init adds the missing lines to an existing .gitignore and keeps the user's lines", async () => {
   const { project, ctx, write, projectPath } = setup();
-  const ignore = join(project, ".omt3", ".gitignore");
+  const ignore = join(project, ".omc3", ".gitignore");
   write(ignore, "ledger.jsonl\nevidence/\nbin/\ninstall.json\nbackups/\n# mine\nscratch/");
   const c = ctx([]);
   assert.equal(await init(c), 0);
   assert.equal(
     pathLines(c.out()),
-    `create ${projectPath}\ncreate ${join(project, ".omt3", "plans")}\nupdate ${ignore}\n`,
+    `create ${projectPath}\ncreate ${join(project, ".omc3", "plans")}\nupdate ${ignore}\n`,
   );
   assert.equal(
     readFileSync(ignore, "utf8"),
@@ -275,18 +275,18 @@ test("init adds the missing lines to an existing .gitignore and keeps the user's
 
 test("init updates a symlinked .gitignore through its target and leaves a dangling one alone", async () => {
   const { root, project, ctx, write } = setup();
-  const ignore = join(project, ".omt3", ".gitignore");
-  const target = join(root, "dotfiles", "omt-gitignore");
+  const ignore = join(project, ".omc3", ".gitignore");
+  const target = join(root, "dotfiles", "omc3-gitignore");
   write(target, "ledger.jsonl\n");
-  mkdirSync(join(project, ".omt3"), { recursive: true });
+  mkdirSync(join(project, ".omc3"), { recursive: true });
   symlinkSync(target, ignore);
   assert.equal(await init(ctx([])), 0);
   assert.ok(lstatSync(ignore).isSymbolicLink());
-  assert.equal(readFileSync(target, "utf8"), OMT_GITIGNORE);
+  assert.equal(readFileSync(target, "utf8"), OMC3_GITIGNORE);
 
   const other = setup();
-  const dangling = join(other.project, ".omt3", ".gitignore");
-  mkdirSync(join(other.project, ".omt3"), { recursive: true });
+  const dangling = join(other.project, ".omc3", ".gitignore");
+  mkdirSync(join(other.project, ".omc3"), { recursive: true });
   symlinkSync(join(other.root, "missing"), dangling);
   const c = other.ctx([]);
   assert.equal(await init(c), 0);
@@ -296,13 +296,13 @@ test("init updates a symlinked .gitignore through its target and leaves a dangli
 
 test("init rejects arguments", async () => {
   const { ctx } = setup();
-  await assert.rejects(init(ctx(["now"])), omtExit(2));
-  await assert.rejects(init(ctx(["--force"])), omtExit(2));
+  await assert.rejects(init(ctx(["now"])), omc3Exit(2));
+  await assert.rejects(init(ctx(["--force"])), omc3Exit(2));
 });
 
 test("config init --force writes through a dangling symlink to its target", async () => {
   const { root, ctx, configDir, userPath } = setup();
-  const real = join(root, "dotfiles", "omt.jsonc");
+  const real = join(root, "dotfiles", "omc3.jsonc");
   mkdirSync(configDir, { recursive: true });
   symlinkSync(real, userPath);
   assert.equal(await config(ctx(["init", "--force"])), 0);
@@ -329,7 +329,7 @@ test("logicalCwd drops $PWD when a symlink into a subdirectory hides the project
   const pkg = join(repo, "pkg");
   const link = join(root, "pkglink");
   mkdirSync(join(repo, ".git"), { recursive: true });
-  mkdirSync(join(repo, ".omt3"));
+  mkdirSync(join(repo, ".omc3"));
   mkdirSync(pkg);
   symlinkSync(pkg, link);
   const physical = realpathSync(pkg);
@@ -347,12 +347,12 @@ test("config path prints the user and project paths unresolved", () => {
   const link = join(root, "link");
   mkdirSync(join(real, ".git"), { recursive: true });
   symlinkSync(real, link);
-  const env = { PWD: link, OMT_CONFIG_DIR: join(link, "cfg") };
-  const result = spawnOmt(["config", "path"], { root, cwd: link, env });
+  const env = { PWD: link, OMC3_CONFIG_DIR: join(link, "cfg") };
+  const result = spawnOmc3(["config", "path"], { root, cwd: link, env });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(
     result.stdout,
-    `user: ${join(link, "cfg", "config.jsonc")} (absent)\nproject: ${join(link, ".omt3", "config.jsonc")} (absent)\n`,
+    `user: ${join(link, "cfg", "config.jsonc")} (absent)\nproject: ${join(link, ".omc3", "config.jsonc")} (absent)\n`,
   );
 });
 
@@ -361,19 +361,19 @@ test("with $PWD on a symlink into a subdirectory, the CLI uses the real project 
   const repo = join(root, "real", "repo");
   const link = join(root, "pkglink");
   mkdirSync(join(repo, ".git"), { recursive: true });
-  mkdirSync(join(repo, ".omt3"));
-  writeFileSync(join(repo, ".omt3", "config.jsonc"), '{ "version": 1 }\n');
+  mkdirSync(join(repo, ".omc3"));
+  writeFileSync(join(repo, ".omc3", "config.jsonc"), '{ "version": 1 }\n');
   mkdirSync(join(repo, "pkg"));
   symlinkSync(join(repo, "pkg"), link);
   const env = { PWD: link };
-  const cli = (args: string[]) => spawnOmt(args, { root, cwd: link, env });
+  const cli = (args: string[]) => spawnOmc3(args, { root, cwd: link, env });
 
   const path = cli(["config", "path"]);
   assert.equal(path.code, 0, path.stderr);
-  assert.match(path.stdout, new RegExp(`^project: ${realpathSync(repo)}/\\.omt3/config\\.jsonc \\(present\\)$`, "m"));
+  assert.match(path.stdout, new RegExp(`^project: ${realpathSync(repo)}/\\.omc3/config\\.jsonc \\(present\\)$`, "m"));
 
   const plan = cli(["plan", "new", "p1"]);
   assert.equal(plan.code, 0, plan.stderr);
-  assert.ok(readFileSync(join(repo, ".omt3", "plans", "p1.md"), "utf8").includes("slug=p1"));
-  assert.throws(() => statSync(join(repo, "pkg", ".omt3")));
+  assert.ok(readFileSync(join(repo, ".omc3", "plans", "p1.md"), "utf8").includes("slug=p1"));
+  assert.throws(() => statSync(join(repo, "pkg", ".omc3")));
 });

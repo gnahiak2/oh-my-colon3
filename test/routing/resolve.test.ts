@@ -3,8 +3,8 @@ import { test } from "bun:test";
 import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
 import { resolveAll, resolveRole, toRouteOutput } from "../../src/routing/resolve.ts";
 import type { Capabilities, ProviderCapability, RoleConfig, Candidate } from "../../src/types.ts";
-import { OmtError } from "../../src/util/errors.ts";
-import { omtExit } from "../helpers.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
+import { omc3Exit } from "../helpers.ts";
 import { caps, role } from "./shared.ts";
 
 function provider(caps: Capabilities, id: string): ProviderCapability {
@@ -97,7 +97,7 @@ test("an unknown provider, an unknown driver, and a driver mismatch fail the can
   assert.deepEqual(
     resolution.attempts.map((a) => a.reason),
     [
-      "provider instance claudeWork is not registered in T3",
+      "provider instance claudeWork is not registered in :3 Code",
       "no provider instance with driver gemini",
       "provider instance codex has driver codex, not claudeAgent",
     ],
@@ -136,8 +136,8 @@ test("a candidate whose provider instance is not registered falls back to its dr
   assert.deepEqual(
     failed.attempts.map((a) => a.reason),
     [
-      "provider instance claudeAgent is not registered in T3",
-      "provider instance ghost is not registered in T3; no provider instance with driver gemini",
+      "provider instance claudeAgent is not registered in :3 Code",
+      "provider instance ghost is not registered in :3 Code; no provider instance with driver gemini",
     ],
   );
 });
@@ -152,7 +152,7 @@ test("a provider that lists no models accepts any model", () => {
     options: { variant: "xhigh" },
   });
   assert.deepEqual(resolution.attempts[0]?.notes, [
-    "provider opencode lists no models; T3 will check the model and its options",
+    "provider opencode lists no models; :3 Code will check the model and its options",
     "effort max mapped to xhigh for option variant",
   ]);
 });
@@ -233,7 +233,7 @@ test("raw options override the effort mapping and are validated", () => {
 test("raw options on a model without descriptors are kept with a note", () => {
   const resolution = resolveRole("r", role([{ driver: "cursor", model: "default", options: { speed: "fast" } }]), caps());
   assert.deepEqual(resolution.delegateTask?.target.options, { speed: "fast" });
-  assert.deepEqual(resolution.attempts[0]?.notes, ["the model advertises no options; T3 will not check them"]);
+  assert.deepEqual(resolution.attempts[0]?.notes, ["the model advertises no options; :3 Code will not check them"]);
 });
 
 test("unverified mode trusts the chain and uses driver targets", () => {
@@ -410,12 +410,12 @@ test("resolveAll filters by name and rejects unknown roles", () => {
   assert.throws(
     () => resolveAll(DEFAULT_CONFIG, caps(), ["review", "nope"]),
     (error: unknown) =>
-      omtExit(1)(error) &&
+      omc3Exit(1)(error) &&
       error.code === "unknown_role" &&
       error.message.includes("nope") &&
       error.message.includes("execute"),
   );
-  assert.throws(() => resolveAll(DEFAULT_CONFIG, undefined, ["toString"]), OmtError);
+  assert.throws(() => resolveAll(DEFAULT_CONFIG, undefined, ["toString"]), Omc3Error);
 });
 
 test("toRouteOutput numbers notes and reasons by candidate in chain order", () => {
@@ -453,7 +453,7 @@ test("toRouteOutput numbers notes and reasons by candidate in chain order", () =
   assert.deepEqual(unavailable.notes, ["candidate 1: model gpt-9 is not advertised by codex"]);
 });
 
-test("resolveRole copies the role's T3 fields, also for an unavailable role", () => {
+test("resolveRole copies the role's :3 Code fields, also for an unavailable role", () => {
   const custom = role([{ provider: "nope", model: "m" }], {
     access: "edit",
     t3Role: "design",

@@ -12,12 +12,12 @@ export const RESULT_KINDS: readonly ResultKind[] = ["work", "review", "test", "r
 export type Fast = boolean | "ultrafast";
 
 export interface Candidate {
-  provider?: string; // T3 provider instance id, for example "claudeAgent"
-  driver?: string; // T3 driver kind; used when provider is absent
+  provider?: string; // :3 Code provider instance id, for example "claudeAgent"
+  driver?: string; // :3 Code driver kind; used when provider is absent
   model: string; // model id as listed by orchestrator_capabilities
   effort?: Effort; // mapped onto the model's effort option
   fast?: Fast;
-  options?: Record<string, OptionValue>; // raw T3 option selections; override the effort mapping
+  options?: Record<string, OptionValue>; // raw :3 Code option selections; override the effort mapping
 }
 
 export interface RoleConfig {
@@ -81,7 +81,7 @@ export interface ProfileConfig {
 
 export type UpdateMode = "off" | "check" | "apply";
 
-export interface OmtConfig {
+export interface Omc3Config {
   version: 1;
   profile: string;
   profiles: Record<string, ProfileConfig>;
@@ -119,8 +119,8 @@ export interface ConfigSource {
 }
 
 export interface LoadedConfig {
-  config: OmtConfig;
-  defaults: OmtConfig;
+  config: Omc3Config;
+  defaults: Omc3Config;
   sources: ConfigSource[];
   issues: ConfigIssue[];
   defaultsSource: string; // "current", or the accepted-defaults snapshot path
@@ -141,7 +141,7 @@ export interface OptionChoice {
 
 export interface OptionDescriptor {
   id: string;
-  type: string; // "select" or "boolean" in current T3 builds
+  type: string; // "select" or "boolean" in current :3 Code builds
   label?: string;
   options?: OptionChoice[];
 }
@@ -304,7 +304,7 @@ export interface WorktreeLinker {
 }
 
 // The pnpm setting in pnpm-workspace.yaml that keeps the global virtual store after a later
-// pnpm run or pnpm exec. "no-file": omt worktree setup creates the file.
+// pnpm run or pnpm exec. "no-file": omc3 worktree setup creates the file.
 // "version-dependent": the result depends on a pnpm version that package.json does not pin.
 export interface WorktreeStore {
   status: "set" | "no-file" | "missing" | "off" | "version-dependent" | "unverified";
@@ -341,7 +341,7 @@ export interface WorktreeReport {
   store?: WorktreeStore; // set for pnpm
   complete: boolean; // the managed setup needs no further file change in the checkout
   setup: WorktreeSetup;
-  canGenerate: boolean; // omt worktree setup may write the missing files
+  canGenerate: boolean; // omc3 worktree setup may write the missing files
   blockers: string[]; // why it may not
   activation: string;
   next?: string;

@@ -11,7 +11,7 @@ import {
 } from "../install/harness.ts";
 import type { CommandRun, HarnessReport } from "../types.ts";
 import { parseArgs } from "../util/args.ts";
-import { OmtError, usageError } from "../util/errors.ts";
+import { Omc3Error, usageError } from "../util/errors.ts";
 import { readFileIfExists } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { formatJson } from "../util/output.ts";
@@ -21,11 +21,11 @@ import { readCapabilities } from "./shared.ts";
 
 export const summary = "Detect the harnesses that can run child tasks, and set the harnesses key.";
 
-export const usage = `Usage: omt detect [--capabilities <file>] [--json] [--write] [--user | --project] [--dry-run] [--yes]
+export const usage = `Usage: omc3 detect [--capabilities <file>] [--json] [--write] [--user | --project] [--dry-run] [--yes]
 
-Check which harnesses (claudeAgent, codex) can run omt's child tasks, print
+Check which harnesses (claudeAgent, codex) can run omc3's child tasks, print
 the "harnesses" value that fits, and compare it with one config file.
-Without --capabilities, a harness is detected when T3 does not disable it
+Without --capabilities, a harness is detected when :3 Code does not disable it
 and its executable (claude or codex) is on PATH. With --capabilities, a
 harness is detected when a provider of that driver can run child tasks.
 
@@ -101,7 +101,7 @@ export const run: CommandRun = async (ctx) => {
           `note: ${overriddenBy.path} sets harnesses ${formatHarnessValue(overriddenBy.layer.harnesses)}, which overrides this change\n`,
         );
       }
-      if (changed && !write) ctx.stdout("run omt detect --write to apply\n");
+      if (changed && !write) ctx.stdout("run omc3 detect --write to apply\n");
       else if (changed && values["dry-run"] === true) ctx.stdout("Dry run: nothing was written.\n");
     }
   }
@@ -125,8 +125,8 @@ export const run: CommandRun = async (ctx) => {
     }));
   }
   if (none) {
-    throw new OmtError("no_harness", "no harness can run child tasks; nothing was written", {
-      hint: "sign in to Claude Code (claude) or Codex (codex), check that T3 Code enables it, then run omt detect again",
+    throw new Omc3Error("no_harness", "no harness can run child tasks; nothing was written", {
+      hint: "sign in to Claude Code (claude) or Codex (codex), check that :3 Code enables it, then run omc3 detect again",
     });
   }
   return 0;

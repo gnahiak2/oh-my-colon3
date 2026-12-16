@@ -1,11 +1,11 @@
 import { join } from "node:path";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { projectWriteTarget, writeTargetFor } from "./fsops.ts";
 
-// Earlier releases added a Claude Code UserPromptSubmit hook with this signature. omt now only removes it.
-export const HOOK_SIGNATURE = "# oh-my-t3code";
+// Earlier releases added a Claude Code UserPromptSubmit hook with this signature. omc3 now only removes it.
+export const HOOK_SIGNATURE = "# oh-my-colon3";
 export const HOOK_EVENT = "UserPromptSubmit";
 
 type Json = Record<string, unknown>;
@@ -20,18 +20,18 @@ export function parseSettings(text: string | undefined, path: string): Json {
   try {
     value = JSON.parse(text);
   } catch (error) {
-    throw new OmtError("claude_settings", `${path} is not valid JSON; nothing was changed`, {
+    throw new Omc3Error("claude_settings", `${path} is not valid JSON; nothing was changed`, {
       hint: "fix the file, then run the command again",
       cause: error,
     });
   }
-  if (!isRecord(value)) throw new OmtError("claude_settings", `${path} does not hold a JSON object; nothing was changed`);
+  if (!isRecord(value)) throw new Omc3Error("claude_settings", `${path} does not hold a JSON object; nothing was changed`);
   if (value.hooks !== undefined && !isRecord(value.hooks)) {
-    throw new OmtError("claude_settings", `"hooks" in ${path} is not an object; nothing was changed`);
+    throw new Omc3Error("claude_settings", `"hooks" in ${path} is not an object; nothing was changed`);
   }
   const event = (value.hooks as Json | undefined)?.[HOOK_EVENT];
   if (event !== undefined && !Array.isArray(event)) {
-    throw new OmtError("claude_settings", `"hooks.${HOOK_EVENT}" in ${path} is not an array; nothing was changed`);
+    throw new Omc3Error("claude_settings", `"hooks.${HOOK_EVENT}" in ${path} is not an array; nothing was changed`);
   }
   return value;
 }
@@ -115,11 +115,11 @@ export interface HookChange {
   command: string; // the removed command
   action: "remove";
   before: string; // file content now
-  after: string; // content to write: the same settings without the omt entry, in the file's own style
+  after: string; // content to write: the same settings without the omc3 entry, in the file's own style
 }
 
 // The removal never deletes the settings file and never reads or deletes an install-time backup: it only drops
-// the omt entry, so a recorded path that is wrong or linked elsewhere cannot make it remove anything else.
+// the omc3 entry, so a recorded path that is wrong or linked elsewhere cannot make it remove anything else.
 export async function planHookRemoval(settingsPath: string): Promise<HookChange | undefined> {
   const before = await readFileIfExists(settingsPath);
   if (before === undefined) return undefined;
@@ -134,7 +134,7 @@ export async function planHookRemoval(settingsPath: string): Promise<HookChange 
 export async function writeHookChange(change: HookChange, backupDir: string, root?: string): Promise<string> {
   const current = await readFileIfExists(change.settingsPath);
   if (current !== change.before) {
-    throw new OmtError("claude_settings", `${change.settingsPath} changed after the plan was made; nothing was written`, {
+    throw new Omc3Error("claude_settings", `${change.settingsPath} changed after the plan was made; nothing was written`, {
       hint: "run the command again",
     });
   }

@@ -8,9 +8,9 @@ import { parseArgs } from "../util/args.ts";
 import { formatJson } from "../util/output.ts";
 import { readCapabilities } from "./shared.ts";
 
-export const summary = "Check the runtime, config, skills, links, hooks, T3, worktree setup, and roles.";
+export const summary = "Check the runtime, config, skills, links, hooks, :3 Code, worktree setup, and roles.";
 
-export const usage = `Usage: omt doctor [--project] [--capabilities <file>] [--yes] [--dry-run] [--json]
+export const usage = `Usage: omc3 doctor [--project] [--capabilities <file>] [--yes] [--dry-run] [--json]
 
 Run the install and config checks and print one line per check.
 Exits 1 when any check fails.

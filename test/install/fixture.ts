@@ -30,7 +30,7 @@ export function writeSkill(packageRoot: string, name: string, files: Record<stri
 }
 
 export function makeFixture(): Fixture {
-  const root = tempDir("omt-install-");
+  const root = tempDir("omc3-install-");
   const packageRoot = join(root, "package");
   writeSkill(packageRoot, "alpha", { "SKILL.md": "---\nname: alpha\n---\nAlpha.\n" });
   writeSkill(packageRoot, "beta", {
@@ -41,7 +41,7 @@ export function makeFixture(): Fixture {
   const home = join(root, "home");
   mkdirSync(join(root, "project"), { recursive: true });
   mkdirSync(home, { recursive: true });
-  const configDir = join(home, ".config", "oh-my-t3");
+  const configDir = join(home, ".config", "oh-my-colon3");
   return {
     root,
     home,
@@ -80,8 +80,8 @@ export function readJson(path: string): Record<string, unknown> {
   return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
 }
 
-// The Claude UserPromptSubmit entry that omt install --hooks of an earlier release wrote.
-export const OLD_HOOK_COMMAND = '"/old/node" "/old/cli.js" hook user-prompt-submit # oh-my-t3code';
+// The Claude UserPromptSubmit entry that omc3 install --hooks of an earlier release wrote.
+export const OLD_HOOK_COMMAND = '"/old/node" "/old/cli.js" hook user-prompt-submit # oh-my-colon3';
 
 export function withOldHook(settings: Record<string, unknown>, command = OLD_HOOK_COMMAND): Record<string, unknown> {
   const hooks = { ...(settings.hooks as Record<string, unknown[]> | undefined) };

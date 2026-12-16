@@ -9,7 +9,7 @@ import { findRoleTemplate, loadResultContract } from "../../src/brief/templates.
 import type { TemplateRoots } from "../../src/brief/templates.ts";
 import type { BriefJsonOutput, RolesReport, RouteOutput } from "../../src/types.ts";
 import { CAPS_FILE, makeProject } from "../commands/shared.ts";
-import { omtExit, tempDir, writeFile } from "../helpers.ts";
+import { omc3Exit, tempDir, writeFile } from "../helpers.ts";
 import { LIVE_CAPS_FILE } from "../routing/shared.ts";
 
 const PERSONA = "# Role: execute (persona)\n\nYou implement one unit.\n";
@@ -37,7 +37,7 @@ function input(fields: Partial<BriefInput> = {}): BriefInput {
 
 test("renderBrief leaves out empty optional sections but keeps the required ones", () => {
   const text = renderBrief(input({ context: "  ", scope: [], done: [""], verify: [], prior: "" }), PERSONA, CONTRACT);
-  assert.match(text, /^<!-- omt-brief v1 role=execute round=1 depth=1\/2 -->\n/);
+  assert.match(text, /^<!-- omc3-brief v1 role=execute round=1 depth=1\/2 -->\n/);
   for (const heading of ["Role: execute", "Task", "Constraints", "Final message"]) {
     assert.match(text, new RegExp(`^# ${heading}$`, "m"));
   }
@@ -60,7 +60,7 @@ test("renderBrief picks the delegation line from depth and maxDepth", () => {
   const below = renderBrief(input({ depth: 1, maxDepth: 3 }), PERSONA, CONTRACT);
   assert.match(
     below,
-    /^- Delegation: you are at depth 1 of 3\. You may delegate with the T3 delegate_task tool\. Give each child depth 2 in its brief\.$/m,
+    /^- Delegation: you are at depth 1 of 3\. You may delegate with the :3 Code delegate_task tool\. Give each child depth 2 in its brief\.$/m,
   );
   for (const depth of [3, 4]) {
     const at = renderBrief(input({ depth, maxDepth: 3 }), PERSONA, CONTRACT);
@@ -83,7 +83,7 @@ test("renderBrief gives every role except qa the device hand-off line, and qa an
   ] as const) {
     const text = renderBrief(input(fields), PERSONA, CONTRACT);
     assert.ok(text.split("\n").includes(DEVICES), fields.role);
-    assert.doesNotMatch(text, /omt brief verify|`verify` task/, fields.role);
+    assert.doesNotMatch(text, /omc3 brief verify|`verify` task/, fields.role);
   }
   const atMax = renderBrief(input({ role: "execute", depth: 1, maxDepth: 1 }), PERSONA, CONTRACT);
   assert.match(atMax, /^- Delegation: you are at depth 1 of 1\. Do all work yourself\. Start no subagents and no delegated tasks\.$/m);
@@ -97,7 +97,7 @@ test("renderBrief names --max-depth when it differs from the configured max dept
   const raised = renderBrief(input({ depth: 1, maxDepth: 3, configuredMaxDepth: 1 }), PERSONA, CONTRACT);
   assert.match(
     raised,
-    /^- Delegation: you are at depth 1 of 3\. You may delegate with the T3 delegate_task tool\. Give each child depth 2, and pass --max-depth 3 to omt brief\.$/m,
+    /^- Delegation: you are at depth 1 of 3\. You may delegate with the :3 Code delegate_task tool\. Give each child depth 2, and pass --max-depth 3 to omc3 brief\.$/m,
   );
   const same = renderBrief(input({ depth: 1, maxDepth: 3, configuredMaxDepth: 3 }), PERSONA, CONTRACT);
   assert.match(same, /Give each child depth 2 in its brief\.$/m);
@@ -112,7 +112,7 @@ test("renderBrief preserves plan and explicit profile flags for child briefs", (
     for (const configuredMaxDepth of [1, 2]) {
       const maxDepthFlag = configuredMaxDepth === 2 ? "" : " --max-depth 2";
       const text = renderBrief(input({ ...fields, configuredMaxDepth }), PERSONA, CONTRACT);
-      assert.ok(text.split("\n").includes(`- Delegation: you are at depth 1 of 2. You may delegate with the T3 delegate_task tool. For each child, pass ${selection} --depth 2${maxDepthFlag} to omt brief.`));
+      assert.ok(text.split("\n").includes(`- Delegation: you are at depth 1 of 2. You may delegate with the :3 Code delegate_task tool. For each child, pass ${selection} --depth 2${maxDepthFlag} to omc3 brief.`));
       const atMax = renderBrief(input({ ...fields, depth: 2, configuredMaxDepth }), PERSONA, CONTRACT);
       assert.ok(atMax.split("\n").includes("- Delegation: you are at depth 2 of 2. Do all work yourself. Start no subagents and no delegated tasks."));
     }
@@ -130,7 +130,7 @@ test("renderBrief adds the plan-mode line after the delegation line only in plan
 });
 
 test("renderBrief adds the children line only when the child may start children", () => {
-  const CHILDREN = "- Children: after you read a child's result, settle the child with the T3 `t3_thread_organize` tool, with `action: \"settle\"` and the child's `childThreadId`, never the `taskId`. Skip a child that still runs or waits for an answer. Settle nothing when `git rev-parse --git-dir --git-common-dir` prints two different paths, because then you work in a git worktree. A settle error is not a failure of your task.";
+  const CHILDREN = "- Children: after you read a child's result, settle the child with the :3 Code `t3_thread_organize` tool, with `action: \"settle\"` and the child's `childThreadId`, never the `taskId`. Skip a child that still runs or waits for an answer. Settle nothing when `git rev-parse --git-dir --git-common-dir` prints two different paths, because then you work in a git worktree. A settle error is not a failure of your task.";
   const lines = (fields: Parameters<typeof input>[0]) => renderBrief(input(fields), PERSONA, CONTRACT).split("\n");
   for (const fields of [
     { role: "execute", depth: 1, maxDepth: 2 },
@@ -139,7 +139,7 @@ test("renderBrief adds the children line only when the child may start children"
   ] as const) {
     const text = lines(fields);
     assert.ok(text.includes(CHILDREN), JSON.stringify(fields));
-    assert.equal(text[text.indexOf(CHILDREN) + 1], "- CLI: Run omt as omt.", JSON.stringify(fields));
+    assert.equal(text[text.indexOf(CHILDREN) + 1], "- CLI: Run omc3 as omc3.", JSON.stringify(fields));
   }
   for (const fields of [
     { role: "execute", depth: 2, maxDepth: 2 },
@@ -158,7 +158,7 @@ function fixture(): TemplateRoots & { configDir: string } {
   return {
     packageRoot: join(root, "pkg"),
     projectRoot: join(root, "project"),
-    env: { OMT_CONFIG_DIR: configDir },
+    env: { OMC3_CONFIG_DIR: configDir },
     homedir,
     configDir,
   };
@@ -166,10 +166,10 @@ function fixture(): TemplateRoots & { configDir: string } {
 
 test("findRoleTemplate uses project, user, package, then the generic template", async () => {
   const roots = fixture();
-  const generic = join(roots.packageRoot, "skills", "omt", "references", "roles", "_generic.md");
-  const bundled = join(roots.packageRoot, "skills", "omt", "references", "roles", "review.md");
+  const generic = join(roots.packageRoot, "skills", "omc3", "references", "roles", "_generic.md");
+  const bundled = join(roots.packageRoot, "skills", "omc3", "references", "roles", "review.md");
   const user = join(roots.configDir, "roles", "review.md");
-  const project = join(roots.projectRoot, ".omt3", "roles", "review.md");
+  const project = join(roots.projectRoot, ".omc3", "roles", "review.md");
   writeFile(generic, "generic");
 
   assert.deepEqual(await findRoleTemplate(roots, "review"), { path: generic, content: "generic" });
@@ -184,12 +184,12 @@ test("findRoleTemplate uses project, user, package, then the generic template", 
 
 test("findRoleTemplate fails when no template exists", async () => {
   const roots = fixture();
-  await assert.rejects(findRoleTemplate(roots, "review"), omtExit(1));
+  await assert.rejects(findRoleTemplate(roots, "review"), omc3Exit(1));
 });
 
 test("findRoleTemplate never reads outside the roles directories for a path-like role", async () => {
   const roots = fixture();
-  writeFile(join(roots.packageRoot, "skills", "omt", "references", "roles", "_generic.md"), "generic");
+  writeFile(join(roots.packageRoot, "skills", "omc3", "references", "roles", "_generic.md"), "generic");
   writeFile(join(roots.packageRoot, "secret.md"), "secret");
   const found = await findRoleTemplate(roots, "../../../secret");
   assert.equal(found.content, "generic");
@@ -197,15 +197,15 @@ test("findRoleTemplate never reads outside the roles directories for a path-like
 
 test("loadResultContract reads and trims the contract for a result kind", async () => {
   const roots = fixture();
-  writeFile(join(roots.packageRoot, "skills", "omt", "references", "results", "review.md"), `\n${CONTRACT}\n\n`);
+  writeFile(join(roots.packageRoot, "skills", "omc3", "references", "results", "review.md"), `\n${CONTRACT}\n\n`);
   assert.equal(await loadResultContract(roots.packageRoot, "review"), CONTRACT);
-  await assert.rejects(loadResultContract(roots.packageRoot, "work"), omtExit(1));
+  await assert.rejects(loadResultContract(roots.packageRoot, "work"), omc3Exit(1));
 });
 
 test("renderBrief gives every role its test policy, CLI, and shared-build rules", () => {
   for (const role of ["execute", "ui", "writing", "design", "qa", "review", "oracle", "plan-review", "explore", "research", "plan", "custom"]) {
-    const text = renderBrief(input({ role, cliCommand: "/project/.omt3/bin/omt" }), PERSONA, CONTRACT);
-    assert.match(text, /^- CLI: Run omt as \/project\/\.omt3\/bin\/omt\.$/m);
+    const text = renderBrief(input({ role, cliCommand: "/project/.omc3/bin/omc3" }), PERSONA, CONTRACT);
+    assert.match(text, /^- CLI: Run omc3 as \/project\/\.omc3\/bin\/omc3\.$/m);
     const tests = text.split("\n").find((line) => line.startsWith("- Tests:"));
     assert.ok(tests, role);
     if (["execute", "ui", "writing"].includes(role)) {
@@ -225,7 +225,7 @@ test("renderBrief gives every role its test policy, CLI, and shared-build rules"
     assert.match(text, /When it fails there again, report the command, the outside-scope file, and the message as another unit's state: in `work` results, keep the `STATUS` that your own work earns and put the report under `OPEN`\./);
     assert.match(text, /For a failure in your scope or the named code under test, follow your result block\./);
     assert.match(text, /For `test` results, return `VERDICT: NOT VERIFIED` for that failure\./);
-    assert.doesNotMatch(text, /omt lock/);
+    assert.doesNotMatch(text, /omc3 lock/);
     assert.match(text, /For `test` results, including `qa`, return `VERDICT: INCONCLUSIVE` and put the report under `FAILURES`\./);
     assert.match(text, /For other results, put the report under `NOTES`, or before the result block when it has no `NOTES`\./);
     assert.match(text, /The main thread makes that proof in a private copy\./);
@@ -247,7 +247,7 @@ test("brief, roles, and route apply configured, plan, and explicit profiles, inc
       override: { description: "Disable fast mode.", extends: "planned", models: { "gpt-6.2-sol": { fast: false } } },
     },
   }));
-  project.writeOmt("plans/p.md", "<!-- omt-plan v1 slug=p profile=planned -->\n");
+  project.writeOmc3("plans/p.md", "<!-- omc3-plan v1 slug=p profile=planned -->\n");
   for (const argv of [
     ["brief", "execute", "--task", "x", "--json"],
     ["roles", "--role", "execute", "--json"],
@@ -314,7 +314,7 @@ test("brief child commands keep profile maxDepth and qa routing", async () => {
   ] as const) {
     const parent = await project.runOk(["brief", "execute", "--task", "Check the flow.", ...flags]);
     const delegation = parent.ctx.out().split("\n").find((line) => line.startsWith("- Delegation:")) ?? "";
-    const childFlags = /For each child, pass (.+) to omt brief\./.exec(delegation)?.[1];
+    const childFlags = /For each child, pass (.+) to omc3 brief\./.exec(delegation)?.[1];
     assert.ok(childFlags, delegation);
     const child = await project.runOk(["brief", "qa", "--task", "Check the flow.", ...childFlags.split(" "), "--json"]);
     const output = JSON.parse(child.ctx.out()) as BriefJsonOutput;
@@ -363,27 +363,27 @@ test("fast role settings map Opus and print unsupported model notes through each
 
 test("brief --save writes the full brief and returns a short task", async () => {
   const project = makeProject();
-  project.writeOmt("plans/p.md", "<!-- omt-plan v1 slug=p profile=prototype -->\n");
-  project.writeOmt("bin/omt", "#!/bin/sh\n");
-  const command = join(project.cwd, ".omt3", "bin", "omt");
+  project.writeOmc3("plans/p.md", "<!-- omc3-plan v1 slug=p profile=prototype -->\n");
+  project.writeOmc3("bin/omc3", "#!/bin/sh\n");
+  const command = join(project.cwd, ".omc3", "bin", "omc3");
   const argv = ["brief", "qa", "--task", "Check the main flow.", "--context", "c".repeat(2_000),
     "--plan", "p", "--unit", "U4", "--round", "2", "--attempt", "3", "--capabilities", LIVE_CAPS_FILE, "--json"];
   const full = JSON.parse((await project.runOk(argv)).ctx.out()) as BriefJsonOutput;
   const output = JSON.parse((await project.runOk([...argv, "--save"])).ctx.out()) as BriefJsonOutput;
-  const id = "omt:p:U4:qa:r2:a3";
-  const path = join(project.cwd, ".omt3", "evidence", "briefs", `${id}.md`);
+  const id = "omc3:p:U4:qa:r2:a3";
+  const path = join(project.cwd, ".omc3", "evidence", "briefs", `${id}.md`);
   const text = readFileSync(path, "utf8");
   assert.equal(text, full.delegateTask.task);
   assert.ok(output.delegateTask.task.length <= 600);
   assert.equal(output.delegateTask.task, `Act as the qa sub-agent for this task. Your full brief is in the file ${path}. Read it in full first, then follow it exactly. End with the result block that the brief defines.`);
   assert.deepEqual({ ...output.delegateTask, task: text }, full.delegateTask);
   assert.deepEqual(output.fallbacks, full.fallbacks);
-  assert.match(text, new RegExp(`^- CLI: Run omt as ${command.replaceAll(".", "\\.")}\\.$`, "m"));
+  assert.match(text, new RegExp(`^- CLI: Run omc3 as ${command.replaceAll(".", "\\.")}\\.$`, "m"));
   assert.match(text, /^- Tests: write no tests and no failure proofs\./m);
   assert.equal(output.targetKey, "codex/gpt-6.2-sol");
-  assert.equal(existsSync(join(project.cwd, ".omt3", "ledger.jsonl")), false);
-  assert.equal(existsSync(join(project.cwd, ".omt3", "evidence", "briefs", `.${id}.md.tmp`)), false);
-  assert.deepEqual(readdirSync(join(project.cwd, ".omt3", "evidence", "briefs")), [`${id}.md`]);
+  assert.equal(existsSync(join(project.cwd, ".omc3", "ledger.jsonl")), false);
+  assert.equal(existsSync(join(project.cwd, ".omc3", "evidence", "briefs", `.${id}.md.tmp`)), false);
+  assert.deepEqual(readdirSync(join(project.cwd, ".omc3", "evidence", "briefs")), [`${id}.md`]);
 });
 
 test("brief --save --workflow keeps each brief when routes share a request ID", async () => {
@@ -394,8 +394,8 @@ test("brief --save --workflow keeps each brief when routes share a request ID", 
     const full = JSON.parse((await project.runOk([...argv, "--task", task])).ctx.out()) as BriefJsonOutput;
     const output = JSON.parse((await project.runOk([...argv, "--task", task, "--save"])).ctx.out()) as BriefJsonOutput;
     const hash = createHash("sha256").update(full.delegateTask.task).digest("hex");
-    const path = join(project.cwd, ".omt3", "evidence", "briefs", `qa-${hash}.md`);
-    assert.equal(output.delegateTask.clientRequestId, "omt:p:QA:qa:r1:a1");
+    const path = join(project.cwd, ".omc3", "evidence", "briefs", `qa-${hash}.md`);
+    assert.equal(output.delegateTask.clientRequestId, "omc3:p:QA:qa:r1:a1");
     assert.equal(output.delegateTask.task, `Act as the qa sub-agent for this task. Your full brief is in the file ${path}. Read it in full first, then follow it exactly. Submit the structured result that the brief asks for.`);
     saved.push({ path, text: full.delegateTask.task });
   }
@@ -408,12 +408,12 @@ test("brief --save uses the brief hash without both plan and unit", async () => 
     const argv = ["brief", "execute", "--task", "x", "--json", ...flags];
     const full = JSON.parse((await project.runOk(argv)).ctx.out()) as BriefJsonOutput;
     const hash = createHash("sha256").update(full.delegateTask.task).digest("hex").slice(0, 12);
-    const path = join(project.cwd, ".omt3", "evidence", "briefs", `execute-${hash}.md`);
+    const path = join(project.cwd, ".omc3", "evidence", "briefs", `execute-${hash}.md`);
     const output = JSON.parse((await project.runOk([...argv, "--save"])).ctx.out()) as BriefJsonOutput;
     assert.equal(readFileSync(path, "utf8"), full.delegateTask.task);
     assert.ok(output.delegateTask.task.includes(path));
     assert.equal(output.delegateTask.clientRequestId, undefined);
-    assert.match(full.delegateTask.task, /^- CLI: Run omt as omt\.$/m);
+    assert.match(full.delegateTask.task, /^- CLI: Run omc3 as omc3\.$/m);
   }
 });
 
@@ -423,5 +423,5 @@ test("brief --save writes no brief for an unavailable route", async () => {
   const result = await project.run(["brief", "execute", "--task", "x", "--save", "--json", "--capabilities", LIVE_CAPS_FILE]);
   assert.equal(result.code, 1);
   assert.equal(result.ctx.out(), "");
-  assert.equal(existsSync(join(project.cwd, ".omt3", "evidence", "briefs")), false);
+  assert.equal(existsSync(join(project.cwd, ".omc3", "evidence", "briefs")), false);
 });

@@ -11,7 +11,7 @@ import { loadEffectiveConfigReporting, readCapabilities } from "./shared.ts";
 
 export const summary = "Resolve every role to a provider, model, and options.";
 
-export const usage = `Usage: omt roles [--capabilities <file>] [--role <name>]... [--plan <slug>] [--profile <name>] [--json | --html <file>]
+export const usage = `Usage: omc3 roles [--capabilities <file>] [--role <name>]... [--plan <slug>] [--profile <name>] [--json | --html <file>]
 
 Load the config, resolve each role chain, and print a table.
 
@@ -21,7 +21,7 @@ Options:
   --plan <slug>          use the plan's selected profile
   --profile <name>       override the selected profile
   --json                 print the roles report as JSON
-  --html <file>          write the roles as an HTML card for T3 html_render, and print the path
+  --html <file>          write the roles as an HTML card for :3 Code html_render, and print the path
   -h, --help             print this help
 `;
 

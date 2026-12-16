@@ -12,7 +12,7 @@ test("apply refuses a retired project hook removal whose settings file became an
   const ctx = fakeContext({ root: f.root, packageRoot: f.packageRoot });
   mkdirSync(join(ctx.cwd, ".git"));
   const local = join(ctx.cwd, ".claude", "settings.local.json");
-  const settings = `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "omt hook # oh-my-t3code" }] }] } }, null, 2)}\n`;
+  const settings = `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: "omc3 hook # oh-my-colon3" }] }] } }, null, 2)}\n`;
   writeFile(local, settings);
   const plan = await buildInstallPlan(ctx, { scope: "project", targets: ["agents", "claude"], force: false });
   assert.equal(plan.hooks[0]?.settingsPath, local);
@@ -29,7 +29,7 @@ test("apply refuses a gitignore restore redirected after planning", async () => 
   const f = makeFixture();
   const ctx = fakeContext({ root: f.root, packageRoot: f.packageRoot });
   mkdirSync(join(ctx.cwd, ".git"));
-  const ignore = join(ctx.cwd, ".omt3", ".gitignore");
+  const ignore = join(ctx.cwd, ".omc3", ".gitignore");
   writeFile(ignore, "mine\n");
   const install = await buildInstallPlan(ctx, { scope: "project", targets: ["agents"], gitExclude: false, force: false });
   await applyInstall(install, ctx.now());

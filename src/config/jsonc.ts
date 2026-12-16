@@ -1,4 +1,4 @@
-import { errorMessage, OmtError } from "../util/errors.ts";
+import { errorMessage, Omc3Error } from "../util/errors.ts";
 
 function position(text: string, offset: number): { line: number; column: number } {
   let line = 1;
@@ -12,9 +12,9 @@ function position(text: string, offset: number): { line: number; column: number 
   return { line, column: offset - lineStart + 1 };
 }
 
-function parseError(text: string, source: string, offset: number, reason: string): OmtError {
+function parseError(text: string, source: string, offset: number, reason: string): Omc3Error {
   const { line, column } = position(text, offset);
-  return new OmtError("jsonc_parse", `${source}:${line}:${column}: ${reason}`);
+  return new Omc3Error("jsonc_parse", `${source}:${line}:${column}: ${reason}`);
 }
 
 function blank(char: string): string {
@@ -448,17 +448,17 @@ function appendMember(body: string, chars: string[], object: ObjectScan, parent:
 // keeps a member or a comment, never a top-level key. Missing parents are created as one nested value. Removing a
 // path that does not exist returns the text unchanged.
 export function setJsoncValue(text: string, path: readonly string[], value: unknown | undefined): string {
-  if (path.length === 0) throw new OmtError("jsonc_edit", "cannot edit the config: the path is empty");
-  if (path.length > 32) throw new OmtError("jsonc_edit", "cannot edit the config: the path exceeds 32 segments");
-  if (path.includes("")) throw new OmtError("jsonc_edit", "cannot edit the config: the path has an empty segment");
+  if (path.length === 0) throw new Omc3Error("jsonc_edit", "cannot edit the config: the path is empty");
+  if (path.length > 32) throw new Omc3Error("jsonc_edit", "cannot edit the config: the path exceeds 32 segments");
+  if (path.includes("")) throw new Omc3Error("jsonc_edit", "cannot edit the config: the path has an empty segment");
   if (value !== undefined && JSON.stringify(value) === undefined) {
-    throw new OmtError("jsonc_edit", "cannot edit the config: the value has no JSON form");
+    throw new Omc3Error("jsonc_edit", "cannot edit the config: the value has no JSON form");
   }
   const bom = text.charCodeAt(0) === 0xfeff ? "﻿" : "";
   let body = bom === "" ? text : text.slice(1);
   const root = parseJsonc(body, "config");
   if (typeof root !== "object" || root === null || Array.isArray(root)) {
-    throw new OmtError("jsonc_edit", "cannot edit the config: its root is not an object");
+    throw new Omc3Error("jsonc_edit", "cannot edit the config: its root is not an object");
   }
   const scan = () => {
     const chars = stripComments(body, "config");
@@ -466,7 +466,7 @@ export function setJsoncValue(text: string, path: readonly string[], value: unkn
   };
   const first = scan();
   const duplicates = first.levels.reduce((sum, level) => sum + Math.max(0, level.matches.length - 1), 0);
-  if (duplicates > 16) throw new OmtError("jsonc_edit", "cannot edit the config: the path has more than 16 duplicate keys");
+  if (duplicates > 16) throw new Omc3Error("jsonc_edit", "cannot edit the config: the path has more than 16 duplicate keys");
   if (value === undefined && (first.levels[path.length - 1]?.matches.length ?? 0) === 0) return text;
   const layout = {
     nl: body.includes("\r\n") ? "\r\n" : "\n",

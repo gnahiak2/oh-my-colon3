@@ -6,7 +6,7 @@ import type {
   Fast,
   Limits,
   ModelConfig,
-  OmtConfig,
+  Omc3Config,
   OptionValue,
   ProfileConfig,
   RoleConfig,
@@ -518,7 +518,7 @@ function collectLayer(value: unknown, source: string): { layer: ConfigLayer; out
 }
 
 export function validateMergedProfiles(
-  config: OmtConfig,
+  config: Omc3Config,
   profileSources: ReadonlyMap<string, string> = new Map(),
   selectionSource = "defaults",
 ): ConfigIssue[] {

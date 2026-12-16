@@ -7,7 +7,7 @@ import { againstOptions, checkAgainst, loadEffectiveConfigReporting, readCapabil
 
 export const summary = "Print delegate_task arguments for one role.";
 
-export const usage = `Usage: omt route <role> [--capabilities <file>] [--against <provider|driver>] [--plan <slug>] [--profile <name>]
+export const usage = `Usage: omc3 route <role> [--capabilities <file>] [--against <provider|driver>] [--plan <slug>] [--profile <name>]
 
 Resolve one role and print JSON that maps onto delegate_task arguments.
 Exits 1 when the role is unknown or unavailable.

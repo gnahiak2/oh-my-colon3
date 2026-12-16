@@ -19,7 +19,7 @@ export interface BriefInput {
   interactionMode: InteractionMode;
   evidenceDir?: string; // absolute; set for edit roles
   cliCommand?: string;
-  workflow?: boolean; // the child is a T3 workflow agent in its own worktree, with typed returns
+  workflow?: boolean; // the child is a :3 Code workflow agent in its own worktree, with typed returns
 }
 
 export const TITLE_MAX = 72;
@@ -40,11 +40,11 @@ function deviceLine(role: string): string[] {
   return ["Devices: do not drive a device, Simulator UI, browser, or computer yourself (`agent-device`, `agent-browser`, computer use, UI flows); only the qa role does that. List each device check with its steps and expected result under `OPEN` or `NOTES`, or before your result block when it has neither; the main thread sends it to the qa task."];
 }
 
-// A finished child stays loaded until it is settled or T3's 30-minute idle release, and Codex native subagents stay until a settle.
+// A finished child stays loaded until it is settled or :3 Code's 30-minute idle release, and Codex native subagents stay until a settle.
 function childrenLine(depth: number, maxDepth: number): string[] {
   if (depth >= maxDepth) return [];
   return [
-    "Children: after you read a child's result, settle the child with the T3 `t3_thread_organize` tool, with `action: \"settle\"` and the child's `childThreadId`, never the `taskId`. Skip a child that still runs or waits for an answer. Settle nothing when `git rev-parse --git-dir --git-common-dir` prints two different paths, because then you work in a git worktree. A settle error is not a failure of your task.",
+    "Children: after you read a child's result, settle the child with the :3 Code `t3_thread_organize` tool, with `action: \"settle\"` and the child's `childThreadId`, never the `taskId`. Skip a child that still runs or waits for an answer. Settle nothing when `git rev-parse --git-dir --git-common-dir` prints two different paths, because then you work in a git worktree. A settle error is not a failure of your task.",
   ];
 }
 
@@ -52,13 +52,13 @@ function delegationLine(depth: number, maxDepth: number, configuredMaxDepth: num
   if (depth >= maxDepth) {
     return `Delegation: you are at depth ${depth} of ${maxDepth}. Do all work yourself. Start no subagents and no delegated tasks.`;
   }
-  const start = `Delegation: you are at depth ${depth} of ${maxDepth}. You may delegate with the T3 delegate_task tool.`;
+  const start = `Delegation: you are at depth ${depth} of ${maxDepth}. You may delegate with the :3 Code delegate_task tool.`;
   if (selection !== "") {
     const maxDepthFlag = maxDepth === configuredMaxDepth ? "" : ` --max-depth ${maxDepth}`;
-    return `${start} For each child, pass ${selection} --depth ${depth + 1}${maxDepthFlag} to omt brief.`;
+    return `${start} For each child, pass ${selection} --depth ${depth + 1}${maxDepthFlag} to omc3 brief.`;
   }
   if (maxDepth !== configuredMaxDepth) {
-    return `${start} Give each child depth ${depth + 1}, and pass --max-depth ${maxDepth} to omt brief.`;
+    return `${start} Give each child depth ${depth + 1}, and pass --max-depth ${maxDepth} to omc3 brief.`;
   }
   return `${start} Give each child depth ${depth + 1} in its brief.`;
 }
@@ -104,7 +104,7 @@ export function renderBrief(input: BriefInput, persona: string, contract: string
     ...(input.profile === undefined ? [] : [`--profile ${input.profile}`]),
   ].join(" ");
 
-  let header = `<!-- omt-brief v1 role=${input.role} round=${input.round} depth=${input.depth}/${input.maxDepth}`;
+  let header = `<!-- omc3-brief v1 role=${input.role} round=${input.round} depth=${input.depth}/${input.maxDepth}`;
   if (input.plan !== undefined) header += ` plan=${input.plan}`;
   if (input.unit !== undefined) header += ` unit=${input.unit}`;
   header += " -->";
@@ -119,7 +119,7 @@ export function renderBrief(input: BriefInput, persona: string, contract: string
         ]
       : []),
     ...childrenLine(input.depth, input.maxDepth),
-    `CLI: Run omt as ${input.cliCommand ?? "omt"}.`,
+    `CLI: Run omc3 as ${input.cliCommand ?? "omc3"}.`,
     testsLine(input.role),
     "You do not see the parent conversation. This brief is your full context. If you need something that is missing, say so in your final message.",
     gitLine(input),
@@ -142,7 +142,7 @@ export function renderBrief(input: BriefInput, persona: string, contract: string
   blocks.push(
     "# Final message",
     input.workflow === true
-      ? "Submit your result as the structured output that T3 asks for, not as a text block. Its fields hold what the block below holds."
+      ? "Submit your result as the structured output that :3 Code asks for, not as a text block. Its fields hold what the block below holds."
       : "End your work with the block below as your final message. Keep it under 60 lines and put nothing after it.",
     contract.trim(),
   );

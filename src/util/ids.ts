@@ -21,5 +21,5 @@ function sanitize(part: string, max: number): string {
 
 // Each part is capped so the round and attempt suffix always survives.
 export function requestId(plan: string, unit: string, role: string, round = 1, attempt = 1): string {
-  return ["omt", sanitize(plan, 64), sanitize(unit, 64), sanitize(role, 32), `r${round}`, `a${attempt}`].join(":");
+  return ["omc3", sanitize(plan, 64), sanitize(unit, 64), sanitize(role, 32), `r${round}`, `a${attempt}`].join(":");
 }

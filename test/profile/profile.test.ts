@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "bun:test";
-import { childEnv, spawnOmt, tempDir, writeFile } from "../helpers.ts";
+import { childEnv, spawnOmc3, tempDir, writeFile } from "../helpers.ts";
 
 test("end to end: pick and switch a custom profile, then use its limits for the plan", () => {
-  const root = tempDir("omt-profile-");
+  const root = tempDir("omc3-profile-");
   const project = join(root, "project");
   const env = childEnv(root);
   mkdirSync(join(project, ".git"), { recursive: true });
   mkdirSync(env.HOME!, { recursive: true });
-  const configPath = join(project, ".omt3", "config.jsonc");
+  const configPath = join(project, ".omc3", "config.jsonc");
   const config = {
     profile: "prototype",
     limits: { maxDepth: 2 },
@@ -25,7 +25,7 @@ test("end to end: pick and switch a custom profile, then use its limits for the 
     },
   };
   writeFile(configPath, JSON.stringify(config));
-  const run = (args: string[]) => spawnOmt(args, { root, cwd: project, env });
+  const run = (args: string[]) => spawnOmc3(args, { root, cwd: project, env });
   const ok = (...args: string[]) => {
     const result = run(args);
     assert.equal(result.code, 0, `${args.join(" ")}\n${result.stderr}`);
@@ -51,8 +51,8 @@ test("end to end: pick and switch a custom profile, then use its limits for the 
   assert.equal(custom.models["claude-opus-5-5"].fast, true);
   assert.equal(JSON.parse(ok("profile", "show", "--json")).source, "config");
   assert.match(ok("plan", "new", "demo", "--profile", "prototype"), /demo\.md\n$/);
-  const path = join(project, ".omt3", "plans", "demo.md");
-  assert.match(readFileSync(path, "utf8"), /^<!-- omt-plan .* profile=prototype -->$/m);
+  const path = join(project, ".omc3", "plans", "demo.md");
+  assert.match(readFileSync(path, "utf8"), /^<!-- omc3-plan .* profile=prototype -->$/m);
   assert.match(ok("plan", "profile", "demo", "hackathon"), /^set profile=hackathon for demo\n$/);
   const selected = JSON.parse(ok("profile", "show", "--plan", "demo", "--json"));
   assert.deepEqual(selected, { ...custom, source: "plan" });
@@ -73,14 +73,14 @@ test("end to end: pick and switch a custom profile, then use its limits for the 
 });
 
 test("profile CLI rejects unknown selections and broken chains and prints role merge issues", () => {
-  const root = tempDir("omt-profile-errors-");
+  const root = tempDir("omc3-profile-errors-");
   const project = join(root, "project");
   mkdirSync(join(project, ".git"), { recursive: true });
-  const configPath = join(project, ".omt3", "config.jsonc");
+  const configPath = join(project, ".omc3", "config.jsonc");
   writeFile(configPath, JSON.stringify({ profiles: { custom: { description: "Custom." } } }));
-  const run = (...args: string[]) => spawnOmt(args, { root, cwd: project });
+  const run = (...args: string[]) => spawnOmc3(args, { root, cwd: project });
   assert.equal(run("plan", "new", "demo").code, 0);
-  const path = join(project, ".omt3", "plans", "demo.md");
+  const path = join(project, ".omc3", "plans", "demo.md");
   const original = readFileSync(path, "utf8");
   for (const args of [
     ["profile", "show", "missing"], ["profile", "show", "--profile", "missing"],
@@ -114,12 +114,12 @@ test("profile CLI rejects unknown selections and broken chains and prints role m
 });
 
 test("profile CLI resolves a retired pr-review selection to normal with a warning", () => {
-  const root = tempDir("omt-profile-retired-");
+  const root = tempDir("omc3-profile-retired-");
   const project = join(root, "project");
   mkdirSync(join(project, ".git"), { recursive: true });
-  const configPath = join(project, ".omt3", "config.jsonc");
+  const configPath = join(project, ".omc3", "config.jsonc");
   writeFile(configPath, JSON.stringify({ profile: "pr-review", profiles: { "pr-review": { description: "Old." } } }));
-  const run = (...args: string[]) => spawnOmt(args, { root, cwd: project });
+  const run = (...args: string[]) => spawnOmc3(args, { root, cwd: project });
   const retired = /warning --profile: profile "pr-review" is no longer used; normal runs the PR steps\n/;
   const loaded = run("profile", "show", "--json");
   assert.equal(loaded.code, 0, loaded.stderr);
@@ -138,8 +138,8 @@ test("profile CLI resolves a retired pr-review selection to normal with a warnin
   const created = run("plan", "new", "demo", "--profile", "pr-review");
   assert.equal(created.code, 0, created.stderr);
   assert.match(created.stderr, retired);
-  const path = join(project, ".omt3", "plans", "demo.md");
-  assert.match(readFileSync(path, "utf8"), /^<!-- omt-plan .* profile=normal -->$/m);
+  const path = join(project, ".omc3", "plans", "demo.md");
+  assert.match(readFileSync(path, "utf8"), /^<!-- omc3-plan .* profile=normal -->$/m);
   const switched = run("plan", "profile", "demo", "pr-review");
   assert.equal(switched.code, 0, switched.stderr);
   assert.equal(switched.stdout, "set profile=normal for demo\n");

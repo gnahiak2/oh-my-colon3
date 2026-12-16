@@ -10,7 +10,7 @@ import type { Runner } from "../install/project.ts";
 import { addProject, readProjects, removeProjects } from "../install/projects.ts";
 import { findProjectRoot, manifestPath, projectManifestPath, projectShimPath, projectsPath, skillRoots } from "../paths.ts";
 import type { CliBuild, CliContext } from "../types.ts";
-import { errorMessage, OmtError } from "../util/errors.ts";
+import { errorMessage, Omc3Error } from "../util/errors.ts";
 import { lstatIfExists, pathExists, readFileIfExists, realOrSelf, writeFileAtomic } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 import { shimChannel } from "./channel.ts";
@@ -84,7 +84,7 @@ export async function readProjectShim(root: string): Promise<ProjectShim | undef
   const command = paths.runner;
   if (command !== undefined) {
     // runnerCommand refuses a pin with any other character.
-    const pin = /omt3@([0-9A-Za-z.+-]+)$/.exec(command)?.[1];
+    const pin = /omc3@([0-9A-Za-z.+-]+)$/.exec(command)?.[1];
     if (pin === undefined) return undefined;
     const runner = RUNNERS.find((candidate) => runnerCommand(candidate, pin) === command);
     return runner === undefined ? undefined : { kind: "runner", path, text, command, runner, pin };
@@ -102,13 +102,13 @@ export function pathShimChannel(ctx: Pick<CliContext, "env">, root: string, shim
 }
 
 function failureNote(error: unknown): string {
-  const hint = error instanceof OmtError ? error.hint : undefined;
+  const hint = error instanceof Omc3Error ? error.hint : undefined;
   return hint === undefined ? errorMessage(error) : `${errorMessage(error)}; ${hint}`;
 }
 
 // A project list error must not stop discovery of the current project.
 function listWarning(error: unknown): string {
-  const hint = error instanceof OmtError ? error.hint : undefined;
+  const hint = error instanceof Omc3Error ? error.hint : undefined;
   return `warning: ${errorMessage(error)}\n${hint === undefined ? "" : `hint: ${hint}\n`}`;
 }
 
@@ -282,7 +282,7 @@ async function planProject(ctx: CliContext, channel: Channel, options: SyncOptio
       return noted(base, "skipped", "gone; removed from the project list", { gone: true });
     }
     const shim = await readProjectShim(root);
-    if (shim === undefined) return noted(base, "skipped", "no managed shim; run omt install --project there");
+    if (shim === undefined) return noted(base, "skipped", "no managed shim; run omc3 install --project there");
     const runThere = `run ${shim.path} update --project there`;
     if (shimRunsHere(ctx, channel, root, shim)) return planned(base, await planHere({ ...ctx, cwd: root }, "project"));
     if (shim.kind === "runner") {
@@ -298,7 +298,7 @@ async function planProject(ctx: CliContext, channel: Channel, options: SyncOptio
       };
       return { ...base, runner, result: { ...base.result, status: "synced" } };
     }
-    return noted(base, "skipped", `runs another omt (${shim.cli}); ${runThere}`);
+    return noted(base, "skipped", `runs another omc3 (${shim.cli}); ${runThere}`);
   } catch (error) {
     return noted(base, "failed", failureNote(error));
   }
@@ -323,7 +323,7 @@ export async function planSync(ctx: CliContext, channel: Channel, options: SyncO
   return entries;
 }
 
-// A plan whose only writes are the manifests' version and timestamp asks no question, as in omt install.
+// A plan whose only writes are the manifests' version and timestamp asks no question, as in omc3 install.
 export function syncHasChanges(entries: SyncEntry[]): boolean {
   return entries.some((entry) => entry.gone === true || entry.runner !== undefined || (entry.plan !== undefined && installHasChanges(entry.plan)));
 }
@@ -358,14 +358,14 @@ async function syncThroughRunner(sync: RunnerSync, result: ScopeResult): Promise
     return { ...result, status: "failed", note: `${command} did not start; the shim keeps ${sync.pin}` };
   }
   if ((await readFileIfExists(sync.shim)) !== sync.before) {
-    throw new OmtError("file_changed", `${sync.shim} changed after the plan was made; nothing was written`, {
+    throw new Omc3Error("file_changed", `${sync.shim} changed after the plan was made; nothing was written`, {
       hint: "run the command again",
     });
   }
   await writeFileAtomic(sync.shim, shimContent({ kind: "runner", runner: sync.runner, version: sync.target }), { mode: 0o755 });
   await chmod(sync.shim, 0o755);
   const child = [sync.shim, "update", "--skills-only", "--project", "--yes", "--json"];
-  const done = await sync.run(child, { cwd: sync.root, env: { OMT_UPDATE_DEFER_DEFAULTS: "1" } });
+  const done = await sync.run(child, { cwd: sync.root, env: { OMC3_UPDATE_DEFER_DEFAULTS: "1" } });
   const exit = `${child.join(" ")} exited ${done.code}`;
   let value: unknown;
   try {
@@ -385,7 +385,7 @@ async function applyEntry(ctx: CliContext, entry: SyncEntry): Promise<ScopeResul
       const root = entry.plan.project?.root;
       const fresh = await planHere(root === undefined ? ctx : { ...ctx, cwd: root }, entry.plan.scope);
       if (confirmedSteps(fresh) !== confirmedSteps(entry.plan)) {
-        return { ...entry.result, status: "failed", changed: [], note: "changed since the plan; run omt update again" };
+        return { ...entry.result, status: "failed", changed: [], note: "changed since the plan; run omc3 update again" };
       }
       await applyInstall(fresh, ctx.now());
       return planned(entry, fresh).result;

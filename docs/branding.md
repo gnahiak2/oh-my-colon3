@@ -1,40 +1,51 @@
 # Names and compatibility
 
-The public name is **oh-my-t3**. The descriptor is "CLI and skills for T3 Code". The repository is `gabimoncha/oh-my-t3`. `src/brand.ts` defines the CLI's primary package, package aliases, and repository identity.
+The public name is **oh-my-colon3**. The descriptor is "CLI and skills for :3 Code". The repository is `gnahiak2/oh-my-colon3`. `src/brand.ts` defines the CLI's primary package, the short alias, and the repository identity.
 
-New install examples use these commands:
+The fork is not published on npm and has no GitHub release yet, so the install is a clone:
 
 ```sh
-npm i -g oh-my-t3
-omt --version
-npx oh-my-t3 --version
+git clone https://github.com/gnahiak2/oh-my-colon3
+cd oh-my-colon3
+mise install
+bun install
+bin/omc3 --version
 ```
 
-The `omt` command stays the same. `omt3` remains an npm package alias. `oh-my-t3code` is deprecated: `omt update` moves each install of it to `oh-my-t3`, and a later release stops publishing it ([Retire the oh-my-t3code package](releasing.md#retire-the-oh-my-t3code-package)). Until then, keep the releases of all three packages at the same version. The npm name `omt` belongs to another author.
+After the first publish, the same commands work from a registry:
 
-The website is `https://omt3.dev`, on the Cloudflare Worker `oh-my-t3`. The previous Pages project, `oh-my-t3code`, redirects to `https://omt3.dev` with HTTP 301 and preserves paths for links in published packages. The root `package.json` homepage supplies the website URL to the site and the npm packages.
+```sh
+npm i -g oh-my-colon3
+omc3 --version
+npx oh-my-colon3 --version
+```
+
+The `omc3` command is the same in every channel. `omc3` is the short npm alias of the package `oh-my-colon3`, and both publish the same build with the `omc3` and `oh-my-colon3` commands. The fork keeps no third package name and no deprecation path.
+
+The fork has no website and no deployment. The upstream site, its Cloudflare Worker, and the Paper design records were removed with the rename, because they deploy to the upstream author's account. The root `package.json` has no `homepage`, and the release manifest has no `homepage` field.
 
 ## Compatibility identities
 
-These strings identify existing installations. They retain their original values, except the two folder names, which have new names for new installs:
+The fork starts fresh, so it inherits no compatibility identity. Its own identities are:
 
-- The user config directory is `~/.config/oh-my-t3`, or `oh-my-t3` under `XDG_CONFIG_HOME`. `OMT_CONFIG_DIR` still overrides it. Earlier releases used `oh-my-t3code`.
-- Project state lives in `.omt3/`. Earlier releases used `.omt/`. omt still reads an old folder while the new one does not exist. The `OMT_*` environment variables stay the same.
-- Managed skill markers and manifests retain the package identity `oh-my-t3code`. The retired hook signature, shim signatures, and git exclude delimiters retain their existing text.
-- One-shot project shims continue to pin `omt3@<version>`. Public one-shot examples use `npx oh-my-t3`.
-- Release archives keep the prefix `oh-my-t3code-v`. Their executable is `omt`.
-- mise detection accepts both the old and new repository install directories. New commands use `github:gabimoncha/oh-my-t3`.
-- Updates keep the installed npm package name, except `oh-my-t3code`: `omt update` installs `oh-my-t3` and removes `oh-my-t3code`. Version discovery uses the primary `oh-my-t3` package.
+- The user config directory is `~/.config/oh-my-colon3`, or `oh-my-colon3` under `XDG_CONFIG_HOME`. `OMC3_CONFIG_DIR` overrides it.
+- Project state lives in `.omc3/` and is shared by all worktrees of a project. The `OMC3_*` environment variables carry the prefix.
+- Managed skill markers, manifests, the Claude hook signature, the shim signature, and the git exclude delimiters carry the package identity `oh-my-colon3`.
+- One-shot project shims pin `omc3@<version>`. Public one-shot examples use `npx oh-my-colon3`.
+- Release archives use the prefix `oh-my-colon3-v`. Their executable is `omc3`.
+- mise detection accepts the repository install directory `github-gnahiak2-oh-my-colon3`. New commands use `github:gnahiak2/oh-my-colon3`.
+- Updates keep the installed npm package name, `oh-my-colon3` or `omc3`. Version discovery uses the primary `oh-my-colon3` package.
+
+The fork never reads, moves, or deletes the folders, markers, or packages of another install. That is why an install of the upstream tool and an install of omc3 can sit side by side on one machine, and why there is no folder fallback, no package move, and no `migrate` command.
+
+Identifiers that belong to :3 Code keep their names, because renaming them would break the app and its tools: the `t3` CLI, `t3.json`, `https://t3.codes/schema/t3.json`, the `.t3/` paths, the `COLON3CODE_*` and `T3_ACP_MCP_*` variables, the global `T3` object in workflow files, and the MCP tool names such as `t3_thread_read` and `mcp__colon3-code__`. The app's project page is https://github.com/SouthbagHQ/colon3code.
 
 ## Prevent drift
 
-Update public copy, command examples, package metadata, and the specification together. Keep historical research and accepted design records accurate to their date. Do not replace compatibility identities with the public brand.
+Update public copy, command examples, package metadata, and the specification together. Keep historical research accurate to its date: `docs/research/` and `plans/` record T3 Code and the upstream project as they were, and they keep the names of that time.
 
-The website source owns final marketing copy. Paper owns layout, typography, color, and spacing. Description fields in Paper use labeled slots with a purpose and an approximate length. Brand names, commands, and functional identifiers stay real. A wording change in the site needs no matching Paper edit. Slot instructions are design notes, not product copy. The site reads its displayed release version from the root `package.json`.
+`test/branding.test.ts` checks the public repository link, the install examples, the package aliases, the credit to the upstream project, and that no maintained file still uses an upstream name. It exempts `docs/research/` and `plans/`, which cite the upstream project. Run `bun run verify` at the root.
 
-When you update the exported banner, replace its embedded image in both Paper README mockups too. Renaming surrounding text does not update image pixels. Palette previews of color-vision deficiencies are simulations; their shifted colors do not change the production palette.
+## Provenance
 
-`test/branding.test.ts` checks public repository links, primary install examples, package aliases, and the naming contract. The site tests check the rendered brand, links, and install commands. Run `mise exec -- bun run verify` at the root, then the site checks from `site/AGENTS.md`.
-
-The Paper file and artwork export process are recorded in [the brand design note](design/brand-rename.md).
-The description slots and corrected embedded previews are recorded in [the Paper copy policy](design/paper-drift.md).
+oh-my-colon3 is a renamed fork of the MIT-licensed upstream project, by that project's author. `LICENSE` keeps the original copyright line and text unchanged, and the README Credits section carries the upstream link and the credit line.

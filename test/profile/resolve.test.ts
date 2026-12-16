@@ -7,11 +7,11 @@ import { mergeLayer } from "../../src/config/merge.ts";
 import { retiredKeyPaths, validateLayer } from "../../src/config/validate.ts";
 import { userConfigPath } from "../../src/paths.ts";
 import { effectiveConfig, resolveProfile } from "../../src/profile/resolve.ts";
-import type { ConfigLayer, LoadedConfig, OmtConfig } from "../../src/types.ts";
-import { OmtError } from "../../src/util/errors.ts";
-import { omtExit, projectContext, writeFile } from "../helpers.ts";
+import type { ConfigLayer, LoadedConfig, Omc3Config } from "../../src/types.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
+import { omc3Exit, projectContext, writeFile } from "../helpers.ts";
 
-function configured(layer: ConfigLayer): OmtConfig {
+function configured(layer: ConfigLayer): Omc3Config {
   const merged = mergeLayer(DEFAULT_CONFIG, layer, "test");
   assert.deepEqual(merged.issues, []);
   return merged.config;
@@ -87,7 +87,7 @@ test("custom profiles without extends inherit normal, and preset workflows are c
   });
 });
 
-// The review and QA steps run only as T3 workflows now, so the old switch warns and has no effect.
+// The review and QA steps run only as :3 Code workflows now, so the old switch warns and has no effect.
 test("a profile's t3Workflow is retired with a warning and is dropped", () => {
   const { layer, issues } = validateLayer({ profiles: { normal: { t3Workflow: true } } }, "src");
   assert.deepEqual(
@@ -119,7 +119,7 @@ test("profile application reports incomplete new roles through effectiveConfig",
 test("profile errors name unknown names, cycles, and chains deeper than eight", () => {
   for (const name of ["missing", "constructor"]) {
     assert.throws(() => resolveProfile(DEFAULT_CONFIG, name), (error: unknown) => {
-      assert.ok(omtExit(2)(error));
+      assert.ok(omc3Exit(2)(error));
       assert.match(error.message, new RegExp(`unknown profile "${name}" in chain: ${name}`));
       assert.equal(error.hint, "known profiles: normal, prototype");
       return true;
@@ -139,7 +139,7 @@ test("profile errors name unknown names, cycles, and chains deeper than eight", 
   for (let i = 1; i <= 8; i += 1) deep.profiles[`p${i}`] = { description: `Profile ${i}.`, extends: i === 1 ? "normal" : `p${i - 1}` };
   assert.equal(resolveProfile(deep, "p7").name, "p7");
   assert.throws(() => resolveProfile(deep, "p8"), (error: unknown) => {
-    assert.ok(error instanceof OmtError);
+    assert.ok(error instanceof Omc3Error);
     assert.equal(error.message, "profile chain exceeds 8 profiles: p8 -> p7 -> p6 -> p5 -> p4 -> p3 -> p2 -> p1 -> normal");
     return true;
   });
@@ -148,7 +148,7 @@ test("profile errors name unknown names, cycles, and chains deeper than eight", 
 test("effectiveConfig selects argument, plan, project, user, then default without changing loaded config", async () => {
   const ctx = projectContext();
   const user = userConfigPath(ctx.env, ctx.homedir);
-  const project = join(ctx.cwd, ".omt3", "config.jsonc");
+  const project = join(ctx.cwd, ".omc3", "config.jsonc");
   assert.equal(effectiveConfig(await loadConfig(ctx)).profile.source, "default");
   writeFile(user, JSON.stringify({ profile: "prototype" }));
   assert.equal(effectiveConfig(await loadConfig(ctx)).profile.name, "prototype");

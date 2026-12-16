@@ -10,7 +10,7 @@ function run() {
   host.git(["checkout", "-q", "-b", "feat/x"]);
   const edit = (path: string, text: string) => writeFile(join(host.cwd, path), text);
   const ok = (args: string[], cwd?: string) => {
-    const result = host.omt(["git", ...args], cwd);
+    const result = host.omc3(["git", ...args], cwd);
     assert.equal(result.code, 0, result.stderr);
     return result.stdout;
   };
@@ -51,7 +51,7 @@ test("git commit asks for a path outside the run, a path changed before and duri
   r.ok(["start", "--run", "r1"]);
   const head = r.git(["rev-parse", "HEAD"]);
 
-  assert.equal(r.ok(["commit", "-m", "x", "--run", "r2"]), "ask: no start record; run omt git start before the first edit\n");
+  assert.equal(r.ok(["commit", "-m", "x", "--run", "r2"]), "ask: no start record; run omc3 git start before the first edit\n");
   r.edit("README.md", "# run\n");
   assert.equal(r.ok(["commit", "-m", "x", "--run", "r1", "--path", "a.txt"]), "ask: a.txt is not a path that this run changed\n");
   r.edit("a.txt", "a changed again by the run\n");
@@ -68,10 +68,10 @@ test("git start writes the record in the linked worktree's own git dir", () => {
   r.ok(["start", "--plan", "demo"], wt);
   const gitDir = r.git(["rev-parse", "--absolute-git-dir"], wt).trim();
   assert.ok(gitDir.includes(join(".git", "worktrees")), gitDir);
-  const record = JSON.parse(readFileSync(join(gitDir, "omt", "start-demo.json"), "utf8")) as { head: string; paths: Record<string, string> };
+  const record = JSON.parse(readFileSync(join(gitDir, "omc3", "start-demo.json"), "utf8")) as { head: string; paths: Record<string, string> };
   assert.equal(record.head, r.git(["rev-parse", "HEAD"], wt).trim());
   assert.deepEqual(record.paths, {});
-  assert.equal(existsSync(join(r.cwd, ".git", "omt", "start-demo.json")), false);
-  const usage = r.omt(["git", "start", "--plan", "demo", "--run", "r1"]);
+  assert.equal(existsSync(join(r.cwd, ".git", "omc3", "start-demo.json")), false);
+  const usage = r.omc3(["git", "start", "--plan", "demo", "--run", "r1"]);
   assert.equal(usage.code, 2);
 });

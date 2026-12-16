@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
 import { delimiter, join } from "node:path";
-import { t3SettingsPath } from "../paths.ts";
+import { colon3codeSettingsPath } from "../paths.ts";
 import { DEFAULT_CONFIG } from "../config/defaults.ts";
 import type { Capabilities, HarnessReport, HarnessStatus, RoleConfig, T3DriverStatus } from "../types.ts";
 import { readFileIfExists } from "../util/fs.ts";
@@ -37,11 +37,11 @@ export async function findExecutable(name: string, env: Record<string, string | 
 function instanceEnabled(instance: Record<string, unknown>): boolean {
   const config = isRecord(instance.config) ? instance.config : {};
   if (instance.enabled === false || config.enabled === false) return false;
-  // T3 starts codex and claudeAgent enabled, so an instance without a flag is enabled.
+  // :3 Code starts codex and claudeAgent enabled, so an instance without a flag is enabled.
   return true;
 }
 
-// T3's status of each default driver, from the providerInstances map of its settings file.
+// :3 Code's status of each default driver, from the providerInstances map of its settings file.
 export function t3DriverStatus(text: string | undefined): Record<string, T3DriverStatus> {
   const unknown = Object.fromEntries(DEFAULT_HARNESSES.map((driver) => [driver, "unknown" as const]));
   if (text === undefined) return unknown;
@@ -71,10 +71,10 @@ function fromCapabilities(driver: string, caps: Capabilities): HarnessStatus {
   const t3 = providers.length > 0 ? "enabled" : "unknown";
   if (runnable.length > 0) {
     const ids = runnable.map((provider) => provider.providerInstanceId).join(", ");
-    return { driver, detected: true, t3, executable: null, reason: `T3 provider ${ids} can run child tasks` };
+    return { driver, detected: true, t3, executable: null, reason: `:3 Code provider ${ids} can run child tasks` };
   }
   if (providers.length === 0) {
-    return { driver, detected: false, t3, executable: null, reason: `no T3 provider with driver ${driver}` };
+    return { driver, detected: false, t3, executable: null, reason: `no :3 Code provider with driver ${driver}` };
   }
   const why = providers.map((provider) => {
     const constraints = provider.constraints.length > 0 ? provider.constraints.join("; ") : "no reason given";
@@ -83,7 +83,7 @@ function fromCapabilities(driver: string, caps: Capabilities): HarnessStatus {
   return { driver, detected: false, t3, executable: null, reason: `cannot run child tasks (${why.join("; ")})` };
 }
 
-// Detects the harnesses that can run omt's child tasks. Capabilities, when given, decide alone.
+// Detects the harnesses that can run omc3's child tasks. Capabilities, when given, decide alone.
 export async function detectHarnesses(opts: {
   env: Record<string, string | undefined>;
   homedir: string;
@@ -96,7 +96,7 @@ export async function detectHarnesses(opts: {
   } else {
     let text: string | undefined;
     try {
-      text = await readFileIfExists(t3SettingsPath(opts.env, opts.homedir));
+      text = await readFileIfExists(colon3codeSettingsPath(opts.env, opts.homedir));
     } catch {
       text = undefined;
     }
@@ -107,7 +107,7 @@ export async function detectHarnesses(opts: {
       const status = t3[driver] ?? "unknown";
       const executable = await findExecutable(name, opts.env);
       const detected = status !== "disabled" && executable !== null;
-      const reason = `T3 ${status}, ${executable ?? `${name} not on PATH`}`;
+      const reason = `:3 Code ${status}, ${executable ?? `${name} not on PATH`}`;
       harnesses.push({ driver, detected, t3: status, executable, reason });
     }
   }

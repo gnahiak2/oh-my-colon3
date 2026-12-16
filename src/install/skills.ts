@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 import pkg from "../../package.json" with { type: "json" };
 import { errorCode, hashDir, lstatIfExists, MANAGED_MARKER, pathExists, readFileIfExists, writeFileAtomic } from "../util/fs.ts";
 
-export const PACKAGE_NAME = "oh-my-t3code";
+export const PACKAGE_NAME = "oh-my-colon3";
 
 export interface BundledSkill {
   name: string;
@@ -25,7 +25,7 @@ export interface SkillClassification {
   reason?: string; // set for conflicts and for a link to the source skill
 }
 
-export const SOURCE_LINK_REASON = "links to the omt source";
+export const SOURCE_LINK_REASON = "links to the omc3 source";
 
 export async function listBundledSkills(packageRoot: string): Promise<BundledSkill[]> {
   const root = join(packageRoot, "skills");
@@ -73,7 +73,7 @@ export async function isManagedDir(path: string): Promise<boolean> {
   return pathExists(join(path, MANAGED_MARKER));
 }
 
-// True when `path` resolves to this skill in the skills/ folder of an omt package: the running one, or
+// True when `path` resolves to this skill in the skills/ folder of an omc3 package: the running one, or
 // another checkout, as when the CLI runs from a linked worktree and the links are the main checkout's.
 export async function isLinkToSource(sourceDir: string, path: string): Promise<boolean> {
   let real: string;
@@ -98,14 +98,14 @@ export async function classifySkill(sourceDir: string, targetDir: string): Promi
   const sourceHash = await hashDir(sourceDir);
   const stat = await lstatIfExists(targetDir);
   if (stat === undefined) return { action: "create", sourceHash };
-  // A checkout of omt links its skill roots to its own skills/, so agents load the current sources.
+  // A checkout of omc3 links its skill roots to its own skills/, so agents load the current sources.
   if (stat.isSymbolicLink() && (await isLinkToSource(sourceDir, targetDir))) {
     return { action: "unchanged", sourceHash, reason: SOURCE_LINK_REASON };
   }
   if (!stat.isDirectory()) return { action: "conflict", sourceHash, reason: "exists and is not a directory" };
   const marker = await readMarker(targetDir);
-  if (marker === undefined) return { action: "conflict", sourceHash, reason: "exists and is not managed by omt" };
-  if (marker === null) return { action: "conflict", sourceHash, reason: "has an invalid omt marker" };
+  if (marker === undefined) return { action: "conflict", sourceHash, reason: "exists and is not managed by omc3" };
+  if (marker === null) return { action: "conflict", sourceHash, reason: "has an invalid omc3 marker" };
   const installedHash = await hashDir(targetDir);
   if (installedHash !== marker.hash) return { action: "conflict", sourceHash, reason: "locally modified" };
   if (marker.hash === sourceHash) return { action: "unchanged", sourceHash };

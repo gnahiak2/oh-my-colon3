@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # oh-my-openagent (OmO): orchestration design for oh-my-t3code
 
 Source: clone of https://github.com/code-yeongyu/oh-my-openagent, commit `eff0416` (merge of PR #9490). All file paths below are relative to the clone root. The repo is under the Sustainable Use License 1.0, so this report paraphrases designs and copies no code or prompt bodies.

@@ -17,7 +17,7 @@ import { writeFile } from "../helpers.ts";
 import { makeFixture, readJson, recordOldHook, snapshot, STAMP, withOldHook } from "./fixture.ts";
 import type { Fixture } from "./fixture.ts";
 
-// What an install of an earlier release with --hooks left: the omt entry in the settings file and its manifest record.
+// What an install of an earlier release with --hooks left: the omc3 entry in the settings file and its manifest record.
 async function installWithOldHook(f: Fixture, settings: Record<string, unknown>, settingsPath = f.settings): Promise<string> {
   await f.runOk(["install", "--yes"]);
   const text = `${JSON.stringify(withOldHook(settings), null, 2)}\n`;
@@ -32,7 +32,7 @@ test("uninstall removes only managed paths and keeps the user config", async () 
   const settings = { theme: "dark", hooks: { UserPromptSubmit: [{ hooks: [userHook] }] } };
   const before = await installWithOldHook(f, settings);
 
-  // Paths that omt does not manage.
+  // Paths that omc3 does not manage.
   mkdirSync(join(f.agents, "user-skill"), { recursive: true });
   writeFileSync(join(f.agents, "user-skill", "SKILL.md"), "mine\n");
   symlinkSync(join(f.agents, "user-skill"), join(f.claudeSkills, "user-skill"));
@@ -45,11 +45,11 @@ test("uninstall removes only managed paths and keeps the user config", async () 
   assert.deepEqual(readdirSync(f.agents).sort(), ["README.md", "user-skill"]);
   assert.deepEqual(readdirSync(f.claudeSkills).sort(), ["real-dir", "user-skill"]);
   assert.ok(lstatSync(join(f.claudeSkills, "user-skill")).isSymbolicLink());
-  assert.equal(readFileSync(f.settings, "utf8"), `${JSON.stringify(settings, null, 2)}\n`, "only the omt entry is gone");
+  assert.equal(readFileSync(f.settings, "utf8"), `${JSON.stringify(settings, null, 2)}\n`, "only the omc3 entry is gone");
   assert.equal(readFileSync(join(f.backups, "20260102030406", "claude-settings.json"), "utf8"), before);
   assert.ok(existsSync(join(f.configDir, "config.jsonc")));
   assert.ok(!existsSync(f.manifest));
-  for (const name of readdirSync(dirname(f.agents))) assert.doesNotMatch(name, /\.omt-(tmp|old)-/);
+  for (const name of readdirSync(dirname(f.agents))) assert.doesNotMatch(name, /\.omc3-(tmp|old)-/);
 });
 
 test("uninstall finds managed skills by scan when the manifest is gone", async () => {

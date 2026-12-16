@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # prime-agent research for oh-my-t3code
 
 Snapshot: prime-agent clone at commit `2ed8356` of 2026-10-06 (`git -C prime-agent log --oneline -1`). Research date: 2026-10-07.

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { parseArgs } from "../src/util/args.ts";
-import { OmtError } from "../src/util/errors.ts";
+import { Omc3Error } from "../src/util/errors.ts";
 import {
   copyDir,
   ensureDir,
@@ -13,7 +13,7 @@ import {
   writeFileAtomic,
 } from "../src/util/fs.ts";
 import { renderTable } from "../src/util/output.ts";
-import { omtExit, tempDir } from "./helpers.ts";
+import { omc3Exit, tempDir } from "./helpers.ts";
 
 test("writeFileAtomic creates parent directories and leaves no temp file", async () => {
   const root = tempDir();
@@ -32,14 +32,14 @@ test("lstatIfExists rejects a path under a regular file with ENOTDIR", async () 
   await assert.rejects(lstatIfExists(join(file, "child")), { code: "ENOTDIR" });
 });
 
-test("parseArgs turns a parse error into an OmtError with exit code 2", () => {
+test("parseArgs turns a parse error into an Omc3Error with exit code 2", () => {
   assert.throws(
     () => parseArgs(["--nope"], { json: { type: "boolean" } }),
-    (error: unknown) => omtExit(2)(error) && error.code === "usage",
+    (error: unknown) => omc3Exit(2)(error) && error.code === "usage",
   );
   assert.throws(
     () => parseArgs(["--role"], { role: { type: "string" } }),
-    omtExit(2),
+    omc3Exit(2),
   );
 });
 

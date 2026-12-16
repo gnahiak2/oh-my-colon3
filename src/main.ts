@@ -21,8 +21,8 @@ import * as update from "./commands/update.ts";
 import * as worktree from "./commands/worktree.ts";
 import type { CliBuild, CliContext, CommandRun } from "./types.ts";
 import { versionSkewHint } from "./update/skew.ts";
-import { findProjectRoot, hasProjectMarker, omtDir, shadowedWorktreeState } from "./paths.ts";
-import { errorMessage, OmtError, usageError } from "./util/errors.ts";
+import { findProjectRoot, hasProjectMarker, omc3Dir, shadowedWorktreeState } from "./paths.ts";
+import { errorMessage, Omc3Error, usageError } from "./util/errors.ts";
 
 export interface CommandModule {
   summary: string;
@@ -54,11 +54,11 @@ const NO_SKEW_HINT = new Set(["install", "uninstall", "update", "doctor"]);
 // Run from a folder outside any project, these commands would write plans or evidence paths there.
 const PROJECT_COMMANDS = new Set(["plan", "profile", "brief"]);
 
-// scripts/build.ts defines OMT_BUILD as "bundle" or "binary". The sources run without it.
-declare const OMT_BUILD: string | undefined;
+// scripts/build.ts defines OMC3_BUILD as "bundle" or "binary". The sources run without it.
+declare const OMC3_BUILD: string | undefined;
 
 const BUILD: CliBuild =
-  typeof OMT_BUILD === "string" && (OMT_BUILD === "bundle" || OMT_BUILD === "binary") ? OMT_BUILD : "source";
+  typeof OMC3_BUILD === "string" && (OMC3_BUILD === "bundle" || OMC3_BUILD === "binary") ? OMC3_BUILD : "source";
 
 // The bundle dist/cli.js and the sources src/main.ts sit one folder below the package root. A binary
 // holds skills/ in its embedded root, and its own path is the CLI path.
@@ -140,7 +140,7 @@ export function mainUsage(): string {
   const width = Math.max(...rows.map(([name]) => name.length));
   const lines = rows.map(([name, summary]) => `  ${name.padEnd(width)}  ${summary}`);
   return [
-    "Usage: omt <command> [options]",
+    "Usage: omc3 <command> [options]",
     "",
     "Commands:",
     ...lines,
@@ -152,9 +152,9 @@ export function mainUsage(): string {
   ].join("\n");
 }
 
-function unknownCommand(name: string, isHelpTarget = false): OmtError {
+function unknownCommand(name: string, isHelpTarget = false): Omc3Error {
   const what = name.startsWith("-") && !isHelpTarget ? `unknown option "${name}"` : `unknown command "${name}"`;
-  return new OmtError("usage", what, { exitCode: 2, hint: `run "omt --help" to see the commands` });
+  return new Omc3Error("usage", what, { exitCode: 2, hint: `run "omc3 --help" to see the commands` });
 }
 
 function helpText(args: string[]): string {
@@ -175,20 +175,20 @@ function wantsHelp(args: string[]): boolean {
 }
 
 function reportError(ctx: CliContext, error: unknown): number {
-  if (error instanceof OmtError) {
-    ctx.stderr(`omt: ${error.message}\n`);
+  if (error instanceof Omc3Error) {
+    ctx.stderr(`omc3: ${error.message}\n`);
     if (error.hint !== undefined) ctx.stderr(`hint: ${error.hint}\n`);
     return error.exitCode;
   }
-  ctx.stderr(`omt: unexpected error: ${errorMessage(error)}\n`);
+  ctx.stderr(`omc3: unexpected error: ${errorMessage(error)}\n`);
   return 1;
 }
 
 function warnShadowedState(ctx: CliContext): void {
   const shadowed = shadowedWorktreeState(ctx.cwd);
   if (shadowed === undefined) return;
-  const main = omtDir(shadowed.main);
-  ctx.stderr(`warning: ${shadowed.dir} holds plans that omt no longer reads; move them to ${main}\n`);
+  const main = omc3Dir(shadowed.main);
+  ctx.stderr(`warning: ${shadowed.dir} holds plans that omc3 no longer reads; move them to ${main}\n`);
   ctx.stderr(`hint: if git tracks them, untrack them with "git rm --cached" and commit; ${basename(main)}/.gitignore keeps plans out of git\n`);
 }
 
@@ -216,7 +216,7 @@ export async function main(argv: string[], overrides: Partial<CliContext> = {}):
     }
     if (STATE_COMMANDS.has(first)) warnShadowedState(ctx);
     if (PROJECT_COMMANDS.has(first) && !hasProjectMarker(ctx.cwd)) {
-      ctx.stderr(`warning: no .omt3, .omt, or .git found above ${ctx.cwd}; omt uses it as the project root. Run omt from the project or worktree folder.\n`);
+      ctx.stderr(`warning: no .omc3 or .git found above ${ctx.cwd}; omc3 uses it as the project root. Run omc3 from the project or worktree folder.\n`);
     }
     if (!NO_SKEW_HINT.has(first)) {
       const hint = await versionSkewHint(ctx);

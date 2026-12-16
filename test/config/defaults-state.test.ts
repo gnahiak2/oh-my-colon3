@@ -8,11 +8,11 @@ import { DEFAULT_CONFIG, withUpdaterLimits } from "../../src/config/defaults.ts"
 import { explainConfig } from "../../src/config/explain.ts";
 import { applyDefaults, cleanRetired, defaultsSnapshotPath, formatRetiredCleanup, planDefaults, reviewDefaults } from "../../src/config/defaultsState.ts";
 import { loadConfig, readConfigLayers } from "../../src/config/load.ts";
-import { omtDir, projectConfigPath } from "../../src/paths.ts";
+import { omc3Dir, projectConfigPath } from "../../src/paths.ts";
 import { fakeContext, gitRepo, tempDir, writeFile } from "../helpers.ts";
 
 async function setup() {
-  const root = tempDir("omt-accepted-defaults-");
+  const root = tempDir("omc3-accepted-defaults-");
   const initial = fakeContext({ root });
   gitRepo(initial.homedir, initial.cwd);
   assert.equal(await install({ ...initial, argv: ["--project", "--yes"] }), 0);
@@ -51,7 +51,7 @@ test("doctor accepts current defaults and removes only the retired pin", async (
   const loaded = await loadConfig(ctx);
   assert.equal(loaded.config.roles.execute?.chain[0]?.effort, DEFAULT_CONFIG.roles.execute?.chain[0]?.effort);
   assert.equal(loaded.config.limits.maxReviewRounds, 2);
-  // The saved snapshot keeps limits.maxParallel, because omt update of v0.7.1 rejects a snapshot without it.
+  // The saved snapshot keeps limits.maxParallel, because omc3 update of v0.7.1 rejects a snapshot without it.
   assert.deepEqual(JSON.parse(readFileSync(path, "utf8")).acceptedDefaults.config, withUpdaterLimits(DEFAULT_CONFIG));
 });
 
@@ -102,7 +102,7 @@ test("doctor removes every retired key without a prompt and keeps comments, over
 
 test("cleanup deletes an empty guardrails.md and keeps one with text", async () => {
   const { ctx } = await setup();
-  const file = join(omtDir(ctx.cwd), "guardrails.md");
+  const file = join(omc3Dir(ctx.cwd), "guardrails.md");
   writeFile(file, "\n  \n");
   assert.deepEqual((await cleanRetired(ctx, "project", { dryRun: false })).files, [file]);
   assert.equal(existsSync(file), false);
@@ -114,51 +114,51 @@ test("cleanup deletes an empty guardrails.md and keeps one with text", async () 
   assert.equal(existsSync(file), true);
 });
 
-// A recursive removal behind a type check deleted a project folder that .omt3/locks pointed at, or that a swap put
+// A recursive removal behind a type check deleted a project folder that .omc3/locks pointed at, or that a swap put
 // there. The cleanup now unlinks single entries and lock files only, and removes locks/ only when that empties it.
 test("cleanup unlinks a symlinked locks or ledger entry itself, never its target, and deletes nothing recursively", async () => {
   const { ctx } = await setup();
-  const omt = omtDir(ctx.cwd);
+  const omc3 = omc3Dir(ctx.cwd);
   const keep = join(ctx.cwd, "keep");
   writeFile(join(keep, "notes.md"), "mine\n");
   writeFile(join(ctx.cwd, "data.jsonl"), "mine\n");
-  symlinkSync(keep, join(omt, "locks"));
-  symlinkSync(join(ctx.cwd, "data.jsonl"), join(omt, "ledger.jsonl"));
+  symlinkSync(keep, join(omc3, "locks"));
+  symlinkSync(join(ctx.cwd, "data.jsonl"), join(omc3, "ledger.jsonl"));
   const cleanup = await cleanRetired(ctx, "project", { dryRun: false });
-  assert.deepEqual(cleanup.files.sort(), [join(omt, "ledger.jsonl"), join(omt, "locks")]);
-  assert.throws(() => lstatSync(join(omt, "locks")));
-  assert.throws(() => lstatSync(join(omt, "ledger.jsonl")));
+  assert.deepEqual(cleanup.files.sort(), [join(omc3, "ledger.jsonl"), join(omc3, "locks")]);
+  assert.throws(() => lstatSync(join(omc3, "locks")));
+  assert.throws(() => lstatSync(join(omc3, "ledger.jsonl")));
   assert.equal(readFileSync(join(keep, "notes.md"), "utf8"), "mine\n");
   assert.equal(readFileSync(join(ctx.cwd, "data.jsonl"), "utf8"), "mine\n");
 
-  writeFile(join(omt, "locks", "build.lock"), "");
-  writeFile(join(omt, "locks", ".gitignore"), "*\n");
-  writeFile(join(omt, "locks", "notes.md"), "mine\n");
-  writeFile(join(omt, "locks", "sub", "x.lock"), "");
-  writeFile(join(omt, "ledger.jsonl", "inside.txt"), "a folder, not the ledger\n");
+  writeFile(join(omc3, "locks", "build.lock"), "");
+  writeFile(join(omc3, "locks", ".gitignore"), "*\n");
+  writeFile(join(omc3, "locks", "notes.md"), "mine\n");
+  writeFile(join(omc3, "locks", "sub", "x.lock"), "");
+  writeFile(join(omc3, "ledger.jsonl", "inside.txt"), "a folder, not the ledger\n");
   await cleanRetired(ctx, "project", { dryRun: false });
-  assert.deepEqual(readdirSync(join(omt, "locks")).sort(), ["notes.md", "sub"]);
-  assert.ok(existsSync(join(omt, "locks", "sub", "x.lock")));
-  assert.ok(existsSync(join(omt, "ledger.jsonl", "inside.txt")));
+  assert.deepEqual(readdirSync(join(omc3, "locks")).sort(), ["notes.md", "sub"]);
+  assert.ok(existsSync(join(omc3, "locks", "sub", "x.lock")));
+  assert.ok(existsSync(join(omc3, "ledger.jsonl", "inside.txt")));
 
-  rmSync(join(omt, "locks", "notes.md"));
-  rmSync(join(omt, "locks", "sub"), { recursive: true });
-  writeFile(join(omt, "locks", "ledger.lock"), "");
+  rmSync(join(omc3, "locks", "notes.md"));
+  rmSync(join(omc3, "locks", "sub"), { recursive: true });
+  writeFile(join(omc3, "locks", "ledger.lock"), "");
   await cleanRetired(ctx, "project", { dryRun: false });
-  assert.ok(!existsSync(join(omt, "locks")), "a locks folder with only lock files goes");
+  assert.ok(!existsSync(join(omc3, "locks")), "a locks folder with only lock files goes");
 });
 
-// A followed .omt3 link sent the cleanup into another folder.
+// A followed .omc3 link sent the cleanup into another folder.
 test("cleanup skips a symlinked state folder and says so, but still removes the retired config keys", async () => {
   const { ctx } = await setup();
-  const omt = omtDir(ctx.cwd);
+  const omc3 = omc3Dir(ctx.cwd);
   const real = join(ctx.cwd, "state");
-  renameSync(omt, real);
-  symlinkSync(real, omt);
+  renameSync(omc3, real);
+  symlinkSync(real, omc3);
   writeFile(join(real, "ledger.jsonl"), "{}\n");
   writeFileSync(join(real, "config.jsonc"), '{ "version": 1, "limits": { "maxParallel": 2 } }\n');
   const cleanup = await cleanRetired(ctx, "project", { dryRun: false });
-  assert.equal(cleanup.skipped, omt);
+  assert.equal(cleanup.skipped, omc3);
   assert.deepEqual(cleanup.files, []);
   assert.ok(existsSync(join(real, "ledger.jsonl")));
   assert.deepEqual(cleanup.keys, ["limits.maxParallel"]);
@@ -259,7 +259,7 @@ test("config explain reports the accepted workflow value below a profile overrid
 });
 
 test("an accepted snapshot without a key that a later release added stays valid, and the review lists the key as new", async () => {
-  const root = tempDir("omt-accepted-defaults-");
+  const root = tempDir("omc3-accepted-defaults-");
   const initial = fakeContext({ root });
   gitRepo(initial.homedir, initial.cwd);
   assert.equal(await install({ ...initial, argv: ["--project", "--yes"] }), 0);

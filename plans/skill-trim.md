@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # Plan: trim the shipped omt skills
 
 Status: ready to build. Reviewed once (GPT-6 Astra, high effort, REQUEST_CHANGES with 16 blockers). Blockers B1 to B15 are fixed in this text, with no second review, because the owner asked for exactly one. The owner answered B16 (the three questions) and approved the `## Tests` list on 2026-11-03.

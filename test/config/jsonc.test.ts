@@ -1,13 +1,13 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { parseJsonc } from "../../src/config/jsonc.ts";
-import { OmtError } from "../../src/util/errors.ts";
+import { Omc3Error } from "../../src/util/errors.ts";
 
 function parseFails(text: string, message: string | RegExp): void {
   assert.throws(
     () => parseJsonc(text, "cfg.jsonc"),
     (error: unknown) => {
-      assert.ok(error instanceof OmtError);
+      assert.ok(error instanceof Omc3Error);
       assert.equal(error.code, "jsonc_parse");
       if (typeof message === "string") assert.equal(error.message, message);
       else assert.match(error.message, message);

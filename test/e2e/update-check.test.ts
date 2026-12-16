@@ -10,7 +10,7 @@ const LONG = 300_000;
 test("U7 check: doctor reports B and agent commands send no request", async () => {
   const tool = tools();
   const reg = await releaseRegistry("u7-check-", tool, { next: true });
-  const cli = join(reg.root, "release", "npm", "oh-my-t3code", "dist", "cli.js");
+  const cli = join(reg.root, "release", "npm", "oh-my-colon3", "dist", "cli.js");
   const envFor = (name: string) => {
     const env = reg.env(name, tool.nodePath);
     writeFile(userConfigPath(env, env.HOME!), '{ "update": "check" }\n');
@@ -18,8 +18,8 @@ test("U7 check: doctor reports B and agent commands send no request", async () =
   };
   const doctor = await run(tool.node, [cli, "doctor"], reg.root, envFor("doctor"));
   assert.ok(doctor.includes(`INFO  update`));
-  assert.ok(doctor.includes(`omt ${reg.nextVersion} is out; run omt update`));
-  assert.deepEqual(reg.requests, ["/-/package/oh-my-t3/dist-tags"]);
+  assert.ok(doctor.includes(`omc3 ${reg.nextVersion} is out; run omc3 update`));
+  assert.deepEqual(reg.requests, ["/-/package/oh-my-colon3/dist-tags"]);
 
   for (const args of [["roles"], ["brief", "qa", "--task", "Check the update behavior."]]) {
     const before = reg.requests.length;
@@ -32,7 +32,7 @@ test("U7 check: doctor reports B and agent commands send no request", async () =
 test("U7 default: install and doctor check without the update key, and CI or NO_UPDATE_NOTIFIER stops it", async () => {
   const tool = tools();
   const reg = await releaseRegistry("u7-default-", tool, { next: true });
-  const cli = join(reg.root, "release", "npm", "oh-my-t3code", "dist", "cli.js");
+  const cli = join(reg.root, "release", "npm", "oh-my-colon3", "dist", "cli.js");
   const envFor = (name: string, extra: NodeJS.ProcessEnv) => {
     const env: NodeJS.ProcessEnv = reg.env(name, tool.nodePath);
     delete env.CI;
@@ -42,8 +42,8 @@ test("U7 default: install and doctor check without the update key, and CI or NO_
     return env;
   };
   const doctor = await run(tool.node, [cli, "doctor"], reg.root, envFor("doctor", {}));
-  assert.ok(doctor.includes(`omt ${reg.nextVersion} is out; run omt update`));
-  assert.deepEqual(reg.requests, ["/-/package/oh-my-t3/dist-tags"]);
+  assert.ok(doctor.includes(`omc3 ${reg.nextVersion} is out; run omc3 update`));
+  assert.deepEqual(reg.requests, ["/-/package/oh-my-colon3/dist-tags"]);
 
   for (const extra of [{ CI: "true" }, { NO_UPDATE_NOTIFIER: "1" }]) {
     for (const args of [["install", "--yes"], ["doctor"]]) {

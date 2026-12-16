@@ -1,0 +1,102 @@
+# Delegation in :3 Code
+
+The :3 Code rules for every omc3 skill. Skills name :3 Code tools by base name, such as `delegate_task`. Your harness may add a prefix, such as `mcp__colon3-code__delegate_task`: call the tool under the name your tool list shows.
+
+## User instructions win
+
+On git actions, reply style, tests, and model choice, the user's own instructions win over omc3 defaults. Their message comes first, then their `AGENTS.md` or `CLAUDE.md`. omc3 owns the workflow steps.
+
+## The CLI
+
+Use the first one that exists: `omc3` on `PATH`, `.omc3/bin/omc3` or `.omc3/bin/omc3` in the project root, or, in a linked worktree, both under `"$(git rev-parse --path-format=absolute --git-common-dir)/.."`. When none exists, follow the [agent quick start](https://github.com/gnahiak2/oh-my-colon3/blob/main/docs/agents/quickstart.md) and stop. `omc3 help <command>` prints the flags of each command.
+
+## What a child is
+
+- A child gets only its task text, so the brief is its full context ([brief.md](brief.md)).
+- A child works in your checkout on this machine. Run editing children in parallel only when their scopes are disjoint.
+- A child may keep or narrow your modes, never widen them. From a `plan` thread you can dispatch only children in `plan` interaction mode.
+- Children never commit, push, or create branches.
+- Pass no `environmentId` to `delegate_task`, `t3_thread_launch`, or `create_threads`: run state is local.
+
+## Your interaction mode
+
+Each skill that dispatches work checks its modes first. It calls `t3_thread_configure` with no arguments. It returns this thread's `modelSelection`, `runtimeMode`, and `interactionMode`. Pass no `threadId` and no `modelSelection`, so that the call only reads. Keep the driver of `modelSelection`, such as `claudeAgent` or `codex`, as your family. On ACP providers whose :3 Code tools are missing, call it with:
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "$T3_ACP_MCP_NODE" ${T3_ACP_MCP_ENTRYPOINT:+"$T3_ACP_MCP_ENTRYPOINT"} acp-mcp-call t3_thread_configure '{}'
+```
+
+Do not call `orchestrator_capabilities` to read your modes.
+
+In `plan` interaction mode you are read-only. Write no files: no `omc3 init`, no plan file, no `--save`, no evidence, and no git action. Dispatch only children in `plan` mode: the read-only roles, and `review` or `oracle` with `interactionMode: "plan"` set in `delegateTask`. Deliver the result in your final message. When the work needs files, ask the user to switch the thread to default mode.
+
+## Branch check
+
+Sync the branch with the default branch: `git fetch origin`, then merge `origin/<default branch>` into it. Never rebase. When the tree is not clean or the merge conflicts, ask the user how to go on. In `plan` mode, only report how many commits the branch is behind.
+
+## Worktree setup
+
+On the first run in a project, or when `omc3 init` prints a `WARN` worktree line, follow [worktrees.md](worktrees.md).
+
+## Dispatching a child
+
+1. Build the payload: `omc3 brief <role> --task-file - --title "<role> <unit>: <title>" --plan <slug> --unit <id> --save --json`, plus `--scope`, `--done`, `--verify`, `--context-file`, `--round`, `--prior-file`, and `--against <family>` as the step needs. Before a plan file exists, pass the run's `--profile <name>`. `--save` writes the full brief to a file. Keep the printed `targetKey`.
+2. Call `delegate_task` with `delegateTask` unchanged.
+3. When the result is in, settle the child ([Releasing children](#releasing-children)).
+
+In `plan` mode, leave out `--save`.
+
+A cross-family review passes `--against <your family> --strict`. The command then exits 1 when only your own family is left. Stop and tell the user that no reviewer from the other family can run.
+
+## Waiting
+
+Use `mode: "wait"` when your next step needs the result. Otherwise dispatch with `mode: "async"` and follow the `next` field of the :3 Code result: :3 Code wakes this thread when a child ends, and the wake names the task. Read each result with `task_status`. A wake about a task that you already read needs no action. Do not poll, sleep, or watch.
+
+## Failure codes
+
+| Code | Action |
+| --- | --- |
+| `provider_unavailable`, `model_unavailable`, `invalid_request` about `target.options` | Run the same `omc3 brief` command with `--fallback --attempt <n+1>` and one `--tried <targetKey>` for each target that failed, then call `delegate_task` with the new payload. When it exits 1, tell the user which targets failed. |
+| other `invalid_request` | Fix the arguments once. If it fails again, report it. |
+| `runtime_mode_escalation_denied`, `interaction_mode_escalation_denied`, `capability_denied` | Stop, and report the role and the modes. |
+| `parent_not_active` | Make the call in your next active turn. |
+| `task_not_found`, `thread_not_found`, `run_not_found` | Look for the child with `t3_thread_list` and `includeSubagents: true`. Correct the id, or dispatch again with `--fallback`. |
+| `orchestration_error` | Look for the child as above, then call `delegate_task` once more with the same payload. |
+
+A failed child run, with a provider error in `summary`, is a failed attempt: dispatch again with `--fallback`, as above. After a lost response, look for the child with `t3_thread_list` before you send the payload again.
+
+When `summary` is `Child task completed without an assistant result.`, read the child with `t3_thread_read`, view `messages`.
+
+## Releasing children
+
+Settle each child when you are done with it, or :3 Code keeps it loaded for 30 idle minutes:
+
+- Settle a child after you read its result, when `task_status` shows a terminal status, `hasPendingChildRuns: false`, and `hasPendingQuestion: false`. In a linked worktree, settle no child.
+- Call `t3_thread_organize` with `action: "settle"` and the child's `childThreadId`, never the `taskId`. A settle error never stops the run.
+- Never settle your own thread, a top-level thread, or a thread that another run started.
+- When `limits.maxDepth` is above 1, children settle their own children. Before the report, settle each finished thread below a failed or cancelled child, found with `t3_thread_list` and `includeSubagents: true`.
+
+## Git actions
+
+Follow the git rules of the user's instruction files. Without a rule, ask the owner before you commit or push to the default branch, push to a repo that is not the user's, or merge a PR. A force push always asks the owner.
+
+- Before the first edit of a run, run `omc3 git start --plan <slug>` (or `--run <id>` with no plan file). It records the files that were already changed, so that a commit takes only the run's own files.
+- Commit with `omc3 git commit -m "<message>" --plan <slug>`. Add `--path <path>` for each path when one commit holds only part of the run. Follow the commit conventions of the repo's `AGENTS.md` and its `git log`.
+- `committed <sha>` means done: report the hash. `ask: <reason>` means a path problem: ask the owner. For a path that had changes before the run, the owner's yes means `--include <path>`. `skipped:` means the run changed nothing.
+- Push the branch with `git push -u origin HEAD`, then open a draft PR with :3 Code's `pull_request_create` tool. :3 Code releases up to 0.1.11 refuse a branch that was not pushed. The tool links the PR, and returns the open PR when one exists. Set `draft: false` only when the user's message or their `AGENTS.md` asks for a PR that is ready for review.
+
+## Pull requests
+
+After you create a PR, call `watch_pull_request`, then run `gh pr checks <number>`. When every check already passed or was skipped, call `unwatch_pull_request` and tell the user: :3 Code releases up to 0.1.11 send no wake for checks that passed before the watch. Otherwise, end the turn. On each wake, read the checks with `gh pr checks <number>`. When a check fails, find the cause in its log, fix it, commit, and `git push`. When every check passed or was skipped, call `unwatch_pull_request` and tell the user.
+
+## Verification and devices
+
+Only `qa` drives a device, a Simulator UI, a browser, or a computer. Other roles list each device check, with its steps and expected result, for the main thread to send to `qa`. When `qa` returns `INCONCLUSIVE` because it cannot reach a local tool, send the same task once with `--fallback`.
+
+## Shared builds
+
+Keep parallel edit scopes disjoint. Children in your checkout share its build state, so the units that run a command on a shared resource, such as a build folder, a simulator, or a dev-server port, run one at a time. Work that must run in parallel on shared state goes to a :3 Code workflow, whose agents each work in their own worktree. A failure in a file outside the run's scope, while an independent child of this run is active, can be that child's half-done work: wait for the child, then run the check once more.
+
+## Top-level threads
+
+`delegate_task` makes children. Only when the user asks for separate threads, use `t3_thread_launch` (one thread with its own `workspaceStrategy`) or `create_threads` (threads in your checkout).

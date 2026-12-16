@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import type { CliContext } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 
 export type ToolContext = Pick<CliContext, "cwd" | "env">;
 
@@ -37,10 +37,10 @@ export function ok(result: ToolResult): boolean {
   return result.error === undefined && result.status === 0;
 }
 
-// Runs git and returns its stdout, or throws an OmtError (exit 1) with git's first error line.
+// Runs git and returns its stdout, or throws an Omc3Error (exit 1) with git's first error line.
 export function git(ctx: ToolContext, args: string[], options: { cwd?: string; input?: string } = {}): string {
   const result = runTool(ctx, "git", args, options);
-  if (!ok(result)) throw new OmtError("git_failed", `git ${args[0] ?? ""} failed: ${firstLine(result)}`);
+  if (!ok(result)) throw new Omc3Error("git_failed", `git ${args[0] ?? ""} failed: ${firstLine(result)}`);
   return result.stdout;
 }
 

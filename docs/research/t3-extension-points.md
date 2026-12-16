@@ -1,3 +1,5 @@
+> Upstream research note: this records T3 Code and oh-my-t3 as they were, and it may not match :3 Code.
+
 # T3 Code extension points for oh-my-t3code
 
 > Note, 2026-10-18: this report reads a T3 Code source snapshot from before T3 Code v0.1.0, which was released on 2026-10-15. Two facts changed in v0.1.0:

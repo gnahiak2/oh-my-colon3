@@ -9,7 +9,7 @@ import { isolatedEnv } from "./registry.ts";
 function skillFiles(root: string, relative = ""): string[] {
   return readdirSync(join(root, relative), { withFileTypes: true }).flatMap((entry) => {
     const path = join(relative, entry.name);
-    if (relative === "" && entry.name === ".omt-managed.json") return [];
+    if (relative === "" && entry.name === ".omc3-managed.json") return [];
     return entry.isDirectory() ? skillFiles(root, path) : [path];
   }).sort();
 }
@@ -19,7 +19,7 @@ test("compiled host binary installs matching skills, passes doctor, and runs rol
   mkdirSync(parent, { recursive: true });
   const root = mkdtempSync(join(parent, "binary-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const homeRoot = tempDir("omt-binary-home-");
+  const homeRoot = tempDir("omc3-binary-home-");
   const env = isolatedEnv(homeRoot);
   const project = join(root, "project");
   gitRepo(homeRoot, project, { "package.json": JSON.stringify({ packageManager: "bun@1.4.4" }), "bun.lock": "" });
@@ -33,7 +33,7 @@ test("compiled host binary installs matching skills, passes doctor, and runs rol
 
   const build = join(root, "build");
   run(process.execPath, [join(PACKAGE_ROOT, "scripts", "build.ts"), "--binary", "--outdir", build], PACKAGE_ROOT, 90_000);
-  const binary = join(build, "bin", "omt");
+  const binary = join(build, "bin", "omc3");
   assert.ok(statSync(binary).isFile(), "the build must write the host binary");
   run(binary, ["install", "--project", "--yes"]);
 
@@ -52,16 +52,16 @@ test("compiled host binary installs matching skills, passes doctor, and runs rol
     }
   }
 
-  const shim = join(project, ".omt3", "bin", "omt");
+  const shim = join(project, ".omc3", "bin", "omc3");
   const doctor = run(shim, ["doctor", "--project"]);
   assert.doesNotMatch(doctor, /^FAIL\b/m);
-  assert.match(doctor, /^PASS\s+runtime\s+omt \S+ binary$/m);
+  assert.match(doctor, /^PASS\s+runtime\s+omc3 \S+ binary$/m);
   const roles = run(shim, ["roles"]);
   assert.match(roles, /^ROLE\s+STATUS\s+TARGET\s+ACCESS\s+MODE\s+CROSS$/m);
   assert.match(roles, /^execute\s+unverified\s+/m);
 
   // The binary embeds the worktree setup runner, so setup writes its exact bytes with no templates/ folder.
   run(shim, ["worktree", "setup", "--yes"]);
-  assert.deepEqual(readFileSync(join(project, ".t3", "omt-worktree-setup.mjs")), readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs")));
+  assert.deepEqual(readFileSync(join(project, ".t3", "omc3-worktree-setup.mjs")), readFileSync(join(PACKAGE_ROOT, "templates", "worktree-setup.mjs")));
   assert.match(run(shim, ["worktree", "check"]), /^PASS\s+setup\s/m);
 }, 120_000);

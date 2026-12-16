@@ -1,6 +1,6 @@
 // Writes the release artifacts under <outdir>:
 // - npm/<package>/: identical npm packages under each supported name.
-// - github/oh-my-t3code-v<version>-<platform>.tar.gz: one archive per platform, with omt at the root.
+// - github/oh-my-colon3-v<version>-<platform>.tar.gz: one archive per platform, with omc3 at the root.
 // - github/SHA256SUMS: one checksum line per archive.
 // It builds into <outdir>/build, so each outdir has its own build. It publishes nothing: the release workflow (.github/workflows/release.yml) or the owner publishes.
 import { createHash } from "node:crypto";
@@ -25,7 +25,7 @@ const PLATFORMS: Record<string, string> = {
 // The icon and the README banner. The README points at the banner, so it renders from the package too.
 const ASSETS = ["icon.svg", "banner.png"];
 // The script deletes build/, npm/, and github/ only in an outdir that holds this marker.
-const MARKER = ".omt-release";
+const MARKER = ".omc3-release";
 
 function fail(message: string): never {
   console.error(`${message}\n${USAGE}`);
@@ -104,7 +104,6 @@ const root = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as {
   description: string;
   license: string;
   repository: string;
-  homepage: string;
 };
 const version = root.version;
 
@@ -130,8 +129,7 @@ for (const name of PACKAGE_NAMES) {
     type: "module",
     license: root.license,
     repository: root.repository,
-    homepage: root.homepage,
-    bin: { omt: "dist/cli.js", omt3: "dist/cli.js", "oh-my-t3code": "dist/cli.js", "oh-my-t3": "dist/cli.js" },
+    bin: { omc3: "dist/cli.js", "oh-my-colon3": "dist/cli.js" },
     files: ["dist", "skills", "workflows", "assets", "README.md", "LICENSE"],
     engines: { node: ">=22" },
   };
@@ -153,13 +151,13 @@ for (const name of PACKAGE_NAMES) {
 await mkdir(githubDir, { recursive: true });
 const sums: string[] = [];
 for (const platform of platforms) {
-  const archive = `oh-my-t3code-v${version}-${platform}.tar.gz`;
-  // A staging directory holds only omt, so the archive has omt at its root and nothing else.
+  const archive = `oh-my-colon3-v${version}-${platform}.tar.gz`;
+  // A staging directory holds only omc3, so the archive has omc3 at its root and nothing else.
   const stage = await mkdtemp(join(buildDir, "stage-"));
-  await cp(join(buildDir, "bin", PLATFORMS[platform] as string, "omt"), join(stage, "omt"));
-  await chmod(join(stage, "omt"), 0o755);
+  await cp(join(buildDir, "bin", PLATFORMS[platform] as string, "omc3"), join(stage, "omc3"));
+  await chmod(join(stage, "omc3"), 0o755);
   // COPYFILE_DISABLE stops macOS tar from adding ._ metadata files.
-  await run(["tar", "-czf", join(githubDir, archive), "-C", stage, "omt"], ROOT, { COPYFILE_DISABLE: "1" });
+  await run(["tar", "-czf", join(githubDir, archive), "-C", stage, "omc3"], ROOT, { COPYFILE_DISABLE: "1" });
   await rm(stage, { recursive: true, force: true });
   const hash = createHash("sha256").update(await readFile(join(githubDir, archive))).digest("hex");
   sums.push(`${hash}  ${archive}\n`);

@@ -5,10 +5,10 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { MISE_GITHUB_TOOL, PACKAGE_NAME, REPOSITORY_URL } from "../brand.ts";
 import { isWithin } from "../paths.ts";
 import type { CliContext } from "../types.ts";
-import { OmtError } from "../util/errors.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { errorCode, readFileIfExists, realOrSelf } from "../util/fs.ts";
 
-export const SHIM_SIGNATURE = "# oh-my-t3code project shim";
+export const SHIM_SIGNATURE = "# oh-my-colon3 project shim";
 export const INSTALL_URL = `${REPOSITORY_URL}#install`;
 export const INSTALL_CHANNELS: readonly string[] = [
   `npm i -g ${PACKAGE_NAME}`,
@@ -16,16 +16,16 @@ export const INSTALL_CHANNELS: readonly string[] = [
   `bun add -g ${PACKAGE_NAME}`,
   `mise use -g ${MISE_GITHUB_TOOL}`,
 ];
-export const OMT_GITIGNORE_LINES: readonly string[] = ["ledger.jsonl", "evidence/", "bin/", "install.json", "backups/", "plans/", "locks/", "guardrails.md", "grills/"];
+export const OMC3_GITIGNORE_LINES: readonly string[] = ["ledger.jsonl", "evidence/", "bin/", "install.json", "backups/", "plans/", "locks/", "guardrails.md", "grills/"];
 export const BACKUPS_GITIGNORE = "*\n";
 
 // The markers carry the project root, because worktrees of one repository share one exclude file.
 export function excludeBegin(root: string): string {
-  return `# >>> oh-my-t3code project install: ${root} >>>`;
+  return `# >>> oh-my-colon3 project install: ${root} >>>`;
 }
 
 export function excludeEnd(root: string): string {
-  return `# <<< oh-my-t3code project install: ${root} <<<`;
+  return `# <<< oh-my-colon3 project install: ${root} <<<`;
 }
 
 export type Runner = "npx" | "pnpm" | "bunx";
@@ -35,7 +35,7 @@ const RUNNER_COMMANDS: Readonly<Record<Runner, string>> = { npx: "npx --yes", pn
 // The runner that a one-shot cache path names. Each pattern starts at the cache root:
 // npx: `<npm cache>/_npx/<hash>/node_modules/`. pnpm 9 and later: `<pnpm cache>/dlx/<hash>/<id>/node_modules/`
 // (`pnpm`, or `pnpm-cache` on Windows), and pnpm 8 has no `<id>`. bunx: `<temp>/bunx-<uid>-<package>/node_modules/`,
-// and from Bun 1.4.4 `<bun install cache>/.bunx-<uid>/omt3@<version>/node_modules/`.
+// and from Bun 1.4.4 `<bun install cache>/.bunx-<uid>/omc3@<version>/node_modules/`.
 // An older pnpm and yarn use `<temp>/dlx-<pid>/node_modules/`, which names no runner (null).
 // A custom pnpm cache-dir can have any name, so `<any>/dlx/<hash>/<id>/node_modules/` counts only when
 // pnpm runs the CLI, as npm_config_user_agent shows, and `<hash>/pkg` is the symlink to `<id>` that pnpm
@@ -59,7 +59,7 @@ function cacheRunner(path: string, temps: string[], agent: Runner | undefined): 
   if (/\/_npx\/[0-9a-f]+\/node_modules\//i.test(normalized)) return "npx";
   if (/\/pnpm(?:-cache)?\/dlx\/[^/]+\/(?:[^/]+\/)?node_modules\//i.test(normalized)) return "pnpm";
   if (agent === "pnpm" && isPnpmDlxEntry(normalized)) return "pnpm";
-  if (/\/\.bunx-\d+\/(?:omt3|oh-my-t3code|oh-my-t3)@[^/]+\/node_modules\//.test(normalized)) return "bunx";
+  if (/\/\.bunx-\d+\/(?:omc3|oh-my-colon3)@[^/]+\/node_modules\//.test(normalized)) return "bunx";
   for (const temp of temps) {
     if (!isWithin(temp, path)) continue;
     const rel = relative(temp, path).replaceAll("\\", "/");
@@ -90,9 +90,9 @@ export function oneShotRunner(cliPath: string, env: Record<string, string | unde
 
 export function runnerCommand(runner: Runner, version: string): string {
   if (!/^[0-9A-Za-z.+-]+$/.test(version)) {
-    throw new OmtError("shim_version", `refusing --project: the version cannot be used in a shell command: ${version}`);
+    throw new Omc3Error("shim_version", `refusing --project: the version cannot be used in a shell command: ${version}`);
   }
-  return `${RUNNER_COMMANDS[runner]} omt3@${version}`;
+  return `${RUNNER_COMMANDS[runner]} omc3@${version}`;
 }
 
 // A project install from a one-shot cache returns the runner, and its shim calls that runner with the
@@ -110,8 +110,8 @@ export function assertInstallSource(
   const temps = [tempRoot, realOrSelf(tempRoot)];
   const temporary = [cliPath, realOrSelf(cliPath)].some((path) => temps.some((temp) => isWithin(temp, path)));
   if (!temporary) return undefined;
-  throw new OmtError("cli_path", `refusing --project: the omt CLI runs from a temporary path (${cliPath})`, {
-    hint: `install omt with one of: ${INSTALL_CHANNELS.join(", ")}; then run omt install --project again. Or run npx ${PACKAGE_NAME} install --project in the project`,
+  throw new Omc3Error("cli_path", `refusing --project: the omc3 CLI runs from a temporary path (${cliPath})`, {
+    hint: `install omc3 with one of: ${INSTALL_CHANNELS.join(", ")}; then run omc3 install --project again. Or run npx ${PACKAGE_NAME} install --project in the project`,
   });
 }
 
@@ -134,26 +134,26 @@ export function shimTarget(ctx: Pick<CliContext, "build" | "cliPath" | "runtimeP
 
 function assertShellSafe(path: string): void {
   if (/["$`\\\n]/.test(path)) {
-    throw new OmtError("shim_cli_path", `refusing --project: the path cannot be quoted safely for a shell: ${path}`);
+    throw new Omc3Error("shim_cli_path", `refusing --project: the path cannot be quoted safely for a shell: ${path}`);
   }
 }
 
-// When the recorded file is gone, a bundle or binary shim runs the project's node_modules/.bin/omt,
-// then the first omt on PATH that is not the shim itself, so .omt3/bin on PATH cannot make it loop.
+// When the recorded file is gone, a bundle or binary shim runs the project's node_modules/.bin/omc3,
+// then the first omc3 on PATH that is not the shim itself, so .omc3/bin on PATH cannot make it loop.
 const FALLBACK_LINES: readonly string[] = [
   "case $0 in */*) root=${0%/*}/../.. ;; *) root=../.. ;; esac",
-  'if [ -x "$root/node_modules/.bin/omt" ]; then',
-  '  exec "$root/node_modules/.bin/omt" "$@"',
+  'if [ -x "$root/node_modules/.bin/omc3" ]; then',
+  '  exec "$root/node_modules/.bin/omc3" "$@"',
   "fi",
   "IFS=:",
   "set -f",
   'dirs="$PATH:"',
   "for dir in $dirs; do",
-  '  if [ -f "${dir:-.}/omt" ] && [ -x "${dir:-.}/omt" ] && [ ! "${dir:-.}/omt" -ef "$0" ]; then',
-  '    exec "${dir:-.}/omt" "$@"',
+  '  if [ -f "${dir:-.}/omc3" ] && [ -x "${dir:-.}/omc3" ] && [ ! "${dir:-.}/omc3" -ef "$0" ]; then',
+  '    exec "${dir:-.}/omc3" "$@"',
   "  fi",
   "done",
-  `echo "omt: the omt CLI is not installed; see ${INSTALL_URL}" >&2`,
+  `echo "omc3: the omc3 CLI is not installed; see ${INSTALL_URL}" >&2`,
   "exit 127",
 ];
 
@@ -215,7 +215,7 @@ export function shimPaths(text: string): ShimPaths {
   const runtime = /^(?:node|runtime)="([^"]*)"$/m.exec(text)?.[1];
   const runtimeFallback = /\|\| (?:node|runtime)=(\w+)$/m.exec(text)?.[1];
   const cli = /^cli="([^"]*)"$/m.exec(text)?.[1] ?? /^exec "\$node" "([^"]*)"/m.exec(text)?.[1];
-  const runner = /^exec ((?:npx --yes|pnpm dlx|bunx) omt3@\S+) "\$@"$/m.exec(text)?.[1];
+  const runner = /^exec ((?:npx --yes|pnpm dlx|bunx) omc3@\S+) "\$@"$/m.exec(text)?.[1];
   return {
     ...(runtime === undefined ? {} : { runtime }),
     ...(runtimeFallback === undefined ? {} : { runtimeFallback }),
@@ -234,7 +234,7 @@ function splitLines(text: string): string[] {
 export function withGitignoreLines(text: string | undefined): string {
   const current = text ?? "";
   const present = new Set(splitLines(current).map((line) => line.trim()));
-  const missing = OMT_GITIGNORE_LINES.filter((line) => !present.has(line));
+  const missing = OMC3_GITIGNORE_LINES.filter((line) => !present.has(line));
   if (missing.length === 0) return current;
   const prefix = current === "" || current.endsWith("\n") ? current : `${current}\n`;
   return `${prefix}${missing.join("\n")}\n`;
@@ -293,10 +293,10 @@ export function excludePattern(top: string, path: string, dir = false): string {
 
 // Matches the scratch directories of an install or uninstall run next to the agents root.
 export function scratchPattern(top: string, agentsRoot: string): string {
-  return `${excludePattern(top, dirname(agentsRoot), true)}.omt-*/`;
+  return `${excludePattern(top, dirname(agentsRoot), true)}.omc3-*/`;
 }
 
-export const SCRATCH_NAME = /^\.omt-(?:tmp|old)-[0-9a-f]+$/;
+export const SCRATCH_NAME = /^\.omc3-(?:tmp|old)-[0-9a-f]+$/;
 
 // The block of one root runs from its BEGIN marker to the next END marker of the same root. A BEGIN
 // marker without an END marker is no block, so no edit ever runs to the end of the file.
@@ -319,7 +319,7 @@ export function excludeBlockLines(text: string | undefined, root: string): strin
 
 // The roots of every complete block in the file.
 export function excludeBlockRoots(text: string | undefined): string[] {
-  const prefix = "# >>> oh-my-t3code project install: ";
+  const prefix = "# >>> oh-my-colon3 project install: ";
   const roots = new Set<string>();
   for (const line of splitLines(text ?? "")) {
     if (!line.startsWith(prefix) || !line.endsWith(" >>>")) continue;
