@@ -31,7 +31,7 @@ This page is the reference for the code, the skills, and the tests. [`design.md`
 | `release` | `bun scripts/release.ts` (section 17) |
 | `verify` | `bun run typecheck && bun test` |
 
-The package is named `oh-my-colon3` and is `private`, so nobody publishes the repository root. Its two bin names, `omc3` and `oh-my-colon3`, point at `dist/cli.js`, the default bundle output, for a link from a clone. The published packages come from `scripts/release.ts` (section 17).
+The package is named `oh-my-colon3` and is `private`, so nobody publishes the repository root. Its two bin names, `omc3` and `oh-my-colon3`, point at `dist/cli.js`, the default bundle output, for a link from a clone. The published package comes from `scripts/release.ts` (section 17).
 
 ## 2. Repository layout
 
@@ -69,7 +69,7 @@ src/
 scripts/
   build-schema.ts        writes schema/omc3.schema.json from src/config/schema.ts
   build.ts               builds dist/cli.js and the omc3 binaries (section 5)
-  release.ts             writes the npm packages, archives, and SHA256SUMS (section 17)
+  release.ts             writes the npm package, archives, and SHA256SUMS (section 17)
   tsrs.sh                runs the native tsrs binary for the type check (section 1)
 schema/
   omc3.schema.json        JSON Schema for config files
@@ -901,7 +901,6 @@ export type ChannelKind =
 export interface Channel {
   kind: ChannelKind;
   label: string;              // for people, such as "npm global" or "mise (release binary)"
-  packageName: "oh-my-colon3" | "omc3" | "oh-my-colon3";
   key: string;                // the same key means the same install
   projectRoot?: string;       // dev-dependency: the folder above the first node_modules
   packageManager?: "npm" | "pnpm" | "bun" | "yarn"; // dev-dependency: from the lockfile
@@ -924,27 +923,27 @@ export type RunCommand = (argv: string[], opts: { cwd?: string; inherit?: boolea
 
 `RunCommand` wraps `node:child_process` `spawn` without a shell. Tests pass a fake. `env` adds variables to the environment of omc3 for that one command. `argv1` is `process.argv[1]`, the path as invoked, such as `<project>/node_modules/.bin/omc3`. It keeps the project folder that a real path into a shared store loses. `detectChannel` reads only paths and `package.json` files. `confirmChannel` runs only in `omc3 update`, never in `install`, `doctor`, or the daily check.
 
-`packageName` is the `name` in `<packageRoot>/package.json` in bundle mode when that name is `omc3` or `oh-my-colon3`, else `oh-my-colon3`. Below, `<v>` is the version that the registry check returned. Every update command pins that version. `<package>` is `packageName`: an update keeps the package that the channel installed, and the two names are the same build.
+Below, `<v>` is the version that the registry check returned. Every update command pins that version and names the package `oh-my-colon3` (`<package>` below).
 
 `detectChannel` tests `cliPath` and its real path with these rules, in order:
 
 1. Source: `build` is `source`. Kind `source`, key `source:<packageRoot>`. Hint: `update the clone with git pull and bun install, then run omc3 update --skills-only`.
-2. One-shot: a one-shot runner cache (`oneShotRunner`, section 14.2). `oneShotRunner` also matches the Bun 1.4.4 layout `<bun install cache>/.bunx-<uid>/<package>@<version>/node_modules/`, where `<package>` is `omc3` or `oh-my-colon3`, so `install --project` from a current `bunx` writes a runner shim too. Kind `one-shot`, key `one-shot:<runner>:<version>`. Action: `repin`.
+2. One-shot: a one-shot runner cache (`oneShotRunner`, section 14.2). `oneShotRunner` also matches the Bun 1.4.4 layout `<bun install cache>/.bunx-<uid>/oh-my-colon3@<version>/node_modules/`, so `install --project` from a current `bunx` writes a runner shim too. Kind `one-shot`, key `one-shot:<runner>:<version>`. Action: `repin`.
 3. mise, release binary: binary mode and a path segment `installs/github-gnahiak2-oh-my-colon3/<version>/. Kind `mise-github`, key `mise-github`. Command: `mise use -g github:gnahiak2/oh-my-colon3@<v>`.
-4. mise, npm package: a path segment `installs/npm-oh-my-colon3/<version>/` or `installs/npm-omc3/<version>/`. Kind `mise-npm`, key `mise-npm`. Command: `mise use -g npm:<package>@<v>`. This rule comes before rule 5, because the mise npm path also holds `lib/node_modules`.
+4. mise, npm package: a path segment `installs/npm-oh-my-colon3/<version>/`. Kind `mise-npm`, key `mise-npm`. Command: `mise use -g npm:<package>@<v>`. This rule comes before rule 5, because the mise npm path also holds `lib/node_modules`.
 5. Global package: the path, with `/` separators, matches one of these patterns, tested in this order:
-   - pnpm: `/global/5/node_modules/(?:\.pnpm/[^/]+/node_modules/)?(oh-my-colon3|omc3)/dist/cli\.js$` (pnpm 9 and 10), `/global/v\d+/[^/]+/node_modules/(oh-my-colon3|omc3)/dist/cli\.js$` (pnpm 11 and later), or a real path under a pnpm store, `/links/(?:[^/]+/)*node_modules/(oh-my-colon3|omc3)/dist/cli\.js$` (the pnpm 11 global virtual store, which projects share).
-   - Bun: `/\.bun/install/global/node_modules/(oh-my-colon3|omc3)/dist/cli\.js$`, or the folder in `BUN_INSTALL_GLOBAL_DIR` or `<BUN_INSTALL>/install/global`.
-   - npm: `/lib/node_modules/(oh-my-colon3|omc3)/dist/cli\.js$`.
+   - pnpm: `/global/5/node_modules/(?:\.pnpm/[^/]+/node_modules/)?oh-my-colon3/dist/cli\.js$` (pnpm 9 and 10), `/global/v\d+/[^/]+/node_modules/oh-my-colon3/dist/cli\.js$` (pnpm 11 and later), or a real path under a pnpm store, `/links/(?:[^/]+/)*node_modules/oh-my-colon3/dist/cli\.js$` (the pnpm 11 global virtual store, which projects share).
+   - Bun: `/\.bun/install/global/node_modules/oh-my-colon3/dist/cli\.js$`, or the folder in `BUN_INSTALL_GLOBAL_DIR` or `<BUN_INSTALL>/install/global`.
+   - npm: `/lib/node_modules/oh-my-colon3/dist/cli\.js$`.
 
    The kind is `pnpm-global`, `bun-global`, or `npm-global`, and the key is `<kind>:<global root>`. Commands: `pnpm add -g <package>@<v>`, `bun add -g <package>@<v>`, and `npm install -g <package>@<v>`. A match gives only a candidate, which `confirmChannel` confirms.
-6. Dev dependency: not binary mode, and `cliPath` or its real path has a `node_modules` segment. A pnpm store path reaches this rule only after a failed `confirmChannel`, or through `offlineChannel` or `pathShimChannel` (below). The project root is the folder above the first `node_modules` in `cliPath`, else in `argv1`, else `findProjectRoot(cwd)`. The first of these roots whose `package.json` lists `oh-my-colon3` or `omc3` in `devDependencies` or `dependencies` gives kind `dev-dependency` and key `dev:<project root>`. When no root qualifies, the kind is `unknown` (rule 8). The lockfile in the project root names the package manager: `pnpm-lock.yaml` gives pnpm, `bun.lock` or `bun.lockb` gives bun, `yarn.lock` gives yarn, else npm. Hint: `run <npm i -D | pnpm add -D | bun add -D | yarn add -D> <package>@<v> in <root>, then run <npx omc3 | pnpm exec omc3 | bunx omc3 | yarn omc3> update --skills-only --project there`, with the package manager of the lockfile in both commands. The second command starts the new CLI through the package manager, because the shim can still record the old CLI file, such as an old folder of the shared pnpm store. omc3 runs nothing in that project.
+6. Dev dependency: not binary mode, and `cliPath` or its real path has a `node_modules` segment. A pnpm store path reaches this rule only after a failed `confirmChannel`, or through `offlineChannel` or `pathShimChannel` (below). The project root is the folder above the first `node_modules` in `cliPath`, else in `argv1`, else `findProjectRoot(cwd)`. The first of these roots whose `package.json` lists `oh-my-colon3` in `devDependencies` or `dependencies` gives kind `dev-dependency` and key `dev:<project root>`. When no root qualifies, the kind is `unknown` (rule 8). The lockfile in the project root names the package manager: `pnpm-lock.yaml` gives pnpm, `bun.lock` or `bun.lockb` gives bun, `yarn.lock` gives yarn, else npm. Hint: `run <npm i -D | pnpm add -D | bun add -D | yarn add -D> <package>@<v> in <root>, then run <npx oh-my-colon3 | pnpm exec omc3 | bunx oh-my-colon3 | yarn omc3> update --skills-only --project there`, with the package manager of the lockfile in both commands. The second command starts the new CLI through the package manager, because the shim can still record the old CLI file, such as an old folder of the shared pnpm store. omc3 runs nothing in that project.
 7. Release binary elsewhere: binary mode, which skips rule 6. Kind `binary`, key `binary:<real path>`. Hint: `download the release binary from https://github.com/gnahiak2/oh-my-colon3/releases, or install with mise use -g github:gnahiak2/oh-my-colon3@<v>`.
 8. Unknown: any other path. Kind `unknown`, key `unknown:<real path>`. Hint: `omc3 cannot tell how it was installed (<cliPath>); update it with the command of your channel:`, followed by the channel table of `docs/install.md`.
 
 `updateAction` returns `run` for rules 3 to 5, `repin` for rule 2, and `hint` for the other rules. On Windows (`process.platform === "win32"`), every channel gives the hint action. The `run:` line of a `mise use -g` command adds `(writes <tool>@<v> into your global mise config)`, because the command writes that exact pin there.
 
-Both npm packages ship the same build and the same bins, `omc3` and `oh-my-colon3`. An update command names the installed package and installs no second package, so the update runs one command, with no remove step, no restore step, and no switch field.
+The npm package ships both bins, `omc3` and `oh-my-colon3`. An update command names `oh-my-colon3` and installs no second package, so the update runs one command, with no remove step, no restore step, and no switch field.
 
 Confirmation. `confirmChannel` works on the global kinds only, and returns any other channel unchanged. Before any update, it runs the package manager and computes the package folder:
 
@@ -958,7 +957,7 @@ Offline channel. `--skills-only` starts no package manager, so it takes the chan
 
 - When `argv1` matches another pattern of rule 5, the candidate stays. The pnpm global bin starts the CLI by its path in the pnpm global folder, and so does `newCliCommand`.
 - When the environment variable `OMC3_UPDATE_GLOBAL_CLI` names a file whose real path is the real path of `cliPath`, the candidate stays. `omc3 update` sets this variable only for the new CLI that it starts after a global update (step 5 below), to the CLI file that the package manager reported. A custom pnpm `global-dir` matches no pattern of rule 5, so `argv1` cannot show that folder. A store path that the variable does not name stays unconfirmed.
-- Else, when a root of rule 6 lists `oh-my-colon3`, `omc3`, or `oh-my-colon3`, and its `node_modules/oh-my-colon3/dist/cli.js`, `node_modules/omc3/dist/cli.js`, or `node_modules/oh-my-colon3/dist/cli.js` resolves to the real path of `cliPath`, the kind is `dev-dependency`, with key `dev:<root>`. A project that only lists omc3 is not enough, because a store path of another version can run in that project.
+- Else, when a root of rule 6 lists `oh-my-colon3`, and its `node_modules/oh-my-colon3/dist/cli.js` resolves to the real path of `cliPath`, the kind is `dev-dependency`, with key `dev:<root>`. A listing without that link is not enough, because a store path of another version can run in that project.
 - Else the kind is `unknown`, so the sync leaves the user scope alone.
 
 With these rules, a project dependency in the shared store never syncs the user scope. The second command of the rule 6 hint starts the project's own CLI, which gets the key `dev:<root>`. `pathShimChannel` gives the project's shim the same key, so the command syncs the project and rewrites a shim that still records an older CLI file.
@@ -1015,10 +1014,10 @@ The sync checks each project with these rules, in order:
 3. A runner shim whose runner and pinned version equal the one-shot runner and version of the running CLI, so the CLI runs through this shim: sync in this process, as in rule 4. The planner keeps the runner shim, because `shimTarget(ctx, runner)` gives the same content.
 4. A path shim whose recorded CLI is the file of the running CLI (by real path), or has the same channel `key` as the running CLI: sync in this process with `buildInstallPlan({ ...ctx, cwd: root }, { scope: "project", sync: true, ... })`. The shim step rewrites the shim to the running CLI, which moves a mise project to the new binary.
 5. Any other runner shim, with `runners: "skip"`: `skip`, with the note `runs <runner command>; run <root>/.omc3/bin/omc3 update --project there`. No pin changes and no child process starts, so `--skills-only` stays offline.
-6. Any other runner shim, with `runners: "delegate"`: when the target version is not newer than the pin, the result is `skip` with the note of rule 5, and nothing runs. When it is newer, first run `<runner command at the target version> --version`, such as `npx --yes omc3@<v> --version`, with cwd `<root>`. When it fails or prints another version, the result is `fail`, with the note `<runner command> did not start; the shim keeps <old pin>`, and nothing changes. Only then write the new pin, run `<root>/.omc3/bin/omc3 update --skills-only --project --yes --json` with cwd `<root>`, and report its exit code. The child runs as the runner at the new pin, so rule 3 applies to it, and it starts no further child. The result has the changed and kept skills of the child's project scope. When the child's stdout is not JSON or holds no project scope for `<root>`, the scope fails with the note `<child command> exited <code>; invalid JSON output` or `<child command> exited <code>; no valid project scope in JSON output`. A non-zero exit fails the scope with the note `<child command> exited <code>`.
+6. Any other runner shim, with `runners: "delegate"`: when the target version is not newer than the pin, the result is `skip` with the note of rule 5, and nothing runs. When it is newer, first run `<runner command at the target version> --version`, such as `npx --yes oh-my-colon3@<v> --version`, with cwd `<root>`. When it fails or prints another version, the result is `fail`, with the note `<runner command> did not start; the shim keeps <old pin>`, and nothing changes. Only then write the new pin, run `<root>/.omc3/bin/omc3 update --skills-only --project --yes --json` with cwd `<root>`, and report its exit code. The child runs as the runner at the new pin, so rule 3 applies to it, and it starts no further child. The result has the changed and kept skills of the child's project scope. When the child's stdout is not JSON or holds no project scope for `<root>`, the scope fails with the note `<child command> exited <code>; invalid JSON output` or `<child command> exited <code>; no valid project scope in JSON output`. A non-zero exit fails the scope with the note `<child command> exited <code>`.
 7. A path shim of another channel: `skip`, with the note `runs another omc3 (<cli>); run <root>/.omc3/bin/omc3 update --project there`.
 
-`pathShimChannel` gives the channel of a path shim, for the sync and for `--project`. It applies the `detectChannel` rules to the recorded CLI path, with `cwd` set to the project root. It never runs `confirmChannel`, so it starts no package manager, also with `--skills-only`. A real path under the shared pnpm store, the `/links/` pattern of `detectChannel` rule 5, can belong to the global install or to a project dependency. So when the project's `package.json` lists `oh-my-colon3` or `omc3` in `dependencies` or `devDependencies`, that path gets `detectChannel` rule 6: kind `dev-dependency` and key `dev:<root>`. This key never equals the key of a global install, so rule 7 skips the project when a global omc3 runs the sync. Rule 4 still syncs a project whose shim records the running CLI file itself.
+`pathShimChannel` gives the channel of a path shim, for the sync and for `--project`. It applies the `detectChannel` rules to the recorded CLI path, with `cwd` set to the project root. It never runs `confirmChannel`, so it starts no package manager, also with `--skills-only`. A real path under the shared pnpm store, the `/links/` pattern of `detectChannel` rule 5, can belong to the global install or to a project dependency. So when the project's `package.json` lists `oh-my-colon3` in `dependencies` or `devDependencies`, that path gets `detectChannel` rule 6: kind `dev-dependency` and key `dev:<root>`. This key never equals the key of a global install, so rule 7 skips the project when a global omc3 runs the sync. Rule 4 still syncs a project whose shim records the running CLI file itself.
 
 The plan of a rule 6 project shows two lines, `pin      <shim> -> <runner command>` and `run      <shim> update --skills-only --project --yes --json`. A skipped or failed scope shows one line, `skip     (<note>)` or `fail     (<note>)`.
 
@@ -1032,14 +1031,14 @@ Each scope gives one result: `{ scope: "user" | "project"; root?: string; status
 
 Project channel. With `--project`, the shim of the current project gives the channel. A runner shim gives `one-shot` with its runner and pin. A path shim gives `pathShimChannel` of its recorded CLI path. No managed shim exits 1 with `no managed shim in <root>` and the hint `run omc3 install --project`. When the path shim's channel key differs from the key of the running CLI, the command prints `this project runs <cli>; run <root>/.omc3/bin/omc3 update --project` and exits 0 with no change. When the shim is a runner shim and the running CLI is not that runner at that pin, the project channel is that runner, and the flow uses the `repin` action with the shim as the new CLI.
 
-A path shim whose channel is `dev-dependency` gives the project channel before any global confirmation, so `--project` runs no `confirmChannel` for that project. A global install can share its CLI file with the project's dependency, as in the shared pnpm store, and the project still gets the rule 6 hint (decision Q4). The running CLI is the project's own omc3 when the shim records the running CLI file, or when `linksProjectCli` is true: the project's `node_modules/oh-my-colon3/dist/cli.js` or `node_modules/omc3/dist/cli.js` resolves to the real path of `cliPath`. The second case covers a shim that still records an older file after `pnpm add -D`. Then the dev dependency is the channel for the action and for the sync, and the sync applies rule 4 to the project. Else the command prints the `this project runs` line above.
+A path shim whose channel is `dev-dependency` gives the project channel before any global confirmation, so `--project` runs no `confirmChannel` for that project. A global install can share its CLI file with the project's dependency, as in the shared pnpm store, and the project still gets the rule 6 hint (decision Q4). The running CLI is the project's own omc3 when the shim records the running CLI file, or when `linksProjectCli` is true: the project's `node_modules/oh-my-colon3/dist/cli.js` resolves to the real path of `cliPath`. The second case covers a shim that still records an older file after `pnpm add -D`. Then the dev dependency is the channel for the action and for the sync, and the sync applies rule 4 to the project. Else the command prints the `this project runs` line above.
 
 Without `--check` and `--skills-only`, `omc3 update` runs these steps:
 
 1. Detect the channel (with `--project`, as above), then run `confirmChannel`. Fetch the latest version, with the 10-second timeout, unless the caller passed one. A failure exits 1 with `cannot reach the npm registry: <reason>` and the hint `run omc3 update --skills-only to sync the skills without the network`.
 2. Print `omc3 <current> (<label>); latest <latest>`.
 3. When the latest version is newer and the action is `run` or `repin`: print `run: <display>` (or `pin: <root>/.omc3/bin/omc3 -> <runner command>`) and one `sync:` line per target. `--check` prints the same lines. With `--dry-run`, show pending defaults changes for the installed CLI, print `Dry run: nothing was written.`, and exit 0. The new release's defaults are available after its CLI update. Confirm unless `--yes`. Write the state file.
-4. Run the command with inherited stdio. For `repin`, run `<runner command at latest> --version`, and write the new pin only when it prints `<latest>`; else exit 1 and keep the old pin. With `--json`, the command's stdout goes to stderr. A non-zero exit stops the run with exit 1, the command, and its exit code. For `mise-github`, the hint adds `the GitHub release can lag npm by a few minutes; try again later`. For npm, pnpm, and Bun, it adds `npm publishes oh-my-colon3 and omc3 one after the other; try again in a minute`.
+4. Run the command with inherited stdio. For `repin`, run `<runner command at latest> --version`, and write the new pin only when it prints `<latest>`; else exit 1 and keep the old pin. With `--json`, the command's stdout goes to stderr. A non-zero exit stops the run with exit 1, the command, and its exit code. For `mise-github`, the hint adds `the GitHub release can lag npm by a few minutes; try again later`. For npm, pnpm, and Bun, it adds `the npm registry can lag behind the publish; try again in a minute`.
 5. Run the new CLI (`newCliCommand` of the channel). First, `<new cli> --version` must print `<latest>`. Otherwise exit 1 with `the update finished, but the new omc3 prints <x>`. Then run `<new cli> update --skills-only --yes [--project]`. For a global channel, that command gets `OMC3_UPDATE_GLOBAL_CLI` (from `confirmedGlobalEnv`), set to the CLI file of `<new cli>`, so its `offlineChannel` keeps the confirmed global channel and syncs the user scope. With `--json`, add `--json`, capture its stdout, and merge its `scopes` into the JSON of this process. The child skips runner projects (rule 5 of the sync).
 6. Runner projects: this process, which ran the registry check, runs rule 6 of the sync for each runner project that the child skipped, with the target version `<latest>`.
 7. Review defaults for the user installation and each successfully synced project. Read the new CLI's current configuration with `<new cli> config show --defaults`. Compare it with each scope's accepted snapshot through `reviewDefaultsScopes`, show each distinct diff once, and ask once per diff, as in section 5.12. `--yes` accepts the defaults too. A refusal preserves the snapshot of each scope with that diff. A failed read warns the user to run `omc3 doctor` and makes the update exit 1.
@@ -1047,7 +1046,7 @@ Without `--check` and `--skills-only`, `omc3 update` runs these steps:
 
 After the apply, and before step 7, the text output prints one summary line per scope, `user  <status>` or `project: <root>  <status>`, with `  (<note>)` when the scope has a note. Then it prints `  changed  <name>` for each changed skill and `kept <name>  (<reason>)` for each kept skill.
 
-The `repin` action needs a managed runner shim to rewrite. When the project has none, the action becomes the hint `run <runner command at latest> install --project in <root>`, such as `run npx --yes omc3@<latest> install --project in <root>`.
+The `repin` action needs a managed runner shim to rewrite. When the project has none, the action becomes the hint `run <runner command at latest> install --project in <root>`, such as `run npx --yes oh-my-colon3@<latest> install --project in <root>`.
 
 When the latest version equals the current one, or the action is a hint, the command prints `omc3 <current> is the latest` or the hint. Then it shows the sync plan of the running CLI (`runners: "delegate"`, with the current version as the target version), confirms, applies, and runs steps 7 and 8 with the running CLI as `<new cli>`.
 
@@ -1055,7 +1054,7 @@ When the latest version equals the current one, or the action is a hint, the com
 
 Exit codes: 0 for success. 1 for a registry failure (not with `--skills-only`), a failed command, a version mismatch, a refused confirmation, or any failed scope. 2 for a usage error.
 
-JSON. With `--yes` or `--dry-run`, `--json` prints `{ "current", "latest", "channel": { "kind", "label", "package" }, "action": "run" | "repin" | "hint" | "none", "command": string | null, "hint": string | null, "updated": boolean, "scopes": ScopeResult[], "defaults": [{ "scope", "root"?, "changed", "applied", "changes": DefaultsChange[] }], "restart": boolean }`. `ScopeResult` is the result per scope of the sync. `--check --json` prints `{ "current", "latest", "outdated", "channel", "action", "command", "hint" }`. `command` is the install command. `channel.package` is the installed package. With `--json`, all text output goes to stderr, and stdout holds only the JSON. The summary per scope and the restart line are then only in the JSON, as `scopes` and `restart`. A failure (the registry, the update command, or a version mismatch) prints no JSON, only the error and its hint on stderr.
+JSON. With `--yes` or `--dry-run`, `--json` prints `{ "current", "latest", "channel": { "kind", "label", "package" }, "action": "run" | "repin" | "hint" | "none", "command": string | null, "hint": string | null, "updated": boolean, "scopes": ScopeResult[], "defaults": [{ "scope", "root"?, "changed", "applied", "changes": DefaultsChange[] }], "restart": boolean }`. `ScopeResult` is the result per scope of the sync. `--check --json` prints `{ "current", "latest", "outdated", "channel", "action", "command", "hint" }`. `command` is the install command. `channel.package` is always `oh-my-colon3`. With `--json`, all text output goes to stderr, and stdout holds only the JSON. The summary per scope and the restart line are then only in the JSON, as `scopes` and `restart`. A failure (the registry, the update command, or a version mismatch) prints no JSON, only the error and its hint on stderr.
 
 Daily check in install and doctor. `effectiveUpdateMode(mode, env)` in `src/update/check.ts` gives the mode. A `mode` from the user config wins (section 6.2). Without one, the mode is `off` when `CI` or `NO_UPDATE_NOTIFIER` holds a value other than empty, `0`, or `false` (any case), and `check` otherwise. The check is on when the mode is `check` or `apply`.
 
@@ -1894,7 +1893,7 @@ With `--project`, doctor checks the project scope (section 14.8). It runs `runti
 | `worktree` | the current checkout's managed setup is current, waits for completion, and every worktree check passes (section 5.11) | setup is missing, invalid, incomplete, blocked, does not wait, or the pnpm store is not `set` (the message then holds the store problem); also a read error | | no setup is needed, or a custom setup waits for completion |
 | `leftovers` | | | | `.omc3/guardrails.md` holds text; omc3 no longer reads it and keeps it, and the user can delete it. `cleanRetired` deletes an empty one (section 5.12) |
 
-In project scope, every install hint names the running CLI, because `omc3` may not be on `PATH` and the shim may be broken. The hint is `"<cliPath>" install --project` in binary mode, `node "<cliPath>" install --project` or `bun "<cliPath>" install --project` in bundle mode, after the runtime that runs the bundle (`runtimeName`), so the hint works with no `node` on `PATH` under Bun, and `bun "<cliPath>" install --project` in source mode. When the CLI runs from a one-shot cache, as it does through a runner shim, the hint is `npx --yes omc3@<version> install --project`, or the `pnpm dlx` or `bunx` form of the shim.
+In project scope, every install hint names the running CLI, because `omc3` may not be on `PATH` and the shim may be broken. The hint is `"<cliPath>" install --project` in binary mode, `node "<cliPath>" install --project` or `bun "<cliPath>" install --project` in bundle mode, after the runtime that runs the bundle (`runtimeName`), so the hint works with no `node` on `PATH` under Bun, and `bun "<cliPath>" install --project` in source mode. When the CLI runs from a one-shot cache, as it does through a runner shim, the hint is `npx --yes oh-my-colon3@<version> install --project`, or the `pnpm dlx` or `bunx` form of the shim.
 
 The `hooks` check looks for a signed entry in the scope's settings file and in each settings path that the manifest records. A settings file that is not valid JSON counts as holding none. The `homes` check reads `providerInstances` from `colon3codeSettingsPath()` and never writes it. It looks at instances whose `driver` is `claudeAgent`, expands a leading `~`, and accepts a link or a managed copy for each skill. The `roles` check is left out without `--capabilities`. `checkDefaults(loaded)` in `src/install/doctor.ts` builds the `defaults` check, and `checkHarnesses(loaded)` builds the `harnesses` check from the effective `config.harnesses`. After `omc3 install` applies a plan, it loads the config and prints `note: defaults <message>` when that check is `INFO`. The status set is `PASS`, `WARN`, `FAIL`, and `INFO`. `--json` prints `{ "ok": boolean, "checks": [{ "id", "status", "message" }] }`, where `ok` is false when any check fails. The exit code is 1 when any check fails.
 
@@ -1981,10 +1980,10 @@ A project install from a one-shot runner cache (section 14.2) writes a runner sh
 ```sh
 #!/bin/sh
 # oh-my-colon3 project shim
-exec npx --yes omc3@<version> "$@"
+exec npx --yes oh-my-colon3@<version> "$@"
 ```
 
-The last line is `exec npx --yes omc3@<version> "$@"`, `exec pnpm dlx omc3@<version> "$@"`, or `exec bunx omc3@<version> "$@"`. The cache path names the runner. When it does not, as for `<temp>/dlx-<pid>`, `npm_config_user_agent` names it: `npm/` for npx, `pnpm/` for pnpm, and `bun/` for bunx. Otherwise the runner is npx. A version that holds a character other than a letter, a digit, `.`, `+`, or `-` is refused. After a run that writes a runner shim, the install prints `note: .omc3/bin/omc3 runs <runner command>, which needs the network again after its cache is cleared`.
+The last line is `exec npx --yes oh-my-colon3@<version> "$@"`, `exec pnpm dlx oh-my-colon3@<version> "$@"`, or `exec bunx oh-my-colon3@<version> "$@"`. The cache path names the runner. When it does not, as for `<temp>/dlx-<pid>`, `npm_config_user_agent` names it: `npm/` for npx, `pnpm/` for pnpm, and `bun/` for bunx. Otherwise the runner is npx. A version that holds a character other than a letter, a digit, `.`, `+`, or `-` is refused. After a run that writes a runner shim, the install prints `note: .omc3/bin/omc3 runs <runner command>, which needs the network again after its cache is cleared`.
 
 A shim that an earlier omc3 wrote, in the Node format below, still counts as managed. `install` updates it, `doctor` reads its node and CLI paths, and `uninstall` removes it:
 
@@ -2369,7 +2368,7 @@ Required coverage:
 
 ## 17. Packaging and release
 
-The public brand, primary npm package, and repository name are `oh-my-colon3`. The fork has no website and no deployment, and the root `package.json` has no `homepage`. `src/brand.ts` defines the CLI package names and repository identity. `docs/branding.md` records the public commands and the identities of the fork. `test/branding.test.ts` checks the repository link, the install examples, the aliases, and that no maintained file uses an upstream name. The fork has no earlier installs, so it has no folder fallback and no package move.
+The public brand, npm package, and repository name are `oh-my-colon3`. The fork has no website and no deployment, and the root `package.json` has no `homepage`. `src/brand.ts` defines the CLI package and repository identity. `docs/branding.md` records the public commands and the identities of the fork. `test/branding.test.ts` checks the repository link, the install examples, the one-package contract, and that no maintained file uses an upstream name. The fork has no earlier installs, so it has no folder fallback and no package move.
 
 `bun run release` runs `bun scripts/release.ts [--target <platform>]... [--outdir <dir>]`. Without `--target`, it covers every platform in the table. The default output directory is `dist/release`. The script reads the version from `package.json` and runs `scripts/build.ts --outdir <outdir>/build` with one `--target` per platform, so each output directory has its own build. An unknown platform or flag is a usage error (exit 2). The script checks the flags before it deletes or builds anything.
 
@@ -2380,7 +2379,7 @@ The script owns its output directory. It writes the marker file `<outdir>/.omc3-
 - The output directory is the `skills/` directory or inside it, after the script resolves symbolic links. The compiled binary embeds `skills/`, so output there would ship as skill content.
 - `git ls-files --others -- skills` prints a file. These are untracked and ignored files, for example `.DS_Store`. The script lists them. The compiled binary embeds `skills/` as it is on disk, so the release starts only from a clean `skills/`.
 
-The npm packages get only the files that `git ls-files -- skills` lists.
+The npm package gets only the files that `git ls-files -- skills` lists.
 
 | Platform | Bun compile target |
 | --- | --- |
@@ -2393,15 +2392,14 @@ The npm packages get only the files that `git ls-files -- skills` lists.
 
 The script writes these paths under `<outdir>`:
 
-- `npm/oh-my-colon3/` and `npm/omc3/`. The two directories are identical except the `name` field. Each holds `package.json`, `dist/cli.js` (mode 0755), `skills/`, `README.md`, and `LICENSE`. The `package.json` has the repository version, the description, `type: "module"`, the license, the repository, `bin: { "omc3": "dist/cli.js", "oh-my-colon3": "dist/cli.js" }`, `files: ["dist", "skills", "workflows", "README.md", "LICENSE"]`, and `engines.node: ">=22"`. It has no dependencies and no scripts. `dist/cli.js` reads `skills/` from the package root (section 5). The packages hold no `templates/`, because `dist/cli.js` inlines the worktree setup runner (section 5.11).
+- `npm/oh-my-colon3/`. It holds `package.json`, `dist/cli.js` (mode 0755), `skills/`, `README.md`, and `LICENSE`. The `package.json` has the repository version, the description, `type: "module"`, the license, the repository as `{ "type": "git", "url": "git+https://github.com/gnahiak2/oh-my-colon3.git" }`, `bin: { "omc3": "dist/cli.js", "oh-my-colon3": "dist/cli.js" }`, `files: ["dist", "skills", "workflows", "README.md", "LICENSE"]`, and `engines.node: ">=22"`. It has no dependencies and no scripts. `dist/cli.js` reads `skills/` from the package root (section 5). The package holds no `templates/`, because `dist/cli.js` inlines the worktree setup runner (section 5.11).
 - `github/oh-my-colon3-v<version>-<platform>.tar.gz` for each platform. The archive holds only `omc3` (mode 0755) at its root.
 - `github/SHA256SUMS`, with one `<sha256>  <archive name>` line per archive, so `shasum -a 256 -c SHA256SUMS` checks them.
 
 The script publishes nothing. At the end it prints the owner's publish commands, in this order:
 
 1. `bun publish --access public` in `npm/oh-my-colon3`.
-2. `bun publish --access public` in `npm/omc3`.
-3. `gh release create v<version> <outdir>/github/*`.
+2. `gh release create v<version> <outdir>/github/*`.
 
 The commands use paths relative to the current directory. A path with a character other than a letter, a digit, `_`, `.`, `/`, or `-` is in single quotes. The `/*` glob stays outside the quotes, so the shell expands it.
 
@@ -2426,16 +2424,16 @@ Two GitHub Actions workflows run the tests and the release. Both set workflow-le
 | --- | --- | --- | --- |
 | `verify` | none | `contents: read` | Calls `./.github/workflows/ci.yml` as a reusable workflow. |
 | `build` | `verify` | `contents: read` | Checkout and mise. Reads the version with `jq` and fails when the tag is not `v` plus the `version` of `package.json`. Runs `bun install --frozen-lockfile` and `bun scripts/release.ts`. Fails unless `dist/release/github` holds 6 `.tar.gz` archives and `SHA256SUMS`, and `sha256sum -c SHA256SUMS` passes. Uploads `dist/release/npm` and `dist/release/github` as the artifact `release`, with root `dist/release`, `if-no-files-found: error`, and `retention-days: 7`. |
-| `npm` | `build` | `contents: read`, `id-token: write` | Runs in the environment `npm`. Downloads `release` to `dist/release`. Fails when `dist/release/npm/<pkg>/package.json` is missing for `omc3` or `oh-my-colon3`. Sets up Node, then publishes each package. |
+| `npm` | `build` | `contents: read`, `id-token: write` | Runs in the environment `npm`. Downloads `release` to `dist/release`. Fails when `dist/release/npm/oh-my-colon3/package.json` is missing. Sets up Node, then publishes the package. |
 | `github` | `build` | `contents: write` | Downloads `release` to `dist/release`. Creates or checks the GitHub release. |
 
-The `npm` job uses npm trusted publishing (OIDC). No npm token is stored. For each of `oh-my-colon3` and `omc3`, it reads the version from the package's `package.json` and runs `npm view <pkg>@<version> version` outside the package folder:
+The `npm` job uses npm trusted publishing (OIDC). No npm token is stored. It reads the version from the package's `package.json` and runs `npm view oh-my-colon3@<version> version` outside the package folder:
 
 - Exit 0 with the version as output: the version is published. The job skips the package.
 - Exit 1 with `E404` in the output: the job runs `npm publish --access public --tag latest` in the package folder.
 - Any other result, or a failed `npm publish`: the package fails.
 
-The job tries both packages before it fails. The job summary lists the failed packages, if any, and the published packages. The job exits 1 when a package failed.
+The job summary lists the published package, or the package that failed. The job exits 1 when the package failed.
 
 The `github` job uses `GH_TOKEN: ${{ github.token }}`. It expects the 6 archives and `SHA256SUMS`, 7 assets in total, and fails otherwise. Then it runs `gh release view <tag>`:
 

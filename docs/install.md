@@ -14,7 +14,7 @@ cd /path/to/your-project
 omc3 install --project
 ```
 
-For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`; `omc3` is the short alias of the same build.
+For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The npm package is `oh-my-colon3`.
 
 The mise channel and the release binary need a GitHub release, which does not exist yet. They become available after the first GitHub release; until then, use the npm package.
 
@@ -57,14 +57,14 @@ Pick one channel. The last column shows how to run omc3 from that channel.
 | one-shot | none | `npx oh-my-colon3` |
 | pnpm, global | `pnpm add -g oh-my-colon3` | `omc3` |
 | Bun, global | `bun add -g oh-my-colon3` | `omc3` |
-| npm, dev dependency | `npm i -D oh-my-colon3` | `npx omc3` |
+| npm, dev dependency | `npm i -D oh-my-colon3` | `npx oh-my-colon3` |
 | pnpm, dev dependency | `pnpm add -D oh-my-colon3` | `pnpm exec omc3` |
-| Bun, dev dependency | `bun add -D oh-my-colon3` | `bunx omc3` |
+| Bun, dev dependency | `bun add -D oh-my-colon3` | `bunx oh-my-colon3` |
 | mise, npm package | `mise use -g npm:oh-my-colon3` | `omc3` |
 | mise, release binary (after the first GitHub release) | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3` |
 | release binary (after the first GitHub release) | download from the GitHub release | `omc3` |
 
-To check the install, run the command of the last column with `--version`. It prints the omc3 version, such as `0.1.0`.
+To check the install, run the command of the last column with `--version`. It prints the omc3 version.
 
 The `omc3` command of the npm package needs `node` on `PATH`. This applies to the mise npm channel and to the global npm, pnpm, and Bun channels. On a machine with Bun but no Node, use the release binary after the first GitHub release, or run the package as [Run the npm package with Bun only](#run-the-npm-package-with-bun-only) shows.
 
@@ -72,15 +72,15 @@ The `omc3` command of the npm package needs `node` on `PATH`. This applies to th
 
 This channel becomes available after the first GitHub release. `mise use -g github:gnahiak2/oh-my-colon3` downloads a binary from the GitHub release. The binary holds the skills and needs neither Node nor Bun. The release has binaries for macOS on arm64 and x64, and for Linux on arm64 and x64, with glibc or musl. Windows has no binary yet.
 
-To pin a version, add it after `@`. For example, `mise use -g github:gnahiak2/oh-my-colon3@0.1.0` installs version 0.1.0.
+To pin a version, add it after `@`, such as `mise use -g github:gnahiak2/oh-my-colon3@<version>`.
 
-By default, recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. In that time, `mise use -g github:gnahiak2/oh-my-colon3` installs the previous release, or fails with `no versions found ... matching minimum_release_age` when no older release exists. A pinned version, such as `@0.1.0`, installs the new release at once.
+By default, recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. In that time, `mise use -g github:gnahiak2/oh-my-colon3` installs the previous release, or fails with `no versions found ... matching minimum_release_age` when no older release exists. A pinned version, such as `@<version>`, installs the new release at once.
 
 mise checks the archive against the `SHA256SUMS` file of the release. mise puts `omc3` on your `PATH` only in a shell where mise is active, or where the mise shims directory is on `PATH`. `mise which omc3` prints the path of the binary.
 
 ### npm package
 
-The release script builds the same JavaScript file, `dist/cli.js`, and skills for the npm packages `oh-my-colon3` and `omc3`. They have no dependencies and differ only in the `name` field. Each package gives the commands `omc3` and `oh-my-colon3`, and both run the same file. The file starts with `#!/usr/bin/env node`, so these commands need Node 22 or later on `PATH`. Bun 1.4.4 or later can also run the file, through `bunx` or `bun`.
+The release script builds the JavaScript file, `dist/cli.js`, and the skills for the npm package `oh-my-colon3`. It has no dependencies and gives the commands `omc3` and `oh-my-colon3`, which run the same file. The file starts with `#!/usr/bin/env node`, so these commands need Node 22 or later on `PATH`. Bun 1.4.4 or later can also run the file, through `bunx` or `bun`.
 
 `mise use -g npm:oh-my-colon3` installs the npm package through mise. To make mise install it with Bun instead of npm, set the mise setting first:
 
@@ -102,7 +102,7 @@ bunx oh-my-colon3 install --project
 pnpm dlx oh-my-colon3 install --project
 ```
 
-`omc3` is the short alias of the same package. Project shims from either package use the pinned `omc3` package. Use `npx oh-my-colon3` for a one-shot run, because the primary package name is unambiguous.
+A one-shot project shim pins `oh-my-colon3@<version>`.
 
 The review and QA steps run only as :3 Code workflows, and only a global install copies the workflow file into the :3 Code workflows folder. So run the global install once too:
 
@@ -118,20 +118,20 @@ On a machine with Bun 1.4.4 or later and no Node, the bare `omc3` command fails 
 
 | Channel | Run omc3 as |
 | --- | --- |
-| Bun, dev dependency | `bunx omc3` |
+| Bun, dev dependency | `bunx oh-my-colon3` |
 | One-shot | `bunx oh-my-colon3` |
 | Bun, global | `bun "$(bun pm bin -g)/omc3"` |
 | Any copy of the package | `bun <package>/dist/cli.js` |
 
-When `node` is not on `PATH`, `bunx` runs the package with Bun. To run it with Bun also when an old Node is on `PATH`, add `--bun`, such as `bunx --bun omc3`. `bun pm bin -g` prints the directory of the global Bun commands.
+When `node` is not on `PATH`, `bunx` runs the package with Bun. To run it with Bun also when an old Node is on `PATH`, add `--bun`, such as `bunx --bun oh-my-colon3`. `bun pm bin -g` prints the directory of the global Bun commands.
 
-An install that runs through Bun records Bun in the shim, so `.omc3/bin/omc3` works with no Node. A one-shot shim runs `bunx omc3@<version>`, which also works with no Node.
+An install that runs through Bun records Bun in the shim, so `.omc3/bin/omc3` works with no Node. A one-shot shim runs `bunx oh-my-colon3@<version>`, which also works with no Node.
 
 The global install through Bun works too: `bun "$(bun pm bin -g)/omc3" install`. But the skills look for `omc3` on `PATH` before `.omc3/bin/omc3`, and with no Node, that `omc3` fails. This happens when the directory that `bun pm bin -g` prints is on `PATH`. On a machine with only Bun, use the release binary after the first GitHub release, a Bun dev dependency, or a one-shot run.
 
 ## Install into one project
 
-Run the install in the project root. This example uses `omc3`. Replace it with the command of your channel from the last column of [Install the CLI](#install-the-cli), such as `npx omc3` or `npx oh-my-colon3`:
+Run the install in the project root. This example uses `omc3`. Replace it with the command of your channel from the last column of [Install the CLI](#install-the-cli), such as `npx oh-my-colon3`:
 
 ```sh
 cd /path/to/your-project
@@ -163,7 +163,7 @@ omc3 install --project --capabilities /tmp/colon3-capabilities.json --dry-run
 
 With `--capabilities`, a harness counts when :3 Code has a provider of its driver that can run child tasks.
 
-The first line of `omc3 doctor --project` names what runs omc3. It is `PASS  runtime  omc3 0.1.0 binary` for the release binary, or the runtime and its version, such as `PASS  runtime  node 22.21.1` or `PASS  runtime  bun 1.4.4`. Node older than 22 or Bun older than 1.4.4 gives a `FAIL` line.
+The first line of `omc3 doctor --project` names what runs omc3. It is `PASS  runtime  omc3 <version> binary` for the release binary, or the runtime and its version, such as `PASS  runtime  node 22.21.1` or `PASS  runtime  bun 1.4.4`. Node older than 22 or Bun older than 1.4.4 gives a `FAIL` line.
 
 The project install refuses to run in your home directory, because there the project paths are the global paths. It also refuses to run when the CLI is in the temp directory, other than a runner cache, because such a path can disappear. The refusal lists the install channels.
 
@@ -191,7 +191,7 @@ The install records the CLI that made the install in `.omc3/bin/omc3`. The shim 
 | --- | --- | --- |
 | The release binary | The recorded binary. | The fallback order below. |
 | The npm package: global, mise, or a dev dependency | The recorded `dist/cli.js` with the recorded Node or Bun. When that runtime is gone, it uses `node` on `PATH`, so a Node upgrade does not break the shim. | The fallback order below. |
-| A one-shot run | `npx --yes omc3@<version>`, `bunx omc3@<version>`, or `pnpm dlx omc3@<version>`, with the version that made the install. | The runner downloads the package again. |
+| A one-shot run | `npx --yes oh-my-colon3@<version>`, `bunx oh-my-colon3@<version>`, or `pnpm dlx oh-my-colon3@<version>`, with the version that made the install. | The runner downloads the package again. |
 | A clone of the repository | The recorded `src/cli.ts` with the recorded Bun, or `bun` on `PATH`. | No fallback. |
 
 For the release binary and the npm package, the shim tries these commands in order when the recorded file is gone, for example after an upgrade moves it:
@@ -354,13 +354,13 @@ omc3 update
 | One-shot | Writes the new version into the shim `.omc3/bin/omc3`, after the runner starts that version. |
 | Release binary elsewhere, or a clone | Prints a hint. |
 
-Each npm update keeps the package name that you installed, `oh-my-colon3` or `omc3`, because the two packages are the same build. `--dry-run` and `--check` show each command. Each command installs the exact version that the registry returned. So the mise channels write an exact pin, such as `github:gnahiak2/oh-my-colon3@0.3.0`, into your global mise config. A later `omc3 update` moves that pin. An exact version also skips the 24-hour wait of `minimum_release_age`.
+Each npm update uses the package name `oh-my-colon3`. `--dry-run` and `--check` show each command. Each command installs the exact version that the registry returned. So the mise channels write an exact pin, such as `github:gnahiak2/oh-my-colon3@0.3.0`, into your global mise config. A later `omc3 update` moves that pin. An exact version also skips the 24-hour wait of `minimum_release_age`.
 
 The sync keeps a skill that you edited, and prints `kept <skill>  (<reason>)`. `omc3 install --force` replaces it. The sync removes a managed skill that the new bundle no longer ships, with its links, as `omc3 install` does. It keeps an edited one with the reason `locally modified; no longer shipped; omc3 install --force backs it up and removes it`. It also removes the retired hook, config keys, ledger, and locks, as [the install](#what-the-global-install-writes) does. A project that runs another omc3, such as a dev dependency, gets the command to run in that project. The command shows defaults changes and asks `Use the current defaults? [Y/n]`, where Enter accepts. When the user scope and several projects have the same changes, it shows them once, lists the scopes on an `Applies to:` line, and asks once. `--yes` also accepts the current defaults. Declining with `n` keeps the last accepted defaults. When any skill changed, restart your agent sessions in :3 Code.
 
 `--project` updates only the current project. `--skills-only` syncs the skills with the CLI that runs now. It sends no request, so it works without the network.
 
-To update by hand, run the install command of your channel from [Install the CLI](#install-the-cli) with `@latest` or a version, such as `npm i -g oh-my-colon3@latest`. For a one-shot install, run the project install again with the new version, such as `npx omc3@<version> install --project`. Then run `omc3 update --skills-only` to sync the skills.
+To update by hand, run the install command of your channel from [Install the CLI](#install-the-cli) with `@latest` or a version, such as `npm i -g oh-my-colon3@latest`. For a one-shot install, run the project install again with the new version, such as `npx oh-my-colon3@<version> install --project`. Then run `omc3 update --skills-only` to sync the skills.
 
 `omc3 install` and `omc3 doctor` check for a new version once a day and print a note when one is out. To stop the check, set `"update": "off"` in the user config. [The `update` key](configuration.md#check-for-updates) explains it.
 

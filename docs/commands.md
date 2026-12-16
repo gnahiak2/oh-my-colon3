@@ -4,7 +4,7 @@ Every command accepts `--help` and prints text for people. The commands that rep
 
 `omc3 install`, `omc3 uninstall`, `omc3 worktree setup`, `omc3 doctor`, and `omc3 detect --write` show the change first and ask before they write, or take `--yes`. `omc3 init` and `omc3 config init` do not ask. They create missing files and keep an existing config, with two exceptions: `omc3 init` adds missing lines to an existing `.omc3/.gitignore`, and `omc3 config init --force` replaces an existing user config.
 
-In a project install without `omc3` on `PATH`, run the commands as `.omc3/bin/omc3`. After a dev-dependency install, run `npx omc3`. For a one-shot run, run `npx omc3`. Outside a project that has omc3 as a dev dependency, `npx omc3` downloads a different npm package named `omc3`. The [install guide](install.md#install-the-cli) lists every channel.
+In a project install without `omc3` on `PATH`, run the commands as `.omc3/bin/omc3`. After a dev-dependency install, run `npx oh-my-colon3`. For a one-shot run, run `npx oh-my-colon3`. The [install guide](install.md#install-the-cli) lists every channel.
 
 | Command | What it does |
 | --- | --- |

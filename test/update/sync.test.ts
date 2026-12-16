@@ -86,7 +86,7 @@ test("U5 another channel skips the recorded project", async () => {
 
 test("U5 running runner syncs in process and keeps its shim", async () => {
   const f = fixture();
-  const cliPath = join(f.root, "npm/_npx/abcdef/node_modules/omc3/dist/cli.js");
+  const cliPath = join(f.root, "npm/_npx/abcdef/node_modules/oh-my-colon3/dist/cli.js");
   const ctx = { ...f.ctx, build: "bundle" as const, cliPath, env: { HOME: f.ctx.homedir, npm_config_cache: join(f.root, "npm") } };
   const local = await project(ctx, join(f.root, "running"));
   const before = readFileSync(projectShimPath(local.cwd), "utf8");
@@ -105,7 +105,7 @@ test("U5 another runner skip leaves its pin and starts no child", async () => {
   const run: RunCommand = async () => { assert.fail("Skip must not run a command."); };
   const entries = await planSync(f.ctx, channel(f.ctx), { ...options, run });
   assert.equal(entries[0]?.result.status, "skipped");
-  assert.match(entries[0]?.result.note ?? "", /runs npx --yes omc3@0\.1\.0/);
+  assert.match(entries[0]?.result.note ?? "", /runs npx --yes oh-my-colon3@0\.1\.0/);
   assert.equal(syncHasChanges(entries), false);
   await applySync(f.ctx, entries);
   assert.equal(readFileSync(f.shim, "utf8"), before);
@@ -118,10 +118,10 @@ test("U5 another runner delegate checks the version and reports child JSON", asy
   const run: RunCommand = async (argv, opts) => {
     calls.push({ argv, cwd: opts.cwd });
     if (argv.includes("--version")) {
-      assert.match(readFileSync(f.shim, "utf8"), /omc3@0\.1\.0/);
+      assert.match(readFileSync(f.shim, "utf8"), /oh-my-colon3@0\.1\.0/);
       return { code: 0, stdout: "0.2.0\n" };
     }
-    assert.match(readFileSync(f.shim, "utf8"), /omc3@0\.2\.0/);
+    assert.match(readFileSync(f.shim, "utf8"), /oh-my-colon3@0\.2\.0/);
     assert.equal(opts.env?.OMC3_UPDATE_DEFER_DEFAULTS, "1");
     return { code: 0, stdout: JSON.stringify({ scopes: [scope] }) };
   };
@@ -131,7 +131,7 @@ test("U5 another runner delegate checks the version and reports child JSON", asy
   assert.match(renderSyncPlan(entries), /update --skills-only --project --yes --json/);
   assert.deepEqual(await applySync(f.ctx, entries), [scope]);
   assert.deepEqual(calls, [
-    { argv: ["npx", "--yes", "omc3@0.2.0", "--version"], cwd: f.ctx.cwd },
+    { argv: ["npx", "--yes", "oh-my-colon3@0.2.0", "--version"], cwd: f.ctx.cwd },
     { argv: [f.shim, "update", "--skills-only", "--project", "--yes", "--json"], cwd: f.ctx.cwd },
   ]);
 });
@@ -216,7 +216,7 @@ test("U5 failed runner version check leaves the shim unchanged", async () => {
   const results = await applySync(f.ctx, entries);
   assert.equal(results[0]?.status, "failed");
   assert.match(results[0]?.note ?? "", /did not start; the shim keeps 0\.1\.0/);
-  assert.deepEqual(calls, [["npx", "--yes", "omc3@0.2.0", "--version"]]);
+  assert.deepEqual(calls, [["npx", "--yes", "oh-my-colon3@0.2.0", "--version"]]);
   assert.equal(readFileSync(f.shim, "utf8"), before);
 });
 

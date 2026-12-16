@@ -42,18 +42,18 @@ Check: you know the value of `parentThreadId`, or you know that the tools are mi
 
 ## 3. Install the omc3 CLI
 
-The npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`. The primary install is `npm i -g oh-my-colon3`, which needs Node 22 or later. The mise channel and the release binary wait for the first GitHub release, which does not exist yet. The clone is for contributors only.
+The npm package is `oh-my-colon3`. The install is `npm i -g oh-my-colon3`, which needs Node 22 or later. The mise channel and the release binary wait for the first GitHub release, which does not exist yet. The clone is for contributors only.
 
 | The machine has | Install command | Check |
 | --- | --- | --- |
 | `npm` on `PATH`, and `node --version` prints v22 or later | `npm i -g oh-my-colon3` | `omc3 --version` |
 | no global install, and Node 22 or later for a one-shot run | none; run `npx oh-my-colon3` | `npx oh-my-colon3 --version` |
 | `pnpm` on `PATH`, and `node --version` prints v22 or later | `pnpm add -g oh-my-colon3` | `omc3 --version` |
-| `bun` on `PATH`, and `bun --version` prints 1.4.4 or later | `bun add -D oh-my-colon3` in the project root | `bunx omc3 --version` |
+| `bun` on `PATH`, and `bun --version` prints 1.4.4 or later | `bun add -D oh-my-colon3` in the project root | `bunx oh-my-colon3 --version` |
 | the clone of this repository (contributor) | `git clone https://github.com/gnahiak2/oh-my-colon3`, then `mise install` and `bun install` in it | `bin/omc3 --version` from the clone |
 | `mise` on `PATH`, after the first GitHub release | `mise use -g github:gnahiak2/oh-my-colon3` | `omc3 --version` |
 
-The check prints the omc3 version, such as `0.1.0`. If it fails, the channel does not work on this machine. Tell the user the error, and try the next row that fits.
+The check prints the omc3 version. If it fails, the channel does not work on this machine. Tell the user the error, and try the next row that fits.
 
 On a machine with Bun and no Node, the `omc3` command of the npm package fails with `env: node: No such file or directory`. So the last row installs omc3 as a dev dependency and runs it through `bunx`. If the project has no `package.json`, use a one-shot run instead: `bunx oh-my-colon3 --version` in step 3, and `bunx oh-my-colon3 install --project` in step 4. The [install guide](../install.md#run-the-npm-package-with-bun-only) has the other Bun forms.
 
@@ -71,9 +71,9 @@ The release binary holds the skills and needs neither Node nor Bun. It runs on m
 
 mise puts `omc3` on `PATH` only in a shell where mise is active, or where the mise shims directory is on `PATH`. If `omc3` is not found after a mise install, `mise which omc3` prints its path.
 
-To pin a version of the release binary, add it after `@`. For example, `mise use -g github:gnahiak2/oh-my-colon3@0.1.0` installs version 0.1.0.
+To pin a version of the release binary, add it after `@`. For example, `mise use -g github:gnahiak2/oh-my-colon3@<version>` installs that version.
 
-By default, recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. In that time, mise installs the previous release, or fails when no older release exists. If `mise use -g github:gnahiak2/oh-my-colon3` fails with a `minimum_release_age` message, run it again with the version that the message names, such as `mise use -g github:gnahiak2/oh-my-colon3@0.1.0`.
+By default, recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. In that time, mise installs the previous release, or fails when no older release exists. If `mise use -g github:gnahiak2/oh-my-colon3` fails with a `minimum_release_age` message, run it again with the version that the message names, such as `mise use -g github:gnahiak2/oh-my-colon3@<version>`.
 
 A dev dependency installs omc3 into the project only. Run the command in the project root. The project must have a `package.json`. The command changes `package.json` and the lockfile, and git shows these changes:
 
@@ -85,19 +85,18 @@ A dev dependency installs omc3 into the project only. Run the command in the pro
 
 A one-shot run installs nothing now. In step 4, the runner downloads omc3 and runs `npx oh-my-colon3 install --project`, `bunx oh-my-colon3 install --project`, or `pnpm dlx oh-my-colon3 install --project`. The project then calls the same runner with the pinned version on each call. After the runner's cache is cleared, the next call needs the network.
 
-Do not run `npx omc3` outside a project that installed omc3. It downloads a different npm package named `omc3`. For a one-shot run, use `npx oh-my-colon3`.
 
 Check: the command for the channel prints the omc3 version:
 
 | Channel | Check |
 | --- | --- |
 | Global or mise | `omc3 --version` |
-| npm dev dependency | `npx omc3 --version` |
+| npm dev dependency | `npx oh-my-colon3 --version` |
 | pnpm dev dependency | `pnpm exec omc3 --version` |
-| Bun dev dependency | `bunx omc3 --version` |
+| Bun dev dependency | `bunx oh-my-colon3 --version` |
 | One-shot | `npx oh-my-colon3 --version`, `bunx oh-my-colon3 --version`, or `pnpm dlx oh-my-colon3 --version` |
 
-`bunx omc3` and `bunx oh-my-colon3` work with no Node on `PATH`. `npx` and `pnpm` need Node.
+`bunx oh-my-colon3` works with no Node on `PATH`. `npx` and `pnpm` need Node.
 
 ## 4. Install omc3 into the project
 
@@ -108,9 +107,9 @@ Use the install command of the channel from step 3:
 | Channel | Install command |
 | --- | --- |
 | Global or mise | `omc3 install --project` |
-| npm dev dependency | `npx omc3 install --project` |
+| npm dev dependency | `npx oh-my-colon3 install --project` |
 | pnpm dev dependency | `pnpm exec omc3 install --project` |
-| Bun dev dependency | `bunx omc3 install --project` |
+| Bun dev dependency | `bunx oh-my-colon3 install --project` |
 | One-shot | `npx oh-my-colon3 install --project`, `bunx oh-my-colon3 install --project`, or `pnpm dlx oh-my-colon3 install --project` |
 
 The commands below use `omc3`. Replace `omc3` with the command before `install` in the table, for example `npx oh-my-colon3`.
@@ -157,7 +156,7 @@ FAIL  workflows  missing: omc3.ts in <home>/.colon3code/workflows; run omc3 inst
 PASS  worktree   <project>: the setup script "Setup" runs node .t3/omc3-worktree-setup.mjs; ...
 ```
 
-`<runtime>` names what runs omc3: `omc3 0.1.0 binary` for the release binary, or the runtime and its version, such as `node 22.21.1` or `bun 1.4.4`. After a one-shot install, the `shim` line names the runner, such as `<project>/.omc3/bin/omc3 runs npx --yes omc3@0.1.0`.
+`<runtime>` names what runs omc3: `omc3 <version> binary` for the release binary, or the runtime and its version, such as `node 22.21.1` or `bun 1.4.4`. After a one-shot install, the `shim` line names the runner, such as `<project>/.omc3/bin/omc3 runs npx --yes oh-my-colon3@<version>`.
 
 The `worktree` line is often `WARN` or `INFO` on the first install. The worktree setup step below covers it.
 
@@ -337,9 +336,9 @@ To update by hand, for example without network access to the npm registry, do th
    | npm, global | `npm i -g oh-my-colon3@latest` | `omc3` |
    | pnpm, global | `pnpm add -g oh-my-colon3@latest` | `omc3` |
    | Bun, global | `bun add -g oh-my-colon3@latest` | `omc3` |
-   | npm dev dependency | `npm i -D oh-my-colon3@latest` | `npx omc3` |
+   | npm dev dependency | `npm i -D oh-my-colon3@latest` | `npx oh-my-colon3` |
    | pnpm dev dependency | `pnpm add -D oh-my-colon3@latest` | `pnpm exec omc3` |
-   | Bun dev dependency | `bun add -D oh-my-colon3@latest` | `bunx omc3` |
+   | Bun dev dependency | `bun add -D oh-my-colon3@latest` | `bunx oh-my-colon3` |
    | One-shot | Run the project install again with the new version, such as `npx oh-my-colon3@<version> install --project --yes`. Without a version, the runner can reuse the version in its cache. | `.omc3/bin/omc3` |
 
    For mise, `<version>` is the version in the `tools:` line that `mise use -g` prints. The project shim of a mise install records the path of the old version, and mise keeps that version. So until the sync in step 2 rewrites the shim, `.omc3/bin/omc3` still runs the old CLI. The shim of a dev dependency can also record an old CLI file, such as an old folder of the shared pnpm store. So for a dev dependency, the new CLI runs through the package manager.

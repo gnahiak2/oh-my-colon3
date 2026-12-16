@@ -222,11 +222,11 @@ The type checker is `tsrs`, the Rust port of the TypeScript 7 compiler that Clou
 
 The npm package holds one JavaScript file that `bun build --target=node` makes, plus the skills. A package that starts with `#!/usr/bin/env bun` fails on a machine with only Node, and most users have Node. So the bundle starts with `#!/usr/bin/env node` and runs on Node 22 or later, or on Bun. Node 20 is past its end of life, so 22 is the minimum. Because the bundle must run on Node, `src/` uses only `node:` built-in modules and no `Bun.*` API. The bundle has no dependencies and no install scripts. A launcher with one optional package per platform, as Biome ships, would run the binary through npm too. It needs one more package for each platform in every release, and the bundle needs none.
 
-The package is published as `oh-my-colon3`, with `omc3` as a short alias. Both packages provide the CLI and the skills, and both give the commands `omc3` and `oh-my-colon3`. The docs name `npx oh-my-colon3` for a one-shot run, because the primary package name is unambiguous.
+The package is published as `oh-my-colon3`. It provides the CLI and the skills and gives the commands `omc3` and `oh-my-colon3`. npm refuses the shorter package name `omc3`, so `oh-my-colon3` is the one package and the one-shot examples use `npx oh-my-colon3`.
 
 The GitHub release holds a compiled binary for each POSIX platform: macOS, Linux with glibc, and Linux with musl, on arm64 and x64. The binary holds the skills, and needs neither Node nor Bun. It serves users who install tools with mise, and machines without a JavaScript runtime. mise reads the platform from each archive name and checks `SHA256SUMS`. Windows binaries come later.
 
-A project install from a one-shot runner writes a shim that calls the same runner with the pinned version, such as `npx --yes omc3@0.1.0`. The runner cache is not a stable path, so the shim cannot record it. The pinned version keeps the project on the version that installed it, and a cleared cache does not break the project. The cost is the network: after a cache clean, the next call downloads the package again.
+A project install from a one-shot runner writes a shim that calls the same runner with the pinned version, such as `npx --yes oh-my-colon3@<version>`. The runner cache is not a stable path, so the shim cannot record it. The pinned version keeps the project on the version that installed it, and a cleared cache does not break the project. The cost is the network: after a cache clean, the next call downloads the package again.
 
 ### Updates run the channel's own command
 
@@ -253,4 +253,4 @@ The daily check finds a new release, but it does not find a CLI and skills of di
 
 - [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) for categories with fallback chains, the ultrawork loop, plan review rounds, and evidence-based done criteria.
 - [oh-my-pi](https://github.com/can1357/oh-my-pi) for model roles, agent definitions, fan-out with shared context, and the review recipe.
-- [:3 Code](https://github.com/pingdotgg/t3code) for orchestrator v2, which does the actual work.
+- [T3 Code](https://github.com/pingdotgg/t3code) for orchestrator v2, which does the actual work.

@@ -63,15 +63,15 @@ async function packRelease(source: string, root: string, outdir: string, tool: R
   const release = join(root, outdir);
   await run(tool.bun, [join(source, "scripts", "release.ts"), "--target", `${process.platform}-${process.arch}`, "--outdir", release], source, env);
   const packed: { manifest: PackageManifest; bytes: Buffer }[] = [];
-  for (const name of ["oh-my-colon3", "omc3"]) {
-    const dir = join(release, "npm", name);
-    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as PackageManifest;
-    assert.ok(existsSync(join(dir, "dist", "cli.js")), `Missing bundle for ${name}`);
-    assert.equal(manifest.name, name);
-    assert.equal(manifest.bin[name], "dist/cli.js");
-    await run(tool.npm, ["pack", "--ignore-scripts", "--pack-destination", root], dir, env);
-    packed.push({ manifest, bytes: readFileSync(join(root, `${name}-${manifest.version}.tgz`)) });
-  }
+  const name = "oh-my-colon3";
+  const dir = join(release, "npm", name);
+  const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as PackageManifest;
+  assert.ok(existsSync(join(dir, "dist", "cli.js")), `Missing bundle for ${name}`);
+  assert.equal(manifest.name, name);
+  assert.equal(manifest.bin[name], "dist/cli.js");
+  assert.equal(manifest.bin.omc3, "dist/cli.js");
+  await run(tool.npm, ["pack", "--ignore-scripts", "--pack-destination", root], dir, env);
+  packed.push({ manifest, bytes: readFileSync(join(root, `${name}-${manifest.version}.tgz`)) });
   return packed;
 }
 

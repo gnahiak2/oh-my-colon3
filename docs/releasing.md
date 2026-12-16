@@ -1,6 +1,6 @@
 # Release oh-my-colon3
 
-This page is for the owner. A release has the primary npm package `oh-my-colon3`, the alias `omc3`, and one GitHub release with the binary archives. When you push a `v<version>` tag, the workflow `.github/workflows/release.yml` builds the release, publishes both npm packages, and creates the GitHub release. [Spec section 17](spec.md#17-packaging-and-release) describes the release script and the workflows.
+This page is for the owner. A release has the npm package `oh-my-colon3` and one GitHub release with the binary archives. When you push a `v<version>` tag, the workflow `.github/workflows/release.yml` builds the release, publishes the npm package, and creates the GitHub release. [Spec section 17](spec.md#17-packaging-and-release) describes the release script and the workflows.
 
 Before the first automated release, do the steps in [Set up once](#set-up-once).
 
@@ -32,41 +32,39 @@ Do these steps in order, in the repository root. Start on `main` with a clean wo
 5. Wait for the release workflow. To follow it, run `gh run watch` and select the `Release` run. The workflow does these jobs:
    - `verify` runs the CI workflow `.github/workflows/ci.yml` on the tagged commit.
    - `build` checks that the tag is `v` plus the `version` of `package.json`. Then it runs `bun scripts/release.ts`, checks the 6 archives against `SHA256SUMS`, and uploads `dist/release` as the artifact `release`.
-   - `npm` publishes `oh-my-colon3` and `omc3` with `npm publish --access public --tag latest`. It uses npm trusted publishing, so no npm token is stored in GitHub.
+   - `npm` publishes `oh-my-colon3` with `npm publish --access public --tag latest`. It uses npm trusted publishing, so no npm token is stored in GitHub.
    - `github` creates the GitHub release `v<version>` with the 6 archives and `SHA256SUMS`, and with notes that GitHub generates.
 6. Check each channel on a clean machine, or in a fresh user account. Each command must print the new version:
 
    ```sh
    mise use -g github:gnahiak2/oh-my-colon3@<version>
    omc3 --version
-   npx omc3 --version
-   bunx omc3 --version
    npx oh-my-colon3 --version
+   bunx oh-my-colon3 --version
    ```
 
-   Keep `@<version>` in the mise command. Recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. Without the pin, mise installs the previous release in that time, or fails when no older release exists. Check the primary one-shot package as `npx oh-my-colon3` and the alias as `npx omc3`; both need Node. `bunx omc3` also works with only Bun.
+   Keep `@<version>` in the mise command. Recent mise versions hide a release for its first 24 hours, through the setting `minimum_release_age`. Without the pin, mise installs the previous release in that time, or fails when no older release exists. Check the one-shot package as `npx oh-my-colon3` and `bunx oh-my-colon3`. `npx` needs Node, and `bunx` also works with only Bun.
 
 ## Set up once
 
 On npmjs.com:
 
-1. For each of `oh-my-colon3` and `omc3`, open the package, then **Settings** > **Trusted publishing**. Add a trusted publisher of type **GitHub Actions** with these values:
+1. Open the npm package `oh-my-colon3`, then **Settings** > **Trusted publishing**. Add a trusted publisher of type **GitHub Actions** with these values:
    - Organization or user: `gnahiak2`
    - Repository: `oh-my-colon3`
    - Workflow filename: `release.yml`
    - Environment: `npm`
    - Allowed actions: check **Allow `npm publish`**. Leave **Allow `npm dist-tag`** unchecked.
 
-   As an alternative, run this command once for each package. It needs npm 11.15 or later and your 2FA:
+   As an alternative, run this command once. It needs npm 11.15 or later and your 2FA:
 
    ```sh
-   npm trust github omc3 --file release.yml --repo gnahiak2/oh-my-colon3 --env npm --allow-publish
    npm trust github oh-my-colon3 --file release.yml --repo gnahiak2/oh-my-colon3 --env npm --allow-publish
    ```
 
    A new trusted publisher configuration expires when no publish uses it within two days. Add it shortly before you push the tag of the first automated release. Read [trusted publishers](https://docs.npmjs.com/trusted-publishers/) for the details.
 
-2. After the first automated release succeeds, open **Settings** > **Publishing access** for each package. Select "Require two-factor authentication and disallow tokens". This setting blocks token publishes. It does not block the trusted publisher of the workflow.
+2. After the first automated release succeeds, open **Settings** > **Publishing access** for the package. Select "Require two-factor authentication and disallow tokens". This setting blocks token publishes. It does not block the trusted publisher of the workflow.
 
 On your machine:
 
@@ -101,7 +99,7 @@ gh run rerun <run-id> --failed
 
 A re-run uses the same commit. If the fix needs a code change, release a new version. A re-run does not repeat the work that is done:
 
-- The `npm` job asks `npm view <pkg>@<version> version` for each package. If npm shows the version, the job skips that package. If npm answers `E404`, the job publishes the package. Any other answer fails the package. The job tries both packages before it fails.
+- The `npm` job asks `npm view oh-my-colon3@<version> version`. If npm shows the version, the job skips the package. If npm answers `E404`, the job publishes the package. Any other answer fails the package.
 - The `github` job skips a published release that has all 7 assets. If the release is a draft or has missing assets, the job fails and prints the recovery commands:
 
   ```sh
@@ -117,10 +115,10 @@ If the `build` job fails because the tag does not match `package.json`, delete t
 
 Use these steps when the workflow cannot publish, or when it stops partway. Do steps 1 to 4 of [Publish a release](#publish-a-release) first.
 
-1. Check which channels are done already. A workflow run that stops partway can leave a published package or a GitHub release. Run these commands for each of `omc3` and `oh-my-colon3`:
+1. Check which channels are done already. A workflow run that stops partway can leave a published package or a GitHub release. Run this command:
 
    ```sh
-   npm view <pkg>@<version> version
+   npm view oh-my-colon3@<version> version
    ```
 
    `npm view` prints the version when the package is published, and fails with `E404` when it is not. Then check the GitHub release:
@@ -137,23 +135,17 @@ Use these steps when the workflow cannot publish, or when it stops partway. Do s
    mise exec -- bun scripts/release.ts
    ```
 
-   The script writes `dist/release/`: the npm packages in `npm/oh-my-colon3/` and `npm/omc3/`, and one archive per platform with `SHA256SUMS` in `github/`. It publishes nothing. At the end, it prints the publish commands. It refuses an unsafe output directory, and it refuses a `skills/` directory that holds untracked or ignored files, such as `.DS_Store`. Remove those files and run the script again.
+   The script writes `dist/release/`: the npm package in `npm/oh-my-colon3/`, and one archive per platform with `SHA256SUMS` in `github/`. It publishes nothing. At the end, it prints the publish commands. It refuses an unsafe output directory, and it refuses a `skills/` directory that holds untracked or ignored files, such as `.DS_Store`. Remove those files and run the script again.
 
-3. Publish the primary package. Skip this step if `oh-my-colon3@<version>` is published. npm asks for your 2FA code:
+3. Publish the package. Skip this step if `oh-my-colon3@<version>` is published. npm asks for your 2FA code:
 
    ```sh
    (cd dist/release/npm/oh-my-colon3 && npm publish --access public)
    ```
 
-4. Publish the one-shot package. It is the same build under the name `omc3`. Skip this step if `omc3@<version>` is published:
-
-   ```sh
-   (cd dist/release/npm/omc3 && npm publish --access public)
-   ```
-
    Use `npm publish`, not the `bun publish` command that the release script prints. `bun publish` uses a token. After you select "disallow tokens" in [Set up once](#set-up-once), a token publish fails. Before that setting, `bun publish --access public` also works.
 
-5. Create the GitHub release from the tag, with the archives and `SHA256SUMS`. Skip this step if the release `v<version>` exists:
+4. Create the GitHub release from the tag, with the archives and `SHA256SUMS`. Skip this step if the release `v<version>` exists:
 
    ```sh
    gh release create v<version> --verify-tag dist/release/github/*
@@ -161,21 +153,21 @@ Use these steps when the workflow cannot publish, or when it stops partway. Do s
 
    `--verify-tag` stops the command when the tag is not on GitHub. Without it, `gh` creates the tag from the last commit of the default branch, which can differ from the commit that you released. The release script prints this command without `--verify-tag`. Use the command of this step.
 
-6. Do step 6 of [Publish a release](#publish-a-release).
+5. Do step 6 of [Publish a release](#publish-a-release).
 
 ## The first release of the fork
 
-The fork's npm packages `oh-my-colon3` and `omc3` are published at `0.1.0`, and the GitHub repository `gnahiak2/oh-my-colon3` exists. There is no GitHub release yet, so the mise channel and the release binary become available only after the first GitHub release.
+The fork's npm package `oh-my-colon3` is published, and the GitHub repository `gnahiak2/oh-my-colon3` exists. There is no GitHub release yet, so the mise channel and the release binary become available only after the first GitHub release.
 
 Before the first automated release:
 
 1. Confirm [Set up once](#set-up-once) is done on npmjs.com and on GitHub. The trusted publishers name this repository, `release.yml`, and the `npm` environment.
-2. Run [Publish a release](#publish-a-release) with the new version. The `npm` job skips a package whose version is already published, so the first run can publish `omc3` and `oh-my-colon3` for a new version and create the GitHub release.
+2. Run [Publish a release](#publish-a-release) with the new version. The `npm` job skips a version that is already published, so the first run can publish `oh-my-colon3` for a new version and create the GitHub release.
 
-The GitHub release `v0.1.0` has not been created yet. The install guide marks the mise and release-binary channels as available after the first GitHub release.
+No GitHub release has been created yet. The install guide marks the mise and release-binary channels as available after the first GitHub release.
 
 ## If mise installs the binary under another name
 
-Version 0.1.0 installs as `omc3` with no rename.
+The release binary installs as `omc3` with no rename.
 
 The archive holds one file, `omc3`, and mise keeps the name of the file in the archive. If `mise use github:gnahiak2/oh-my-colon3` installs the binary under another name than `omc3`, use the `rename_exe` option of the mise [GitHub backend](https://mise.jdx.dev/dev-tools/backends/github.html) to name it `omc3`. Then record the fix in the release binary section of [the install guide](install.md#release-binary), so that users run the same command.

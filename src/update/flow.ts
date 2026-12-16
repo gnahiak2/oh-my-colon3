@@ -14,6 +14,7 @@ import { isRecord } from "../util/json.ts";
 import { formatJson } from "../util/output.ts";
 import { confirmChannel, confirmedGlobalEnv, detectChannel, linksProjectCli, newCliCommand, offlineChannel, updateAction } from "./channel.ts";
 import type { Channel, ChannelInput, RunCommand, UpdateAction } from "./channel.ts";
+import { PACKAGE_NAME } from "../brand.ts";
 import { compareVersions, fetchLatest } from "./check.ts";
 import { applySync, pathShimChannel, planSync, readProjectShim, renderSyncPlan, syncHasChanges } from "./sync.ts";
 import type { ProjectShim, ScopeResult, SyncEntry, SyncOptions } from "./sync.ts";
@@ -63,7 +64,7 @@ interface Resolved {
 type Say = (text: string) => void;
 
 const REGISTRY_TIMEOUT_MS = 10_000;
-const NPM_LAG = "npm publishes oh-my-colon3 and omc3 one after the other; try again in a minute";
+const NPM_LAG = "the npm registry can lag behind the publish; try again in a minute";
 
 // Like spawnCommand, with ctx.env, and with the child's stderr passed on, so its messages stay visible.
 function spawnFor(ctx: CliContext): RunCommand {
@@ -156,7 +157,6 @@ async function resolveChannel(ctx: CliContext, options: UpdateOptions, run: RunC
       resolved.channel = {
         kind: "one-shot",
         label: "one-shot runner",
-        packageName: "omc3",
         key: `one-shot:${shim.runner}:${shim.pin}`,
         runner: shim.runner,
         projectRoot: root,
@@ -207,7 +207,7 @@ function actionLine(action: UpdateAction, resolved: Resolved, latest: string): s
 }
 
 function channelJson(channel: Channel) {
-  return { kind: channel.kind, label: channel.label, package: channel.packageName };
+  return { kind: channel.kind, label: channel.label, package: PACKAGE_NAME };
 }
 
 function lagHint(channel: Channel): string | undefined {

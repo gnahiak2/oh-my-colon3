@@ -1,5 +1,5 @@
 // Writes the release artifacts under <outdir>:
-// - npm/<package>/: identical npm packages under each supported name.
+// - npm/<package>/: the npm package.
 // - github/oh-my-colon3-v<version>-<platform>.tar.gz: one archive per platform, with omc3 at the root.
 // - github/SHA256SUMS: one checksum line per archive.
 // It builds into <outdir>/build, so each outdir has its own build. It publishes nothing: the release workflow (.github/workflows/release.yml) or the owner publishes.
@@ -101,7 +101,6 @@ const root = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as {
   version: string;
   description: string;
   license: string;
-  repository: string;
 };
 const version = root.version;
 
@@ -126,7 +125,7 @@ for (const name of PACKAGE_NAMES) {
     description: root.description,
     type: "module",
     license: root.license,
-    repository: root.repository,
+    repository: { type: "git", url: "git+https://github.com/gnahiak2/oh-my-colon3.git" },
     bin: { omc3: "dist/cli.js", "oh-my-colon3": "dist/cli.js" },
     files: ["dist", "skills", "workflows", "README.md", "LICENSE"],
     engines: { node: ">=22" },

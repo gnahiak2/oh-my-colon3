@@ -93,10 +93,10 @@ jobs:
           name: release
           path: dist/release
 
-      - name: Check the npm packages
+      - name: Check the npm package
         run: |
           set -euo pipefail
-          for pkg in oh-my-colon3 omc3; do
+          for pkg in oh-my-colon3; do
             if [ ! -f "dist/release/npm/$pkg/package.json" ]; then
               echo "::error::dist/release/npm/$pkg/package.json is missing."
               exit 1
@@ -113,14 +113,14 @@ jobs:
           npm install --global npm@11.21.1
           test "$(npm --version)" = "11.21.1"
 
-      - name: Publish the npm packages
+      - name: Publish the npm package
         run: |
           set -uo pipefail
           set +e
           root="$PWD"
           failed=()
           published=()
-          for pkg in oh-my-colon3 omc3; do
+          for pkg in oh-my-colon3; do
             dir="$root/dist/release/npm/$pkg"
             if ! version="$(node -p 'require(process.argv[1]).version' "$dir/package.json")"; then
               echo "::error::Cannot read the version of $pkg."
@@ -152,7 +152,7 @@ jobs:
             echo "## npm"
             echo
             if [ "${#failed[@]}" -gt 0 ]; then
-              echo "These packages failed: ${failed[*]}. Read the job log, fix the cause, and re-run the job."
+              echo "The npm package failed: ${failed[*]}. Read the job log, fix the cause, and re-run the job."
               echo
             fi
             echo "Published: ${published[*]:-none}."

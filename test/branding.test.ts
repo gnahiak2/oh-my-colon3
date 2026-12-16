@@ -19,12 +19,12 @@ function files(dir: string): string[] {
   });
 }
 
-test("the primary package and the short alias publish the same CLI from the forked repository", () => {
-  const manifest = JSON.parse(read("package.json")) as { name: string; repository: string; bin: Record<string, string> };
+test("the single package publishes the CLI from the forked repository", () => {
+  const manifest = JSON.parse(read("package.json")) as { name: string; repository: { type: string; url: string }; bin: Record<string, string> };
   assert.equal(manifest.name, PACKAGE_NAME);
-  assert.equal(manifest.repository, `github:${REPOSITORY}`);
-  assert.deepEqual([...PACKAGE_NAMES], ["oh-my-colon3", "omc3"]);
-  for (const command of ["omc3", ...PACKAGE_NAMES]) assert.equal(manifest.bin[command], "dist/cli.js");
+  assert.deepEqual(manifest.repository, { type: "git", url: `git+https://github.com/${REPOSITORY}.git` });
+  assert.deepEqual([...PACKAGE_NAMES], ["oh-my-colon3"]);
+  for (const command of ["omc3", "oh-my-colon3"]) assert.equal(manifest.bin[command], "dist/cli.js");
   const workflow = read(".github/workflows/release.yml");
   const loops = [...workflow.matchAll(/for pkg in ([^;]+); do/g)];
   assert.equal(loops.length, 2);
@@ -43,7 +43,11 @@ test("the README and the install docs teach the clone install and credit the ups
   assert.match(readme, /^# oh-my-colon3$/m);
   assert.ok(readme.includes("https://github.com/gabimoncha/oh-my-t3"), "the README must credit oh-my-t3");
   assert.ok(readme.includes(`npm i -g ${PACKAGE_NAME}`), "the README must teach the npm install");
-  assert.doesNotMatch(readme, /not published on npm/, "the README must not claim the packages are unpublished");
+  assert.doesNotMatch(readme, /not published on npm/, "the README must not claim the package is unpublished");
+  for (const path of ["README.md", "docs/install.md", "docs/agents/quickstart.md", "docs/branding.md", "docs/commands.md", "docs/design.md", "docs/releasing.md", "docs/spec.md"]) {
+    const text = read(path);
+    assert.doesNotMatch(text, /npx (?:--yes )?omc3\b|bunx omc3\b|pnpm dlx omc3\b|omc3@/, `${path} must not use the refused omc3 alias as an npm package`);
+  }
   assert.ok(read("docs/releasing.md").includes(`--repo ${REPOSITORY}`));
 });
 

@@ -10,69 +10,66 @@ function inputAt(root: string, path: string, overrides: Partial<ChannelInput> = 
   const ctx = fakeContext({ root });
   const cliPath = join(root, path);
   const packageRoot = dirname(dirname(cliPath));
-  writeFile(join(packageRoot, "package.json"), JSON.stringify({ name: "omc3", version: "0.2.0" }));
+  writeFile(join(packageRoot, "package.json"), JSON.stringify({ name: "oh-my-colon3", version: "0.2.0" }));
   writeFile(cliPath, "");
   return { build: "bundle", cliPath, packageRoot, cwd: ctx.cwd, env: ctx.env, tempRoot: join(root, "tmp"), ...overrides };
 }
 
 const shapes: { name: string; path: string; kind: ChannelKind; build?: ChannelInput["build"]; runner?: string }[] = [
-  { name: "npm under mise Node", path: "home/.local/share/mise/installs/node/24.22.1/lib/node_modules/omc3/dist/cli.js", kind: "npm-global" },
-  { name: "pnpm 10 store", path: "home/Library/pnpm/global/5/node_modules/.pnpm/omc3@0.2.0/node_modules/omc3/dist/cli.js", kind: "pnpm-global" },
-  { name: "pnpm 11 global folder", path: "home/Library/pnpm/global/v11/omc3/node_modules/omc3/dist/cli.js", kind: "pnpm-global" },
-  { name: "Bun global", path: "home/.bun/install/global/node_modules/omc3/dist/cli.js", kind: "bun-global" },
+  { name: "npm under mise Node", path: "home/.local/share/mise/installs/node/24.22.1/lib/node_modules/oh-my-colon3/dist/cli.js", kind: "npm-global" },
+  { name: "pnpm 10 store", path: "home/Library/pnpm/global/5/node_modules/.pnpm/oh-my-colon3@0.2.0/node_modules/oh-my-colon3/dist/cli.js", kind: "pnpm-global" },
+  { name: "pnpm 11 global folder", path: "home/Library/pnpm/global/v11/oh-my-colon3/node_modules/oh-my-colon3/dist/cli.js", kind: "pnpm-global" },
+  { name: "Bun global", path: "home/.bun/install/global/node_modules/oh-my-colon3/dist/cli.js", kind: "bun-global" },
   { name: "mise release", path: "home/.local/share/mise/installs/github-gnahiak2-oh-my-colon3/0.2.0/omc3", kind: "mise-github", build: "binary" },
-  { name: "mise npm before npm global", path: "home/.local/share/mise/installs/npm-omc3/0.2.0/lib/node_modules/omc3/dist/cli.js", kind: "mise-npm" },
-  { name: "source before npm global", path: "clone/lib/node_modules/omc3/dist/cli.js", kind: "source", build: "source" },
+  { name: "mise npm before npm global", path: "home/.local/share/mise/installs/npm-oh-my-colon3/0.2.0/lib/node_modules/oh-my-colon3/dist/cli.js", kind: "mise-npm" },
+  { name: "source before npm global", path: "clone/lib/node_modules/oh-my-colon3/dist/cli.js", kind: "source", build: "source" },
   { name: "release binary", path: "home/bin/omc3", kind: "binary", build: "binary" },
-  { name: "unknown bundle", path: "custom/omc3/dist/cli.js", kind: "unknown" },
-  { name: "npx cache", path: "home/.npm/_npx/abcdef/node_modules/omc3/dist/cli.js", kind: "one-shot", runner: "npx" },
-  { name: "pnpm dlx cache", path: "home/Library/Caches/pnpm/dlx/hash/id/node_modules/omc3/dist/cli.js", kind: "one-shot", runner: "pnpm" },
-  { name: "Bun 1.4.4 bunx cache", path: "cache/.bunx-501/omc3@0.2.0/node_modules/omc3/dist/cli.js", kind: "one-shot", runner: "bunx" },
+  { name: "unknown bundle", path: "custom/oh-my-colon3/dist/cli.js", kind: "unknown" },
+  { name: "npx cache", path: "home/.npm/_npx/abcdef/node_modules/oh-my-colon3/dist/cli.js", kind: "one-shot", runner: "npx" },
+  { name: "pnpm dlx cache", path: "home/Library/Caches/pnpm/dlx/hash/id/node_modules/oh-my-colon3/dist/cli.js", kind: "one-shot", runner: "pnpm" },
+  { name: "Bun 1.4.4 bunx cache", path: "cache/.bunx-501/oh-my-colon3@0.2.0/node_modules/oh-my-colon3/dist/cli.js", kind: "one-shot", runner: "bunx" },
 ];
 
-for (const packageName of ["omc3", "oh-my-colon3"]) {
-  for (const shape of shapes) {
-    test(`detectChannel: ${packageName}, ${shape.name}`, async () => {
-      const root = tempDir();
-      const input = inputAt(root, shape.path.replaceAll("omc3", packageName), shape.build === undefined ? {} : { build: shape.build });
-      writeFile(join(input.packageRoot, "package.json"), JSON.stringify({ name: packageName, version: "0.2.0" }));
-      const found = detectChannel(input);
-      assert.equal(found.kind, shape.kind);
-      assert.equal(found.packageName, shape.build === "bundle" || shape.build === undefined ? packageName : "oh-my-colon3");
-      if (found.kind === "mise-github") {
-        const action = updateAction(found, "0.3.0");
-        assert.equal(action.kind, "run");
-        if (action.kind === "run") assert.deepEqual(action.argv, ["mise", "use", "-g", "github:gnahiak2/oh-my-colon3@0.3.0"]);
+for (const shape of shapes) {
+  test(`detectChannel: ${shape.name}`, async () => {
+    const root = tempDir();
+    const input = inputAt(root, shape.path, shape.build === undefined ? {} : { build: shape.build });
+    writeFile(join(input.packageRoot, "package.json"), JSON.stringify({ name: "oh-my-colon3", version: "0.2.0" }));
+    const found = detectChannel(input);
+    assert.equal(found.kind, shape.kind);
+    if (found.kind === "mise-github") {
+      const action = updateAction(found, "0.3.0");
+      assert.equal(action.kind, "run");
+      if (action.kind === "run") assert.deepEqual(action.argv, ["mise", "use", "-g", "github:gnahiak2/oh-my-colon3@0.3.0"]);
+    }
+    if (["npm-global", "pnpm-global", "bun-global", "mise-npm"].includes(found.kind)) {
+      const action = updateAction(found, "0.3.0");
+      assert.equal(action.kind, "run");
+      if (action.kind === "run") {
+        assert.ok(action.argv.some((arg) => arg === "oh-my-colon3@0.3.0" || arg === "npm:oh-my-colon3@0.3.0"));
       }
-      if (["npm-global", "pnpm-global", "bun-global", "mise-npm"].includes(found.kind)) {
-        const action = updateAction(found, "0.3.0");
-        assert.equal(action.kind, "run");
-        if (action.kind === "run") {
-          assert.ok(action.argv.some((arg) => arg === `${packageName}@0.3.0` || arg === `npm:${packageName}@0.3.0`));
-        }
-      }
-      if (shape.runner !== undefined) {
-        assert.equal(found.runner, shape.runner);
-        assert.equal(found.key, `one-shot:${shape.runner}:0.2.0`);
-      }
-      if (!["npm-global", "pnpm-global", "bun-global"].includes(found.kind)) {
-        assert.equal(await confirmChannel(found, input, async () => { throw new Error("unexpected manager command"); }), found);
-      }
-    });
-  }
+    }
+    if (shape.runner !== undefined) {
+      assert.equal(found.runner, shape.runner);
+      assert.equal(found.key, `one-shot:${shape.runner}:0.2.0`);
+    }
+    if (!["npm-global", "pnpm-global", "bun-global"].includes(found.kind)) {
+      assert.equal(await confirmChannel(found, input, async () => { throw new Error("unexpected manager command"); }), found);
+    }
+  });
 }
 
 for (const manager of ["npm", "pnpm10", "pnpm11", "bun"] as const) {
   test(`confirmChannel: ${manager} captured global output`, async () => {
     const root = tempDir();
     const globalRoot = join(root, manager === "npm" ? "home/.local/share/mise/installs/node/24.22.1/lib/node_modules" : manager === "bun" ? "home/.bun/install/global" : manager === "pnpm10" ? "home/Library/pnpm/global/5/node_modules" : "home/Library/pnpm/global/v11");
-    const folder = manager === "bun" ? join(globalRoot, "node_modules/omc3") : manager === "pnpm11" ? join(globalRoot, "omc3/node_modules/omc3") : join(globalRoot, "omc3");
+    const folder = manager === "bun" ? join(globalRoot, "node_modules/oh-my-colon3") : manager === "pnpm11" ? join(globalRoot, "oh-my-colon3/node_modules/oh-my-colon3") : join(globalRoot, "oh-my-colon3");
     const input = inputAt(root, join(folder.slice(root.length + 1), "dist/cli.js"));
     const argv = manager === "bun" ? ["bun", "pm", "ls", "-g"] : [manager === "npm" ? "npm" : "pnpm", "root", "-g"];
     const run: RunCommand = async (actual, opts) => {
       assert.deepEqual(actual, argv);
       assert.deepEqual(opts, {});
-      return { code: 0, stdout: manager === "bun" ? `${globalRoot} node_modules (96 installed)\n├── omc3@0.2.0\n` : `${globalRoot}\n` };
+      return { code: 0, stdout: manager === "bun" ? `${globalRoot} node_modules (96 installed)\n├── oh-my-colon3@0.2.0\n` : `${globalRoot}\n` };
     };
     const found = detectChannel(input);
     assert.equal(found.kind, manager === "npm" ? "npm-global" : manager === "bun" ? "bun-global" : "pnpm-global");
@@ -84,15 +81,15 @@ for (const manager of ["npm", "pnpm10", "pnpm11", "bun"] as const) {
 
 test("confirmChannel: pnpm 11 shared store uses argv1 for the project", async () => {
   const root = tempDir();
-  const input = inputAt(root, "home/Library/pnpm/store/v11/links/omc3@0.2.0/hash/node_modules/omc3/dist/cli.js");
+  const input = inputAt(root, "home/Library/pnpm/store/v11/links/oh-my-colon3@0.2.0/hash/node_modules/oh-my-colon3/dist/cli.js");
   const project = join(root, "app");
-  writeFile(join(project, "package.json"), '{"devDependencies":{"omc3":"0.2.0"}}');
+  writeFile(join(project, "package.json"), '{"devDependencies":{"oh-my-colon3":"0.2.0"}}');
   writeFile(join(project, "pnpm-lock.yaml"), "");
   input.argv1 = join(project, "node_modules/.bin/omc3");
   const found = detectChannel(input);
   assert.equal(found.kind, "pnpm-global");
   const globalRoot = join(root, "home/Library/pnpm/global/v11");
-  const link = join(globalRoot, "omc3/node_modules/omc3");
+  const link = join(globalRoot, "oh-my-colon3/node_modules/oh-my-colon3");
   mkdirSync(dirname(link), { recursive: true });
   symlinkSync(input.packageRoot, link);
   const run: RunCommand = async (argv) => {
@@ -117,7 +114,6 @@ test("detectChannel: direct project dependency", () => {
   assert.equal(found.kind, "dev-dependency");
   assert.equal(found.projectRoot, join(root, "app"));
   assert.equal(found.packageManager, "bun");
-  assert.equal(found.packageName, "oh-my-colon3");
   assert.equal(linksProjectCli(found, input.cliPath), true);
   const action = updateAction(found, "0.3.0");
   assert.equal(action.kind, "hint");
@@ -126,7 +122,7 @@ test("detectChannel: direct project dependency", () => {
 
 test("newCliCommand: Bun uses the current runtime and bundle", async () => {
   const root = tempDir();
-  const input = inputAt(root, "home/.bun/install/global/node_modules/omc3/dist/cli.js");
+  const input = inputAt(root, "home/.bun/install/global/node_modules/oh-my-colon3/dist/cli.js");
   const ctx = fakeContext({ root });
   assert.equal(ctx.runtimeName, "bun");
   const command = await newCliCommand(detectChannel(input), "0.2.0", async (argv) => {
@@ -139,12 +135,12 @@ test("newCliCommand: Bun uses the current runtime and bundle", async () => {
 
 test("newCliCommand: pnpm 11 picks the folder with the target package version", async () => {
   const root = tempDir();
-  const input = inputAt(root, "home/Library/pnpm/global/v11/omc3/node_modules/omc3/dist/cli.js");
+  const input = inputAt(root, "home/Library/pnpm/global/v11/oh-my-colon3/node_modules/oh-my-colon3/dist/cli.js");
   const found = detectChannel(input);
   assert.equal(found.kind, "pnpm-global");
   const globalRoot = join(root, "home/Library/pnpm/global/v11");
-  const targetFolder = join(globalRoot, "z-updated/node_modules/omc3");
-  writeFile(join(targetFolder, "package.json"), JSON.stringify({ name: "omc3", version: "0.3.0" }));
+  const targetFolder = join(globalRoot, "z-updated/node_modules/oh-my-colon3");
+  writeFile(join(targetFolder, "package.json"), JSON.stringify({ name: "oh-my-colon3", version: "0.3.0" }));
   writeFile(join(targetFolder, "dist/cli.js"), "");
   const command = await newCliCommand(found, "0.3.0", async (argv, opts) => {
     assert.deepEqual(argv, ["pnpm", "root", "-g"]);

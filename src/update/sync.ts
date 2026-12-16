@@ -84,7 +84,7 @@ export async function readProjectShim(root: string): Promise<ProjectShim | undef
   const command = paths.runner;
   if (command !== undefined) {
     // runnerCommand refuses a pin with any other character.
-    const pin = /omc3@([0-9A-Za-z.+-]+)$/.exec(command)?.[1];
+    const pin = /oh-my-colon3@([0-9A-Za-z.+-]+)$/.exec(command)?.[1];
     if (pin === undefined) return undefined;
     const runner = RUNNERS.find((candidate) => runnerCommand(candidate, pin) === command);
     return runner === undefined ? undefined : { kind: "runner", path, text, command, runner, pin };

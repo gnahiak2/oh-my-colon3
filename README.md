@@ -8,8 +8,8 @@ oh-my-colon3 is a fork of [oh-my-t3](https://github.com/gabimoncha/oh-my-t3) (MI
 
 | Name | What it is |
 | --- | --- |
-| `oh-my-colon3` | The project, GitHub repository, and primary npm package. The primary package and its alias are published on npm at `0.1.0`. |
-| `omc3` | The command that every install gives you, and the short npm package alias for one-shot runs: `npx omc3` or `bunx omc3`. The alias publishes the same build as `oh-my-colon3`. |
+| `oh-my-colon3` | The project, GitHub repository, and only npm package. It is published on npm. |
+| `omc3` | The command that every install gives you. For a one-shot run use `npx oh-my-colon3` or `bunx oh-my-colon3`; the package also provides an `oh-my-colon3` command. |
 | `omc3-ulw`, `omc3-plan`, and the other `omc3-*` names | The skills that the agent runs. |
 
 ## Install
@@ -29,7 +29,7 @@ omc3 install --project
 omc3 doctor --project
 ```
 
-For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The `omc3` package is the short alias of the same build; the global command is always `omc3`.
+For a one-shot run without a global install, use `npx oh-my-colon3`, such as `npx oh-my-colon3 install --project`. The global command is always `omc3`.
 
 The install lists the files that it will write and asks before it writes them. It hides the project files from git. It also checks which harnesses you can run, Claude Code and Codex. When one is missing, the new config gets a `"harnesses"` key that skips the models of the missing harness. `doctor` must print no `FAIL` line.
 
@@ -158,7 +158,7 @@ The [walkthrough](docs/walkthrough.md) follows two real runs on the upstream rep
 
 ## Credits
 
-oh-my-colon3 is a fork of [oh-my-t3](https://github.com/gabimoncha/oh-my-t3) by gabimoncha, used under the MIT license. The rename covers the repository, the package names, the `omc3` command, the skills, and the paths; the workflow engine, the spec, and the design notes are upstream work.
+oh-my-colon3 is a fork of [oh-my-t3](https://github.com/gabimoncha/oh-my-t3) by gabimoncha, used under the MIT license. The rename covers the repository, the package name, the `omc3` command, the skills, and the paths; the workflow engine, the spec, and the design notes are upstream work.
 
 The upstream project uses ideas from [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) (fallback chains, the ultrawork loop, plan reviews), [oh-my-pi](https://github.com/can1357/oh-my-pi) (model roles and the review recipe), and [T3 Code](https://github.com/pingdotgg/t3code) (orchestrator v2, which runs the child tasks). The license of oh-my-openagent does not allow copies of its code or prompts, so oh-my-colon3 copies neither.
 

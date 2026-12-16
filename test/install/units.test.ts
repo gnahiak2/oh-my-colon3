@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { isManagedCommand, parseSettings, withoutHook } from "../../src/install/claudeHook.ts";
 import { mergeManifest } from "../../src/install/manifest.ts";
 import type { Manifest } from "../../src/install/manifest.ts";
-import { assertInstallSource } from "../../src/install/project.ts";
+import { assertInstallSource, runnerCommand, shimContent, shimPaths } from "../../src/install/project.ts";
 import { classifySkill, listBundledSkills, writeMarker } from "../../src/install/skills.ts";
 import { Omc3Error } from "../../src/util/errors.ts";
 import { hashDir } from "../../src/util/fs.ts";
@@ -22,11 +22,19 @@ test("assertInstallSource refuses a project install from a temp path, and allows
   assert.equal(project(npx), "npx");
   const dlx = "/Users/u/Library/Caches/pnpm/dlx/abc123/198f-1a2b/node_modules/oh-my-colon3/src/cli.ts";
   assert.equal(project(dlx), "pnpm");
-  assert.equal(project("/tmpx/bunx-501-omc3@0.1.0/node_modules/omc3/dist/cli.js"), "bunx");
+  assert.equal(project("/tmpx/bunx-501-oh-my-colon3@0.1.0/node_modules/oh-my-colon3/dist/cli.js"), "bunx");
   assert.equal(project("/usr/local/lib/node_modules/oh-my-colon3/dist/cli.js"), undefined);
   for (const cliPath of [join(tmpdir(), "x", "cli.js"), npx, dlx, "/home/u/.cache/pnpm/dlx/x/node_modules/oh-my-colon3/cli.js"]) {
     assert.equal(user(cliPath, tmpdir()), undefined, cliPath);
   }
+});
+
+test("a one-shot shim pins the oh-my-colon3 package, and the parser reads it back", () => {
+  const content = shimContent({ kind: "runner", runner: "npx", version: "0.1.1" });
+  assert.ok(content.split("\n").includes('exec npx --yes oh-my-colon3@0.1.1 "$@"'));
+  assert.equal(shimPaths(content).runner, "npx --yes oh-my-colon3@0.1.1");
+  assert.equal(runnerCommand("pnpm", "0.1.1"), "pnpm dlx oh-my-colon3@0.1.1");
+  assert.equal(runnerCommand("bunx", "0.1.1"), "bunx oh-my-colon3@0.1.1");
 });
 
 test("withoutHook removes only the omc3 entry and keeps unrelated entries", () => {

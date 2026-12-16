@@ -35,7 +35,7 @@ const RUNNER_COMMANDS: Readonly<Record<Runner, string>> = { npx: "npx --yes", pn
 // The runner that a one-shot cache path names. Each pattern starts at the cache root:
 // npx: `<npm cache>/_npx/<hash>/node_modules/`. pnpm 9 and later: `<pnpm cache>/dlx/<hash>/<id>/node_modules/`
 // (`pnpm`, or `pnpm-cache` on Windows), and pnpm 8 has no `<id>`. bunx: `<temp>/bunx-<uid>-<package>/node_modules/`,
-// and from Bun 1.4.4 `<bun install cache>/.bunx-<uid>/omc3@<version>/node_modules/`.
+// and from Bun 1.4.4 `<bun install cache>/.bunx-<uid>/oh-my-colon3@<version>/node_modules/`.
 // An older pnpm and yarn use `<temp>/dlx-<pid>/node_modules/`, which names no runner (null).
 // A custom pnpm cache-dir can have any name, so `<any>/dlx/<hash>/<id>/node_modules/` counts only when
 // pnpm runs the CLI, as npm_config_user_agent shows, and `<hash>/pkg` is the symlink to `<id>` that pnpm
@@ -59,7 +59,7 @@ function cacheRunner(path: string, temps: string[], agent: Runner | undefined): 
   if (/\/_npx\/[0-9a-f]+\/node_modules\//i.test(normalized)) return "npx";
   if (/\/pnpm(?:-cache)?\/dlx\/[^/]+\/(?:[^/]+\/)?node_modules\//i.test(normalized)) return "pnpm";
   if (agent === "pnpm" && isPnpmDlxEntry(normalized)) return "pnpm";
-  if (/\/\.bunx-\d+\/(?:omc3|oh-my-colon3)@[^/]+\/node_modules\//.test(normalized)) return "bunx";
+  if (/\/\.bunx-\d+\/oh-my-colon3@[^/]+\/node_modules\//.test(normalized)) return "bunx";
   for (const temp of temps) {
     if (!isWithin(temp, path)) continue;
     const rel = relative(temp, path).replaceAll("\\", "/");
@@ -92,7 +92,7 @@ export function runnerCommand(runner: Runner, version: string): string {
   if (!/^[0-9A-Za-z.+-]+$/.test(version)) {
     throw new Omc3Error("shim_version", `refusing --project: the version cannot be used in a shell command: ${version}`);
   }
-  return `${RUNNER_COMMANDS[runner]} omc3@${version}`;
+  return `${RUNNER_COMMANDS[runner]} ${PACKAGE_NAME}@${version}`;
 }
 
 // A project install from a one-shot cache returns the runner, and its shim calls that runner with the
@@ -215,7 +215,7 @@ export function shimPaths(text: string): ShimPaths {
   const runtime = /^(?:node|runtime)="([^"]*)"$/m.exec(text)?.[1];
   const runtimeFallback = /\|\| (?:node|runtime)=(\w+)$/m.exec(text)?.[1];
   const cli = /^cli="([^"]*)"$/m.exec(text)?.[1] ?? /^exec "\$node" "([^"]*)"/m.exec(text)?.[1];
-  const runner = /^exec ((?:npx --yes|pnpm dlx|bunx) omc3@\S+) "\$@"$/m.exec(text)?.[1];
+  const runner = /^exec ((?:npx --yes|pnpm dlx|bunx) oh-my-colon3@\S+) "\$@"$/m.exec(text)?.[1];
   return {
     ...(runtime === undefined ? {} : { runtime }),
     ...(runtimeFallback === undefined ? {} : { runtimeFallback }),

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MISE_GITHUB_TOOL, PACKAGE_NAME, PACKAGE_NAMES, REPOSITORY_URL } from "../brand.ts";
+import { MISE_GITHUB_TOOL, PACKAGE_NAME, REPOSITORY_URL } from "../brand.ts";
 import { findProjectRoot, projectShimPath } from "../paths.ts";
 import type { Env } from "../paths.ts";
 import { oneShotRunner, runnerCommand } from "../install/project.ts";
@@ -18,7 +18,6 @@ export type ChannelKind =
 export interface Channel {
   kind: ChannelKind;
   label: string; // for people, such as "npm global" or "mise (release binary)"
-  packageName: "oh-my-colon3" | "omc3";
   key: string; // the same key means the same install
   projectRoot?: string; // dev-dependency: the folder above the first node_modules; one-shot: the project of cwd
   packageManager?: "npm" | "pnpm" | "bun" | "yarn"; // dev-dependency: from the lockfile
@@ -76,7 +75,7 @@ interface GlobalCandidate {
 function pathCandidates(path: string): (GlobalCandidate | undefined)[] {
   const parts = path.split("/");
   const n = parts.length;
-  if (parts[n - 1] !== "cli.js" || parts[n - 2] !== "dist" || !PACKAGE_NAMES.includes(parts[n - 3] ?? "") || parts[n - 4] !== "node_modules") return [];
+  if (parts[n - 1] !== "cli.js" || parts[n - 2] !== "dist" || parts[n - 3] !== PACKAGE_NAME || parts[n - 4] !== "node_modules") return [];
   const candidate = (kind: GlobalKind, end: number, shared = false): GlobalCandidate => ({ kind, root: parts.slice(0, end).join("/"), shared });
   const five = parts[n - 5] === "5" && parts[n - 6] === "global" ? n - 3
     : parts[n - 6] === ".pnpm" && parts[n - 7] === "node_modules" && parts[n - 8] === "5" && parts[n - 9] === "global" ? n - 6 : undefined;
@@ -105,14 +104,8 @@ function readPackageJson(path: string): Record<string, unknown> | undefined {
   }
 }
 
-function packageNameOf(input: ChannelInput): Channel["packageName"] {
-  if (input.build !== "bundle") return PACKAGE_NAME;
-  const name = readPackageJson(join(input.packageRoot, "package.json"))?.name;
-  return name === "omc3" || name === "oh-my-colon3" ? name : PACKAGE_NAME;
-}
-
-function channel(kind: ChannelKind, packageName: Channel["packageName"], key: string, extra: Partial<Channel> = {}): Channel {
-  return { kind, label: LABELS[kind], packageName, key, ...extra };
+function channel(kind: ChannelKind, key: string, extra: Partial<Channel> = {}): Channel {
+  return { kind, label: LABELS[kind], key, ...extra };
 }
 
 function bunGlobalDirs(env: Env): string[] {
@@ -133,7 +126,7 @@ function globalCandidate(paths: string[], env: Env): GlobalCandidate | undefined
     if (priority !== 3) continue;
     for (const dir of bunGlobalDirs(env)) {
       for (const root of new Set([slashes(dir), slashes(realOrSelf(dir))])) {
-        if (normalized.some((path) => PACKAGE_NAMES.some((name) => path === `${root}/node_modules/${name}/dist/cli.js`))) {
+        if (normalized.some((path) => path === `${root}/node_modules/${PACKAGE_NAME}/dist/cli.js`)) {
           return { kind: "bun-global", root, shared: false };
         }
       }
@@ -155,7 +148,7 @@ function listsOmc3(root: string): boolean {
   const manifest = readPackageJson(join(root, "package.json"));
   if (manifest === undefined) return false;
   return [manifest.devDependencies, manifest.dependencies].some(
-    (deps) => isRecord(deps) && PACKAGE_NAMES.some((name) => Object.hasOwn(deps, name)),
+    (deps) => isRecord(deps) && Object.hasOwn(deps, PACKAGE_NAME),
   );
 }
 
@@ -166,33 +159,33 @@ function lockfileManager(root: string): NonNullable<Channel["packageManager"]> {
   return "npm";
 }
 
-// The project's node_modules resolves its omc3 dependency to the CLI file `real`.
+// The project's node_modules resolves its oh-my-colon3 dependency to the CLI file `real`.
 function linksCli(root: string, real: string): boolean {
-  return PACKAGE_NAMES.some((name) => realOrSelf(join(root, "node_modules", name, "dist", "cli.js")) === real);
+  return realOrSelf(join(root, "node_modules", PACKAGE_NAME, "dist", "cli.js")) === real;
 }
 
-// The project of a dev-dependency channel resolves its omc3 dependency to the CLI file `cliPath`, so that CLI is the
+// The project of a dev-dependency channel resolves its oh-my-colon3 dependency to the CLI file `cliPath`, so that CLI is the
 // project's own omc3 now, also when the shim still records an older file.
 export function linksProjectCli(found: Channel, cliPath: string): boolean {
   return found.kind === "dev-dependency" && found.projectRoot !== undefined && linksCli(found.projectRoot, realOrSelf(cliPath));
 }
 
-// Rule 6, or undefined when no project lists omc3. With `linked`, the project must also link this CLI file,
+// Rule 6, or undefined when no project lists oh-my-colon3. With `linked`, the project must also link this CLI file,
 // because a path in the shared pnpm store does not show the project that it belongs to.
-function devDependency(input: ChannelInput, packageName: Channel["packageName"], linked = false): Channel | undefined {
+function devDependency(input: ChannelInput, linked = false): Channel | undefined {
   const real = realOrSelf(input.cliPath);
   if (input.build === "binary" || ![input.cliPath, real].some((path) => aboveNodeModules(path) !== undefined)) return undefined;
   const roots = [aboveNodeModules(input.cliPath), aboveNodeModules(real), aboveNodeModules(input.argv1), findProjectRoot(input.cwd)];
   for (const root of roots) {
     if (root === undefined || !listsOmc3(root) || (linked && !linksCli(root, real))) continue;
-    return channel("dev-dependency", packageName, `dev:${root}`, { projectRoot: root, packageManager: lockfileManager(root) });
+    return channel("dev-dependency", `dev:${root}`, { projectRoot: root, packageManager: lockfileManager(root) });
   }
   return undefined;
 }
 
 // Rules 6 and 8.
-function devDependencyOrUnknown(input: ChannelInput, packageName: Channel["packageName"]): Channel {
-  return devDependency(input, packageName) ?? channel("unknown", packageName, `unknown:${realOrSelf(input.cliPath)}`);
+function devDependencyOrUnknown(input: ChannelInput): Channel {
+  return devDependency(input) ?? channel("unknown", `unknown:${realOrSelf(input.cliPath)}`);
 }
 
 function packageVersion(packageRoot: string): string {
@@ -211,7 +204,7 @@ export function detectChannel(input: ChannelInput): Channel {
 
 // The channel of the CLI that a project's path shim records, with cwd set to that project. No package manager
 // confirms it, and a real path in the shared pnpm store can be the global install or the project's own
-// dependency, so a project whose package.json lists omc3 makes it a dev dependency (rule 6).
+// dependency, so a project whose package.json lists oh-my-colon3 makes it a dev dependency (rule 6).
 export function shimChannel(input: ChannelInput): Channel {
   return detect(input, "shim");
 }
@@ -241,34 +234,33 @@ export function confirmedGlobalEnv(found: Channel, cli: string[]): Env | undefin
 }
 
 function detect(input: ChannelInput, sharedStore: SharedStore): Channel {
-  const packageName = packageNameOf(input);
-  if (input.cliPath.length > 32_768) return channel("unknown", packageName, "unknown:oversized-path");
+  if (input.cliPath.length > 32_768) return channel("unknown", "unknown:oversized-path");
   const real = realOrSelf(input.cliPath);
   const paths = [input.cliPath, real].map(slashes);
-  if (input.build === "source") return channel("source", packageName, `source:${input.packageRoot}`);
+  if (input.build === "source") return channel("source", `source:${input.packageRoot}`);
   const runner = oneShotRunner(input.cliPath, input.env, input.tempRoot);
   if (runner !== undefined) {
-    return channel("one-shot", packageName, `one-shot:${runner}:${packageVersion(input.packageRoot)}`, {
+    return channel("one-shot", `one-shot:${runner}:${packageVersion(input.packageRoot)}`, {
       runner,
       projectRoot: findProjectRoot(input.cwd),
     });
   }
   if (input.build === "binary" && paths.some((path) => /\/installs\/github-gnahiak2-oh-my-colon3\/[^/]+\//.test(path))) {
-    return channel("mise-github", packageName, "mise-github");
+    return channel("mise-github", "mise-github");
   }
-  if (paths.some((path) => /\/installs\/npm-(?:oh-my-colon3|omc3)\/[^/]+\//.test(path))) {
-    return channel("mise-npm", packageName, "mise-npm");
+  if (paths.some((path) => /\/installs\/npm-oh-my-colon3\/[^/]+\//.test(path))) {
+    return channel("mise-npm", "mise-npm");
   }
   const global = globalCandidate(paths, input.env);
   if (global !== undefined) {
-    const candidate = channel(global.kind, packageName, `${global.kind}:${global.root}`);
+    const candidate = channel(global.kind, `${global.kind}:${global.root}`);
     if (!global.shared || sharedStore === "confirm") return candidate;
-    if (sharedStore === "shim") return devDependency(input, packageName) ?? candidate;
+    if (sharedStore === "shim") return devDependency(input) ?? candidate;
     if (invokedGlobal(input) || confirmedGlobal(input)) return candidate;
-    return devDependency(input, packageName, true) ?? channel("unknown", packageName, `unknown:${real}`);
+    return devDependency(input, true) ?? channel("unknown", `unknown:${real}`);
   }
-  if (input.build === "binary") return channel("binary", packageName, `binary:${real}`);
-  return devDependencyOrUnknown(input, packageName);
+  if (input.build === "binary") return channel("binary", `binary:${real}`);
+  return devDependencyOrUnknown(input);
 }
 
 const ROOT_COMMANDS: Readonly<Record<GlobalKind, string[]>> = {
@@ -285,20 +277,20 @@ function hasCli(folder: string): boolean {
   return existsSync(join(folder, "dist", "cli.js"));
 }
 
-function pnpm11Folders(root: string, packageName: string): string[] {
+function pnpm11Folders(root: string): string[] {
   let entries: string[];
   try {
     entries = readdirSync(root);
   } catch {
     return [];
   }
-  return entries.sort().map((entry) => join(root, entry, "node_modules", packageName)).filter(hasCli);
+  return entries.sort().map((entry) => join(root, entry, "node_modules", PACKAGE_NAME)).filter(hasCli);
 }
 
 // The global package folders that the manager reports and that hold dist/cli.js: first `<root>/<package>`,
 // then the pnpm 11 folders `<root>/<dir>/node_modules/<package>`. `<dir>` can have the package name, so a
 // folder counts only when its dist/cli.js exists. Undefined when the command fails.
-async function globalPackageFolders(kind: GlobalKind, packageName: string, run: RunCommand): Promise<{ direct?: string; pnpm11: string[] } | undefined> {
+async function globalPackageFolders(kind: GlobalKind, run: RunCommand): Promise<{ direct?: string; pnpm11: string[] } | undefined> {
   let result: { code: number; stdout: string };
   try {
     result = await run(ROOT_COMMANDS[kind], {});
@@ -312,19 +304,19 @@ async function globalPackageFolders(kind: GlobalKind, packageName: string, run: 
     dir = / node_modules \([^)]*\)$/.exec(first) === null ? undefined : join(first.replace(/ node_modules \([^)]*\)$/, ""), "node_modules");
   }
   if (dir === undefined) return undefined;
-  const direct = join(dir, packageName);
-  return { direct: hasCli(direct) ? direct : undefined, pnpm11: kind === "pnpm-global" ? pnpm11Folders(first, packageName) : [] };
+  const direct = join(dir, PACKAGE_NAME);
+  return { direct: hasCli(direct) ? direct : undefined, pnpm11: kind === "pnpm-global" ? pnpm11Folders(first) : [] };
 }
 
 // Runs only in omc3 update. A global candidate stays only when its manager reports the same CLI file;
 // else detection continues at rule 6.
 export async function confirmChannel(found: Channel, input: ChannelInput, run: RunCommand): Promise<Channel> {
   if (!isGlobal(found.kind)) return found;
-  const reported = await globalPackageFolders(found.kind, found.packageName, run);
+  const reported = await globalPackageFolders(found.kind, run);
   const folders = reported === undefined ? [] : [reported.direct ?? [], reported.pnpm11].flat();
   const real = realOrSelf(input.cliPath);
   if (folders.some((folder) => realOrSelf(join(folder, "dist", "cli.js")) === real)) return found;
-  return devDependencyOrUnknown(input, found.packageName);
+  return devDependencyOrUnknown(input);
 }
 
 function installTable(version: string): string {
@@ -351,14 +343,14 @@ const DEV_COMMANDS: Readonly<Record<NonNullable<Channel["packageManager"]>, stri
 // The project's own omc3, through its package manager. The shim can still name the old CLI file after the
 // update, such as an old folder of the shared pnpm store, so the sync after a dependency update avoids it.
 const EXEC_COMMANDS: Readonly<Record<NonNullable<Channel["packageManager"]>, string>> = {
-  npm: "npx omc3",
+  npm: "npx oh-my-colon3",
   pnpm: "pnpm exec omc3",
-  bun: "bunx omc3",
+  bun: "bunx oh-my-colon3",
   yarn: "yarn omc3",
 };
 
 function runAction(channel: Channel, version: string): Command | undefined {
-  const spec = `${channel.packageName}@${version}`;
+  const spec = `${PACKAGE_NAME}@${version}`;
   switch (channel.kind) {
     case "npm-global":
       return { argv: ["npm", "install", "-g", spec], display: `npm install -g ${spec}` };
@@ -382,7 +374,7 @@ function hintText(channel: Channel, version: string, cliPath: string): string {
       return "update the clone with git pull and bun install, then run omc3 update --skills-only";
     case "dev-dependency": {
       const manager = channel.packageManager ?? "npm";
-      return `run ${DEV_COMMANDS[manager]} ${channel.packageName}@${version} in ${channel.projectRoot}, then run ${EXEC_COMMANDS[manager]} update --skills-only --project there`;
+      return `run ${DEV_COMMANDS[manager]} ${PACKAGE_NAME}@${version} in ${channel.projectRoot}, then run ${EXEC_COMMANDS[manager]} update --skills-only --project there`;
     }
     case "binary":
       return `download the release binary from ${RELEASES_URL}, or install with mise use -g ${MISE_GITHUB_TOOL}@${version}`;
@@ -410,17 +402,17 @@ export function updateAction(channel: Channel, version: string): UpdateAction {
 // runs omc3 now, so a machine with only Bun does not go through the `#!/usr/bin/env node` bin.
 export async function newCliCommand(channel: Channel, version: string, run: RunCommand): Promise<string[]> {
   if (isGlobal(channel.kind)) {
-    const reported = await globalPackageFolders(channel.kind, channel.packageName, run);
+    const reported = await globalPackageFolders(channel.kind, run);
     const folders = reported === undefined ? [] : [reported.direct ?? [], reported.pnpm11].flat();
     const folder = folders.find((candidate) => readPackageJson(join(candidate, "package.json"))?.version === version);
     if (folder === undefined) {
       const shown = folders.length === 0 ? "no folder" : folders.join(", ");
-      throw new Omc3Error("update_new_cli", `the update finished, but ${ROOT_COMMANDS[channel.kind].join(" ")} shows no ${channel.packageName}@${version} (folders: ${shown})`);
+      throw new Omc3Error("update_new_cli", `the update finished, but ${ROOT_COMMANDS[channel.kind].join(" ")} shows no ${PACKAGE_NAME}@${version} (folders: ${shown})`);
     }
     return [process.execPath, join(folder, "dist", "cli.js")];
   }
   if (channel.kind === "mise-github") return ["mise", "exec", `${MISE_GITHUB_TOOL}@${version}`, "--", "omc3"];
-  if (channel.kind === "mise-npm") return ["mise", "exec", `npm:${channel.packageName}@${version}`, "--", "omc3"];
+  if (channel.kind === "mise-npm") return ["mise", "exec", `npm:${PACKAGE_NAME}@${version}`, "--", "omc3"];
   if (channel.kind === "one-shot" && channel.projectRoot !== undefined) return [projectShimPath(channel.projectRoot)];
   return channel.kind === "binary" || process.argv[1] === undefined ? [process.execPath] : [process.execPath, process.argv[1]];
 }

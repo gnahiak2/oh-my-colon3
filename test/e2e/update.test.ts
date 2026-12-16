@@ -72,7 +72,7 @@ test("global npm oh-my-colon3 install of A updates to B with --yes: CLI, user sk
   }
 }, LONG);
 
-test("npx omc3@A install --project, then .omc3/bin/omc3 update --yes pins the shim to B", async () => {
+test("npx oh-my-colon3@A install --project, then .omc3/bin/omc3 update --yes pins the shim to B", async () => {
   const tool = tools();
   const reg = await releaseRegistry("u6-oneshot-", tool, { next: true });
   const A = reg.version;
@@ -80,12 +80,12 @@ test("npx omc3@A install --project, then .omc3/bin/omc3 update --yes pins the sh
   const env = reg.env("oneshot", tool.nodePath);
   const project = join(reg.root, "project");
   gitRepo(env.HOME!, project);
-  await run(tool.npx, ["--yes", `omc3@${A}`, "install", "--project", "--yes"], project, env);
+  await run(tool.npx, ["--yes", `oh-my-colon3@${A}`, "install", "--project", "--yes"], project, env);
   const shim = join(project, ".omc3", "bin", "omc3");
-  assert.ok(readFileSync(shim, "utf8").split("\n").includes(`exec npx --yes omc3@${A} "$@"`), "shim must pin A");
+  assert.ok(readFileSync(shim, "utf8").split("\n").includes(`exec npx --yes oh-my-colon3@${A} "$@"`), "shim must pin A");
   const out = await run(shim, ["update", "--yes"], project, env);
   const text = readFileSync(shim, "utf8");
-  assert.ok(text.split("\n").includes(`exec npx --yes omc3@${B} "$@"`), `shim must pin B; shim is:\n${text}`);
+  assert.ok(text.split("\n").includes(`exec npx --yes oh-my-colon3@${B} "$@"`), `shim must pin B; shim is:\n${text}`);
   assert.equal(lastLine(await run(shim, ["--version"], project, env)), B, "shim --version must print B");
   for (const file of [join(project, ".agents", "skills", "omc3-setup", "SKILL.md"), join(project, ".claude", "skills", "omc3-setup", "SKILL.md")]) {
     assert.ok(readFileSync(file, "utf8").includes(`This line exists only in the e2e update build ${B}.`), `${file} must have the B line`);
