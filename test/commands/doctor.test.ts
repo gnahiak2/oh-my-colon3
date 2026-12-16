@@ -169,3 +169,23 @@ test("doctor roles check runs only with --capabilities: PASS, WARN, FAIL", async
   assert.equal(failed.get("roles").status, "FAIL");
   assert.equal(failed.code, 1);
 });
+
+test("doctor harnesses check: WARN for one driver without a reviewer, INFO for other effects, exit 0", async () => {
+  const project = makeProject();
+  project.projectConfig('{ "version": 1, "harnesses": ["claudeAgent"] }\n');
+  const warned = await doctor(project);
+  assert.equal(warned.get("harnesses").status, "WARN");
+  assert.match(warned.get("harnesses").message, /^claudeAgent only; main thread driver claudeAgent: /);
+  assert.match(warned.get("harnesses").message, /omc3-ulw stops at its review step/);
+  assert.equal(warned.code, 0);
+  assert.equal(warned.report.ok, true);
+
+  project.projectConfig('{ "version": 1, "harnesses": ["opencode"] }\n');
+  const info = await doctor(project);
+  assert.equal(info.get("harnesses").status, "INFO");
+  assert.match(info.get("harnesses").message, /^opencode only; design and ui: unavailable with the detected harnesses$/);
+  assert.equal(info.code, 0);
+
+  project.projectConfig('{ "version": 1, "harnesses": ["claudeAgent", "codex"] }\n');
+  assert.equal((await doctor(project)).get("harnesses").status, "PASS");
+});

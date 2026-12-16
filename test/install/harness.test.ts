@@ -2,6 +2,9 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { DEFAULT_CONFIG } from "../../src/config/defaults.ts";
+import { harnessEffects } from "../../src/install/harness.ts";
+import type { RoleConfig, Workflow } from "../../src/types.ts";
 import { childEnv, spawnOmc3, tempDir, writeFile } from "../helpers.ts";
 
 function codexOnlyMachine() {
@@ -62,4 +65,66 @@ test("e2e U3: detect and write flow", () => {
   assert.equal(roles.code, 0, roles.stderr);
   assert.equal(roles.stderr, "");
   assert.match(roles.stdout, /^writing\s+\S+\s+claudeAgent\//m);
+});
+
+function defaultWorkflow(): Workflow {
+  return structuredClone(DEFAULT_CONFIG.profiles.normal?.workflow) as Workflow;
+}
+
+function opencodeRoles(): Record<string, RoleConfig> {
+  const roles = structuredClone(DEFAULT_CONFIG.roles);
+  const candidate = { provider: "opencode", driver: "opencode", model: "deepseek-v4" };
+  for (const name of ["review", "oracle", "plan-review"]) {
+    const role = roles[name];
+    if (role !== undefined) role.chain = [candidate];
+  }
+  return roles;
+}
+
+test("harnessEffects warns when claudeAgent has no reviewer from another family", () => {
+  const effects = harnessEffects(["claudeAgent"]);
+  assert.equal(effects.length, 1);
+  const effect = effects[0] ?? "";
+  assert.match(effect, /main thread driver claudeAgent/);
+  assert.match(effect, /review, oracle, and plan-review have no candidate outside family claudeAgent/);
+  assert.match(effect, /omc3-ulw stops at its review step/);
+  assert.match(effect, /omc3-plan stops at its plan review/);
+  assert.match(effect, /Add a review candidate from another provider/);
+  assert.match(effect, /docs\/configuration\.md#review-with-one-harness/);
+  assert.doesNotMatch(effect, /same family reviews/);
+});
+
+test("harnessEffects does not warn when both default harnesses are enabled", () => {
+  assert.deepEqual(harnessEffects(["claudeAgent", "codex"]), []);
+});
+
+test("harnessEffects does not warn for claudeAgent when an opencode chain is listed", () => {
+  assert.deepEqual(harnessEffects(["claudeAgent", "opencode"], opencodeRoles()), []);
+});
+
+test("harnessEffects warns when only codex has no reviewer from another family", () => {
+  const effects = harnessEffects(["codex"]);
+  assert.equal(effects.length, 1);
+  const effect = effects[0] ?? "";
+  assert.match(effect, /main thread driver codex/);
+  assert.match(effect, /review, oracle, and plan-review have no candidate outside family codex/);
+});
+
+test("harnessEffects does not warn about build review when build.review and build.oracle are off", () => {
+  const workflow = defaultWorkflow();
+  workflow.plan.review = "one";
+  workflow.build.review = "off";
+  workflow.build.oracle = "off";
+  assert.deepEqual(harnessEffects(["claudeAgent"], DEFAULT_CONFIG.roles, workflow), []);
+});
+
+test("harnessEffects still warns for strict plan review when build review and oracle are off", () => {
+  const workflow = defaultWorkflow();
+  workflow.build.review = "off";
+  workflow.build.oracle = "off";
+  const effects = harnessEffects(["claudeAgent"], DEFAULT_CONFIG.roles, workflow);
+  assert.equal(effects.length, 1);
+  const effect = effects[0] ?? "";
+  assert.match(effect, /plan-review has no candidate outside family claudeAgent/);
+  assert.doesNotMatch(effect, /review, oracle/);
 });

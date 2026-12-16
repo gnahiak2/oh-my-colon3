@@ -35,7 +35,7 @@ This comes from omp model roles and OmO categories. It matters more in :3 Code t
 
 ### Reviewers come from the other family
 
-The `plan-review`, `review`, and `oracle` roles are cross-family. The skill passes the worker's provider to `omc3 brief --against`, and the CLI tries the candidates of the other family first. A reviewer from another family misses fewer of the worker's blind spots. The owner chose this rule. When the other family is not available, the same family reviews, because a review from the same family is better than no review. The family is the driver, so a driver that runs models of several vendors (Cursor, OpenCode) counts as its own family.
+The `plan-review`, `review`, and `oracle` roles are cross-family. The skill passes the worker's provider to `omc3 brief --against`, and the CLI tries the candidates of the other family first. A reviewer from another family misses fewer of the worker's blind spots. The owner chose this rule. When the other family is not available, plain cross-family dispatches fall back to the same family. The strict reviews do not: `omc3-ulw` stops at its review step, and `omc3-plan` stops when `plan.review` is `two-families`, so a config with one harness needs a candidate from another driver family to review, such as OpenCode ([Review with one harness](configuration.md#review-with-one-harness)). The family is the driver, so a driver that runs models of several vendors (Cursor, OpenCode) counts as its own family.
 
 The main thread knows its own family from `t3_thread_configure`, so it passes that family to `--against`. An earlier `--against auto` read the worker from the ledger; it went with the ledger.
 

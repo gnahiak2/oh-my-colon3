@@ -22,7 +22,7 @@ Check each requirement on the user's machine. Ask the user about the items that 
 Tell the user what one provider family costs them:
 
 - With both Claude and GPT, `plan-review`, `review`, and `oracle` come from the family that did not do the work. This is cross-family review.
-- With one family, the same family reviews its own work.
+- With one family, plain routing can fall back to the same family, but `omc3-ulw` stops at its review step and `omc3-plan` stops when `plan.review` is `two-families`. To review with one default harness, add a provider from another driver family such as OpenCode ([Review with one harness](../configuration.md#review-with-one-harness)).
 - `design` prefers Claude Fable and falls back to Astra. `ui` prefers Claude Fable and falls back to Astra. Older pins keep their chains. A UI unit can implement the task requirements directly, with no design spec or design tool.
 
 The install in step 4 detects which of the two harnesses can run, and fits the new config to them.
@@ -122,7 +122,7 @@ First, show the plan and write nothing:
 omc3 install --project --dry-run
 ```
 
-Read the `Harnesses` section of the plan to the user. It lists `claudeAgent` and `codex` as `detected` or `not detected`. When one is missing, it shows the `"harnesses"` value that the new config gets and its effect, such as `cross-family review: the same family reviews`. When a harness is missing that the user expected, stop, and help the user sign in to it or enable it in :3 Code before you apply the plan.
+Read the `Harnesses` section of the plan to the user. It lists `claudeAgent` and `codex` as `detected` or `not detected`. When one is missing, it shows the `"harnesses"` value that the new config gets and its effect, such as `main thread driver codex: review, oracle, and plan-review have no candidate outside family codex; omc3-ulw stops at its review step and omc3-plan stops at its plan review. Add a review candidate from another provider to the affected role chains and list its driver in "harnesses"; see https://github.com/gnahiak2/oh-my-colon3/blob/main/docs/configuration.md#review-with-one-harness.` When a harness is missing that the user expected, stop, and help the user sign in to it or enable it in :3 Code before you apply the plan.
 
 Then apply it. Without a terminal, the install does not ask. It prints `Re-run with --yes to apply.` and changes nothing, so pass `--yes` only after the user agrees with the plan:
 
@@ -162,7 +162,7 @@ The `worktree` line is often `WARN` or `INFO` on the first install. The worktree
 
 A `WARN  hooks` line means an earlier install left the retired Claude prompt hook. Run the install with `--yes` again, or `omc3 update`, to remove it.
 
-An `INFO  harnesses` line, such as `codex only; cross-family review: the same family reviews`, means that the config skips one harness. Tell the user the effect.
+A `WARN  harnesses` line, such as `codex only; main thread driver codex: ...`, means that the config skips one harness and has no reviewer from another family for the strict cross-family roles. Tell the user the effect and how to add a provider such as OpenCode ([Review with one harness](../configuration.md#review-with-one-harness)).
 
 A `WARN  t3` line means doctor found no :3 Code settings file: `... settings.json does not exist; is :3 Code installed?`. The install itself is fine. Ask the user if :3 Code is installed. If :3 Code keeps its data in another place, set `COLON3CODE_HOME` to that directory and run doctor again.
 

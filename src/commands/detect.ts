@@ -7,6 +7,7 @@ import {
   detectHarnesses,
   formatHarnessLine,
   formatHarnessValue,
+  harnessContext,
   harnessEffects,
 } from "../install/harness.ts";
 import type { CommandRun, HarnessReport } from "../types.ts";
@@ -82,7 +83,8 @@ export const run: CommandRun = async (ctx) => {
   const changed = !none && JSON.stringify(current) !== JSON.stringify(wanted);
   const overriddenBy =
     changed && target.scope === "user" && project?.layer.harnesses !== undefined ? project : undefined;
-  const effects = harnessEffects(report.recommended, mergeConfigLayers(layers, await activeDefaults(ctx)).config.roles);
+  const context = harnessContext(mergeConfigLayers(layers, await activeDefaults(ctx)).config);
+  const effects = harnessEffects(report.recommended, context.roles, context.workflow);
 
   if (!json) {
     for (const harness of report.harnesses) ctx.stdout(formatHarnessLine(harness));

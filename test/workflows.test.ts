@@ -17,6 +17,7 @@ const SHIPPED: Record<string, string> = {
   "omc3-ulw@6 omc3-code-review@6 omc3-reproduce@2 omc3-fix@4 omc3-triage@5 omc3-pr-review@5 omc3-climb@4": "1a7f9672479841552c5efd2a2ea9d0cad5e588d16868241a3599ef576a295a3f",
   "omc3-ulw@7 omc3-code-review@7 omc3-reproduce@3 omc3-fix@5 omc3-triage@6 omc3-pr-review@6 omc3-climb@5": "cfb03176e80b582953ed1b5ec57d72b0a9e69c582e826f5caff36cf22ac5e4eb",
   "omc3-ulw@8 omc3-code-review@8 omc3-reproduce@4 omc3-fix@6 omc3-triage@7 omc3-pr-review@7 omc3-climb@6": "636a0ac941ee4a87af56f1484c2cc751a5477d771f3e8af5e1b230bd1ef9cf75",
+  "omc3-ulw@9 omc3-code-review@9 omc3-reproduce@5 omc3-fix@7 omc3-triage@8 omc3-pr-review@8 omc3-climb@7": "fda769b2f0b0a9799fbeb3ad22c536367fbc667435cb92c7ebc1f9f67160b65e",
 };
 
 test("workflows/omc3.ts raises a workflow version whenever its text changes", () => {
@@ -211,6 +212,34 @@ test("capMessage keeps a thread message under the :3 Code size limit and points 
   const oneLine = rules.capMessage(`run r1: ${"y".repeat(130_000)}`, "r1", "/app/my t3");
   assert.ok(oneLine.length <= 100_000, "a long first line is cut to fit");
   assert.match(oneLine, /\.\.\.\n\nThe full message is too long to send\. Read the result with: \/app\/my t3 workflow show r1 --json$/);
+});
+
+test("plural counts fixes and QA runs with the right singular and plural", () => {
+  assert.equal(rules.plural(0, "fix"), "0 fixes");
+  assert.equal(rules.plural(1, "fix"), "1 fix");
+  assert.equal(rules.plural(2, "fix"), "2 fixes");
+  assert.equal(rules.plural(0, "run"), "0 runs");
+  assert.equal(rules.plural(1, "run"), "1 run");
+  assert.equal(rules.plural(2, "run"), "2 runs");
+});
+
+test("normalizeFixes drops empty and bare none answers but keeps a real sentence", () => {
+  const sentence = "None of the callers handled null; added a guard";
+  assert.deepEqual(
+    rules.normalizeFixes(["", "  ", "none", "None.", "N/A", "n/a!", "No fixes", "no fixes.", "nothing", "Nothing...", " Added a guard. ", sentence]),
+    ["Added a guard.", sentence],
+  );
+});
+
+test("agentFailure tells the owner to add an unregistered project and leaves one full stop to the caller", () => {
+  const reason = "the agent could not be started: No project is registered at /work/app.";
+  assert.equal(
+    rules.agentFailure(reason),
+    'the agent could not be started: No project is registered at /work/app. Add the folder as a :3 Code project with t3_project_create (title, workspaceRoot) or "$T3CLI" project add /work/app, then start a new run',
+  );
+  assert.doesNotMatch(rules.agentFailure(reason), /\.\.$/);
+  assert.equal(rules.agentFailure("the agent's turn timed out."), "the agent's turn timed out");
+  assert.equal(rules.agentFailure(""), "");
 });
 
 test("t3CommandOf finds the t3 of :3 Code and never takes the names of T3 Code", () => {

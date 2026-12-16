@@ -30,7 +30,7 @@ import {
   shimPaths,
 } from "./project.ts";
 import { worktreeSummary } from "../worktree/check.ts";
-import { DEFAULT_HARNESSES, harnessEffects } from "./harness.ts";
+import { DEFAULT_HARNESSES, harnessContext, harnessEffectDetails } from "./harness.ts";
 import { classifySkill, isLinkToSource, isManagedDir, listBundledSkills } from "./skills.ts";
 import { planWorkflows, t3Workflows } from "./workflows.ts";
 import type { BundledSkill } from "./skills.ts";
@@ -100,11 +100,16 @@ export function checkDefaults({ defaults }: Pick<LoadedConfig, "defaults">): Doc
 }
 
 export function checkHarnesses({ config }: Pick<LoadedConfig, "config">): DoctorCheck {
-  const harnesses = config.harnesses;
-  if (harnesses === undefined) return check("harnesses", "PASS", DEFAULT_HARNESSES.join(", "));
-  const list = harnesses.join(", ");
-  const effects = harnessEffects(harnesses, config.roles);
-  if (effects.length > 0) return check("harnesses", "INFO", `${list} only; ${effects.join("; ")}`);
+  const context = harnessContext(config);
+  const effects = harnessEffectDetails(config.harnesses, context.roles, context.workflow);
+  const messages = effects.map((effect) => effect.message).join("; ");
+  const crossFamily = effects.some((effect) => effect.kind === "cross-family");
+  if (config.harnesses === undefined) {
+    if (!crossFamily) return check("harnesses", "PASS", DEFAULT_HARNESSES.join(", "));
+    return check("harnesses", "WARN", `${DEFAULT_HARNESSES.join(", ")}; ${messages}`);
+  }
+  const list = config.harnesses.join(", ");
+  if (effects.length > 0) return check("harnesses", crossFamily ? "WARN" : "INFO", `${list} only; ${messages}`);
   return check("harnesses", "PASS", list);
 }
 

@@ -20,14 +20,14 @@ import {
   userConfigPath,
 } from "../paths.ts";
 import { loadConfig } from "../config/load.ts";
-import type { Capabilities, CliContext, HarnessReport } from "../types.ts";
+import type { Capabilities, CliContext, HarnessReport, RoleConfig, Workflow } from "../types.ts";
 import { Omc3Error, usageError } from "../util/errors.ts";
 import { errorCode, hashDir, isSymlink, lstatIfExists, pathExists, readFileIfExists, realOrSelf } from "../util/fs.ts";
 import { plural } from "../util/output.ts";
 import { planHookRemoval } from "./claudeHook.ts";
 import type { HookChange } from "./claudeHook.ts";
 import { projectWriteTarget, resolveReal } from "./fsops.ts";
-import { allDetected, DEFAULT_HARNESSES, detectHarnesses, formatHarnessLine, formatHarnessValue, harnessEffects } from "./harness.ts";
+import { allDetected, DEFAULT_HARNESSES, detectHarnesses, formatHarnessLine, formatHarnessValue, harnessContext, harnessEffects } from "./harness.ts";
 import { classifyLink, planLinks } from "./links.ts";
 import type { LinkRoot, LinkRootName, SkippedRoot } from "./links.ts";
 import { manifestText, readManifest, rebaseManifest } from "./manifest.ts";
@@ -93,6 +93,8 @@ export interface ConfigStep {
 export interface HarnessStep {
   report: HarnessReport;
   hint?: string; // the existing config's effective harnesses differ from the recommendation
+  roles: Record<string, RoleConfig>;
+  workflow: Workflow;
 }
 
 export interface HookStep extends Omit<HookChange, "action"> {
@@ -553,14 +555,17 @@ function sameDrivers(a: readonly string[], b: readonly string[]): boolean {
 // is never edited; the step only says when its effective value differs from the recommendation.
 async function planHarnesses(ctx: CliContext, config: ConfigStep, capabilities?: Capabilities): Promise<HarnessStep> {
   const report = await detectHarnesses({ env: ctx.env, homedir: ctx.homedir, capabilities });
+  const loaded = await loadConfig(ctx);
+  const context = harnessContext(loaded.config);
+  const step: HarnessStep = { report, ...context };
   if (config.action === "create") {
     if (!allDetected(report) && report.recommended.length > 0) config.harnesses = report.recommended;
-    return { report };
+    return step;
   }
-  const effective = (await loadConfig(ctx)).config.harnesses ?? DEFAULT_HARNESSES;
+  const effective = loaded.config.harnesses ?? DEFAULT_HARNESSES;
   return sameDrivers(effective, report.recommended) || report.recommended.length === 0
-    ? { report }
-    : { report, hint: "run omc3 detect --write" };
+    ? step
+    : { ...step, hint: "run omc3 detect --write" };
 }
 
 export async function buildInstallPlan(ctx: CliContext, options: InstallOptions): Promise<InstallPlan> {
@@ -1111,7 +1116,7 @@ function renderHarnesses(step: HarnessStep, config: ConfigStep): string {
   for (const harness of report.harnesses) text += `    ${formatHarnessLine(harness)}`;
   if (config.harnesses !== undefined) {
     text += `    the starter config gets "harnesses": ${formatHarnessValue(config.harnesses)}\n`;
-    for (const effect of harnessEffects(config.harnesses)) text += `    ${effect}\n`;
+    for (const effect of harnessEffects(config.harnesses, step.roles, step.workflow)) text += `    ${effect}\n`;
   }
   if (report.recommended.length === 0) text += "    no harness detected; sign in to Claude Code or Codex, then run omc3 detect\n";
   if (step.hint !== undefined) {

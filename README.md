@@ -69,7 +69,7 @@ Do not use omc3 in these cases:
 ## Requirements
 
 - The latest [:3 Code](https://github.com/SouthbagHQ/colon3code) release. omc3 is tested only on the latest release.
-- Claude Code, Codex, or both, enabled in :3 Code under **Settings** > **Providers**. Design and UI tasks can run with either provider.
+- Claude Code, Codex, or both, enabled in :3 Code under **Settings** > **Providers**. One provider runs design and UI tasks, but `omc3-ulw` and two-family plan reviews need a reviewer from another driver family: enable both Claude Code and Codex, or add a provider such as OpenCode to the review roles ([Review with one harness](docs/configuration.md#review-with-one-harness)).
 - git.
 - Node 22 or later for the npm package. Use a patched supported release: 22.23.4 or 24.22.1 LTS. A clone needs Bun 1.4.4, which `mise install` provides.
 - [Bun 1.4.4](https://bun.com/blog/bun-v1.4.4) blocks the compromised emSign intermediate keys. Rebuild release binaries with this version to include the fix.

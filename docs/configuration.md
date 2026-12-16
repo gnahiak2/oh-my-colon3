@@ -47,7 +47,7 @@ The table shows the current defaults. The fallback runs when :3 Code refuses the
 
 The `plan` role was removed, because the main thread writes every plan itself. The `grill` role was removed, because `omc3-plan` now runs the stress test of a goal in the main thread. The `guardrail` role was removed with the `review.guardrails` extra, because it only wrote proposals that nothing applied. A config file that still sets `roles.plan`, `roles.grill`, or `roles.guardrail` loads with the warning `roles.<name> is no longer used; remove it`.
 
-`plan-review`, `review`, and `oracle` are cross-family roles. The reviewer comes from the model family that did not do the work. GPT reviews Claude work: GPT-6.2-Astra in `plan-review`, and GPT-6.2-Sol in `review` and `oracle`. Claude reviews GPT work: Claude Fable 5.2 in `plan-review` and `oracle`, and Claude Opus 5.5 in `review`. The skills pass the worker to `omc3 brief --against`, and the CLI puts the candidates of the other family first. When the other family is not available, the same family reviews. A build oracle uses the family that did not do most of the implementation. A review oracle uses the family that did not do most of the reviews.
+`plan-review`, `review`, and `oracle` are cross-family roles. The reviewer comes from the model family that did not do the work. GPT reviews Claude work: GPT-6.2-Astra in `plan-review`, and GPT-6.2-Sol in `review` and `oracle`. Claude reviews GPT work: Claude Fable 5.2 in `plan-review` and `oracle`, and Claude Opus 5.5 in `review`. The skills pass the worker to `omc3 brief --against`, and the CLI puts the candidates of the other family first. When the other family is not available, plain routing falls back to the same family. The strict cross-family reviews do not fall back: `omc3-ulw` stops at its review step when no candidate outside the main thread's family is left, and `omc3-plan` stops when `plan.review` is `two-families`. [Review with one harness](#review-with-one-harness) shows how to add another provider. A build oracle uses the family that did not do most of the implementation. A review oracle uses the family that did not do most of the reviews.
 
 Claude models run on the `claudeAgent` driver, and GPT models run on the `codex` driver. Each default candidate also names the :3 Code built-in provider instance of its driver. :3 Code checks a named instance again before it refuses it. A target with only a driver can fail because of an old provider snapshot.
 
@@ -59,7 +59,7 @@ Run `omc3 roles` to see how each role resolves with your config.
 
 ## Change a role
 
-This example turns off cross-family review. After the change, `review` always starts on GPT-6.2-Sol and falls back to Claude Opus 5.5, also when GPT made the change.
+This example turns off cross-family review. After the change, `review` always starts on GPT-6.2-Sol and falls back to Claude Opus 5.5, also when GPT made the change. It does not add a reviewer when only one harness is enabled; that case needs a candidate from another driver family (see [Review with one harness](#review-with-one-harness)).
 
 ```jsonc
 {
@@ -297,7 +297,7 @@ The default chains use two harnesses: Claude Code, on the `claudeAgent` driver, 
 }
 ```
 
-With this value, `omc3 roles` marks each Claude candidate as `harness claudeAgent is not enabled (harnesses: codex); run omc3 detect`, and the next candidate runs. `design` and `ui` fall back to GPT-6.2-Sol. The cross-family roles review with the same family. Without the key, omc3 uses every candidate. The key holds 1 to 10 driver kinds, and a project value replaces the user value as a whole.
+With this value, `omc3 roles` marks each Claude candidate as `harness claudeAgent is not enabled (harnesses: codex); run omc3 detect`, and the next candidate runs. `design` and `ui` fall back to GPT-6.2-Sol. Plain cross-family routing falls back to the same family, but `omc3-ulw` stops at its review step and `omc3-plan` stops when `plan.review` is `two-families`. See [Review with one harness](#review-with-one-harness). Without the key, omc3 uses every candidate. The key holds 1 to 10 driver kinds, and a project value replaces the user value as a whole.
 
 You do not have to write the key yourself. When `omc3 install` creates a config file, it detects the harnesses, shows the result in its plan, and writes the key only when a harness is missing. `omc3 detect` runs the same check at any time. `--project` or `--user` picks the config file to compare with or change. Without a flag, omc3 uses the project config when it exists, else the user config. `--write` changes only a file that exists, so run `omc3 init` or `omc3 config init` first. The sample uses the project config:
 
@@ -311,7 +311,7 @@ omc3 detect --write --project
 claudeAgent  not detected  :3 Code disabled, claude not on PATH
 codex        detected  :3 Code enabled, /usr/local/bin/codex
 recommended: harnesses ["codex"]
-cross-family review: the same family reviews
+main thread driver codex: review, oracle, and plan-review have no candidate outside family codex; omc3-ulw stops at its review step and omc3-plan stops at its plan review. Add a review candidate from another provider to the affected role chains and list its driver in "harnesses"; see https://github.com/gnahiak2/oh-my-colon3/blob/main/docs/configuration.md#review-with-one-harness.
 <project>/.omc3/config.jsonc: harnesses none -> ["codex"]
 run omc3 detect --write to apply
 ```
@@ -319,6 +319,39 @@ run omc3 detect --write to apply
 A harness is detected when :3 Code does not disable it in `~/.colon3code/userdata/settings.json` (or `$COLON3CODE_HOME/userdata/settings.json`) and its executable, `claude` or `codex`, is on `PATH`. omc3 does not read :3 Code's settings per project, so it can miss a harness that :3 Code turns on for one project only. An agent in a :3 Code thread saves the result of the :3 Code tool `orchestrator_capabilities` to a temp file and passes it with `--capabilities <file>`. Then a harness is detected when :3 Code has a provider of its driver that can run child tasks.
 
 `--write` changes only the `harnesses` key of one file, with the file rule described above. `--dry-run` previews the change, and `--yes` accepts without a prompt. When every harness is detected, it removes the key. One case keeps the key: the file is the project config, and the user config sets a `harnesses` value that leaves out a detected harness. Then the project config gets the full list, so that it overrides the user value. `omc3 doctor` prints a `harnesses` line with the effective value.
+
+## Review with one harness
+
+If you use only one default harness, such as Claude Code on `claudeAgent`, the cross-family roles have no candidate outside that family once the other driver is filtered out. Plain routing without `--strict` can fall back to the same family, but the strict reviews cannot: `omc3-ulw` stops at its review step, and `omc3-plan` stops when `plan.review` is `two-families`.
+
+Add a provider from another driver family, such as OpenCode, to the cross-family roles and list its driver in `"harnesses"`. A candidate with `"provider": "opencode"` and `"driver": "opencode"` has family `opencode`, so it can review Claude work. The model id must be one that your OpenCode provider lists. Run the omc3 skills from a Claude Code thread in this example; a main thread on OpenCode would need a reviewer from a third family.
+
+```jsonc
+{
+  "$schema": "https://raw.githubusercontent.com/gnahiak2/oh-my-colon3/main/schema/omc3.schema.json",
+  "version": 1,
+  "harnesses": ["claudeAgent", "opencode"],
+  "roles": {
+    "plan-review": {
+      "chain": [
+        { "provider": "opencode", "driver": "opencode", "model": "<model id from your OpenCode provider>" }
+      ]
+    },
+    "review": {
+      "chain": [
+        { "provider": "opencode", "driver": "opencode", "model": "<model id from your OpenCode provider>" }
+      ]
+    },
+    "oracle": {
+      "chain": [
+        { "provider": "opencode", "driver": "opencode", "model": "<model id from your OpenCode provider>" }
+      ]
+    }
+  }
+}
+```
+
+With this config, `omc3 doctor` prints no warning for `claudeAgent`, and `omc3-ulw` can review and run the oracle through the OpenCode provider. If a profile turns off `workflow.build.review` and `workflow.build.oracle`, only the plan review still needs a candidate from another family.
 
 ## Move a `roles.test` override
 

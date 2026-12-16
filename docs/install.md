@@ -150,10 +150,10 @@ Harnesses (:3 Code settings and PATH):
     claudeAgent  not detected  :3 Code disabled, claude not on PATH
     codex        detected  :3 Code enabled, /usr/local/bin/codex
     the starter config gets "harnesses": ["codex"]
-    cross-family review: the same family reviews
+    main thread driver codex: review, oracle, and plan-review have no candidate outside family codex; omc3-ulw stops at its review step and omc3-plan stops at its plan review. Add a review candidate from another provider to the affected role chains and list its driver in "harnesses"; see https://github.com/gnahiak2/oh-my-colon3/blob/main/docs/configuration.md#review-with-one-harness.
 ```
 
-When the install creates the config and one harness is missing, the new config gets the `"harnesses"` key with the harnesses that it found. omc3 then skips the models of the missing harness. The install writes the key only when you confirm the plan. When the config already exists, the install does not change it. It prints the result and, when the config does not match it, the hint `run omc3 detect --write`. [Match the harnesses on your machine](configuration.md#match-the-harnesses-on-your-machine) explains the key and `omc3 detect`.
+When the install creates the config and one harness is missing, the new config gets the `"harnesses"` key with the harnesses that it found. omc3 then skips the models of the missing harness. That config has no candidate from another family for the strict cross-family reviews, so `omc3-ulw` stops at its review step and a two-family `omc3-plan` review stops; [Review with one harness](configuration.md#review-with-one-harness) shows how to add a provider such as OpenCode. The install writes the key only when you confirm the plan. When the config already exists, the install does not change it. It prints the result and, when the config does not match it, the hint `run omc3 detect --write`. [Match the harnesses on your machine](configuration.md#match-the-harnesses-on-your-machine) explains the key and `omc3 detect`.
 
 omc3 does not read the :3 Code settings of a single project, so the local check can miss a harness that :3 Code turns on for one project only. An agent in a :3 Code thread passes the live provider list instead. It saves the result of the :3 Code tool `orchestrator_capabilities` to a temp file and adds `--capabilities <file>`:
 

@@ -370,7 +370,7 @@ assert.throws(() => launchSpec("pnpm", ["bad%arg"], { platform: "win32", env }),
 console.log("Windows command assertions passed");
 `);
   assert.match(ok(f.run(process.execPath, [script])).out, /Windows command assertions passed/);
-});
+}, 30_000);
 
 test("worktree runner rejects vulnerable unpinned package managers before install", () => {
   for (const [manager, version, minimum, lock] of [

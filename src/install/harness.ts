@@ -3,7 +3,11 @@ import { access, stat } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { colon3codeSettingsPath } from "../paths.ts";
 import { DEFAULT_CONFIG } from "../config/defaults.ts";
-import type { Capabilities, HarnessReport, HarnessStatus, RoleConfig, T3DriverStatus } from "../types.ts";
+import { REPOSITORY_URL } from "../brand.ts";
+import { resolveProfile } from "../profile/resolve.ts";
+import { candidateFamily, configuredDrivers } from "../routing/family.ts";
+import type { Candidate, Capabilities, HarnessReport, HarnessStatus, Omc3Config, RoleConfig, T3DriverStatus, Workflow } from "../types.ts";
+import { Omc3Error } from "../util/errors.ts";
 import { readFileIfExists } from "../util/fs.ts";
 import { isRecord } from "../util/json.ts";
 
@@ -120,18 +124,99 @@ export function allDetected(report: HarnessReport): boolean {
   return report.recommended.length === DEFAULT_HARNESSES.length;
 }
 
-// The effect of a harnesses value on the default roles, one line each.
-export function harnessEffects(harnesses: readonly string[], roles: Record<string, RoleConfig> = DEFAULT_CONFIG.roles): string[] {
-  const effects: string[] = [];
+export interface HarnessContext {
+  roles: Record<string, RoleConfig>;
+  workflow: Workflow;
+}
+
+const DEFAULT_WORKFLOW = DEFAULT_CONFIG.profiles.normal?.workflow as Workflow;
+
+// The effective roles and workflow after the selected profile; root roles and normal workflow when it cannot resolve.
+export function harnessContext(config: Omc3Config): HarnessContext {
+  try {
+    const profile = resolveProfile(config, config.profile);
+    return { roles: profile.roles, workflow: profile.workflow };
+  } catch (error) {
+    if (!(error instanceof Omc3Error)) throw error;
+    return { roles: config.roles, workflow: DEFAULT_WORKFLOW };
+  }
+}
+
+export type HarnessEffectKind = "unavailable" | "cross-family";
+
+export interface HarnessEffect {
+  kind: HarnessEffectKind;
+  message: string;
+}
+
+function formatNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+}
+
+// The effect of a harnesses value, or of no key when undefined, on the effective roles.
+export function harnessEffectDetails(
+  harnesses: readonly string[] | undefined,
+  roles: Record<string, RoleConfig> = DEFAULT_CONFIG.roles,
+  workflow: Pick<Workflow, "plan" | "build"> = DEFAULT_WORKFLOW,
+): HarnessEffect[] {
+  const effects: HarnessEffect[] = [];
+  const filtered = harnesses !== undefined;
+  const allowed = harnesses ?? [];
   const unavailable = ["design", "ui"].filter((name) => {
     const role = roles[name];
-    return role !== undefined && !role.chain.some((entry) => harnesses.includes(entry.driver ?? entry.provider ?? ""));
+    return filtered && role !== undefined && !role.chain.some((entry) => allowed.includes(entry.driver ?? entry.provider ?? ""));
   });
-  if (unavailable.length > 0) effects.push(`${unavailable.join(" and ")}: unavailable with the detected harnesses`);
-  if (DEFAULT_HARNESSES.filter((driver) => harnesses.includes(driver)).length === 1) {
-    effects.push("cross-family review: the same family reviews");
+  if (unavailable.length > 0) {
+    effects.push({ kind: "unavailable", message: `${unavailable.join(" and ")}: unavailable with the detected harnesses` });
+  }
+
+  const drivers = configuredDrivers(roles);
+  // Match resolveRole's harness filter: a candidate with no known driver stays.
+  const isAllowed = (candidate: Candidate): boolean => {
+    if (!filtered) return true;
+    const known = candidate.driver !== undefined
+      ? candidateFamily(candidate, undefined, drivers)
+      : candidate.provider !== undefined ? drivers.get(candidate.provider) : undefined;
+    return known === undefined || allowed.includes(known);
+  };
+  const hasOtherFamily = (name: string, driver: string): boolean => {
+    const role = roles[name];
+    if (role === undefined) return true;
+    return role.chain.some((candidate) => isAllowed(candidate) && candidateFamily(candidate, undefined, drivers) !== driver);
+  };
+  const mainDrivers = DEFAULT_HARNESSES.filter((driver) => !filtered || allowed.includes(driver));
+  for (const driver of mainDrivers) {
+    const missingReview = workflow.build.review !== "off" && !hasOtherFamily("review", driver);
+    const missingOracle = workflow.build.oracle !== "off" && !hasOtherFamily("oracle", driver);
+    const missingPlanReview = workflow.plan.review === "two-families" && !hasOtherFamily("plan-review", driver);
+    const affected: string[] = [];
+    if (missingReview) affected.push("review");
+    if (missingOracle) affected.push("oracle");
+    if (missingPlanReview) affected.push("plan-review");
+    if (affected.length === 0) continue;
+    const stops: string[] = [];
+    if (missingReview || missingOracle) stops.push("omc3-ulw stops at its review step");
+    if (missingPlanReview) stops.push("omc3-plan stops at its plan review");
+    const verb = affected.length === 1 ? "has" : "have";
+    effects.push({
+      kind: "cross-family",
+      message:
+        `main thread driver ${driver}: ${formatNames(affected)} ${verb} no candidate outside family ${driver}; ${stops.join(" and ")}. ` +
+        `Add a review candidate from another provider to the affected role chains and list its driver in "harnesses"; see ${REPOSITORY_URL}/blob/main/docs/configuration.md#review-with-one-harness.`,
+    });
   }
   return effects;
+}
+
+// The effect of a harnesses value on the default roles, one line each.
+export function harnessEffects(
+  harnesses: readonly string[] | undefined,
+  roles: Record<string, RoleConfig> = DEFAULT_CONFIG.roles,
+  workflow: Pick<Workflow, "plan" | "build"> = DEFAULT_WORKFLOW,
+): string[] {
+  return harnessEffectDetails(harnesses, roles, workflow).map((effect) => effect.message);
 }
 
 export function formatHarnessLine(harness: HarnessStatus): string {

@@ -277,7 +277,27 @@ const Finding = Schema.Struct({
   fix: Schema.String,
 });
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export function plural(count: number, word: string): string {
+  if (count === 1) return `1 ${word}`;
+  return `${count} ${word}${/(?:s|x|z|ch|sh)$/.test(word) ? "es" : "s"}`;
+}
+
+// :3 Code cannot start an agent when its project folder is not registered. A failure that names the missing
+// project tells the owner how to add it. The result has no trailing full stop, so the caller adds one once.
+export function agentFailure(reason: string): string {
+  const text = reason.trim().replace(/\.+$/, "").trim();
+  const marker = "No project is registered at ";
+  const at = text.indexOf(marker);
+  if (at < 0) return text;
+  const path = text.slice(at + marker.length).trim();
+  return `${text}. Add the folder as a :3 Code project with t3_project_create (title, workspaceRoot) or "$T3CLI" project add ${path}, then start a new run`;
+}
+
+// Agents sometimes write "none" in a fix list instead of leaving it empty. Drop empty entries and entries that
+// only say none, n/a, no fixes, or nothing, but keep a real sentence such as "None of the callers handled null".
+export function normalizeFixes(fixes: readonly string[]): string[] {
+  return fixes.map((fix) => fix.trim()).filter((fix) => fix !== "" && !/^(?:none|n\/a|no fixes|nothing)[\s.!?,;:]*$/i.test(fix));
+}
 
 const SEVERITY: Record<string, string> = {
   P0: "breaks the build, loses data, or opens a security hole",
@@ -390,7 +410,7 @@ const reviewTask = (input: typeof UlwInput.Type) =>
     `Review the build of plan ${input.plan}. Your worktree starts at the build commit ${input.head}.`,
     `Get the change with \`git diff ${input.base}..${input.head} -- <scope paths>\` and read each changed file in full. Leave \`docs/design/\` out.`,
     "Fix each local finding yourself: a clear fix inside the changed files that agrees with the plan Summary. Run the verify commands that cover the fix, then commit the fixes in your worktree.",
-    "Report every other finding with its fix. List your fixes under fixes, and give `git rev-parse HEAD` as head, also when you changed nothing.",
+    "Report every other finding with its fix. List your fixes under fixes, or an empty list when you changed nothing, and give `git rev-parse HEAD` as head.",
   ].join("\n\n");
 
 // The task names no commit, so that QA run 1 can be routed before the review makes the commit it tests.
@@ -406,7 +426,7 @@ const fixTask = (qa: typeof Qa.Type) =>
     "QA ran on your commits, and these checks failed:",
     qa.checks.filter((check) => check.exit !== 0).map((check) => `- \`${check.command}\` exit ${check.exit}, log ${check.log}`).join("\n"),
     qa.failures.map((failure) => `- ${failure}`).join("\n"),
-    "Find the cause in each log, fix it in the changed files, run the check yourself, and commit the fix. Give your fixes and `git rev-parse HEAD` as head.",
+    "Find the cause in each log, fix it in the changed files, run the check yourself, and commit the fix. Give your fixes (an empty list when you changed nothing) and `git rev-parse HEAD` as head.",
   ].join("\n\n");
 
 const UlwResult = Schema.Struct({
@@ -433,7 +453,7 @@ const ulwOnEnd = (input: typeof UlwInput.Type, end: { id: string; outcome: strin
 
 const ulw = workflow(
   "omc3-ulw",
-  { version: 8, payload: UlwInput, returns: UlwResult, onEnd: ulwOnEnd },
+  { version: 9, payload: UlwInput, returns: UlwResult, onEnd: ulwOnEnd },
   Effect.fn(function* (input, run) {
     yield* title(`Review and QA of ${input.plan}, round ${input.round}`);
     yield* label("ulw", input.project, input.thread);
@@ -485,8 +505,8 @@ const ulw = workflow(
         workspace: worktree(input.head),
         timeout: "3 hours",
       });
-      if (reviewed.outcome === "failed") return yield* stop(`the ${input.review} agent failed: ${reviewed.reason}`);
-      review = reviewed.value;
+      if (reviewed.outcome === "failed") return yield* stop(`the ${input.review} agent failed: ${agentFailure(reviewed.reason)}`);
+      review = { ...reviewed.value, fixes: normalizeFixes(reviewed.value.fixes) };
       fixer = reviewed.thread;
       head = review.head;
       fixes.push(...review.fixes);
@@ -509,7 +529,7 @@ const ulw = workflow(
             timeout: "2 hours",
           }),
         );
-        if (tested.outcome === "failed") return yield* stop(`the qa agent failed: ${tested.reason}`);
+        if (tested.outcome === "failed") return yield* stop(`the qa agent failed: ${agentFailure(tested.reason)}`);
         qa = tested.value;
         qaRuns = round;
         qaHistory.push({ run: round, head, qa });
@@ -542,10 +562,10 @@ const ulw = workflow(
             timeout: "2 hours",
           });
         }
-        if (fixed.outcome === "failed") return yield* stop(`the fix of the failed checks failed: ${fixed.reason}`);
+        if (fixed.outcome === "failed") return yield* stop(`the fix of the failed checks failed: ${agentFailure(fixed.reason)}`);
         fixer = fixed.thread;
         head = fixed.value.head;
-        fixes.push(...fixed.value.fixes);
+        fixes.push(...normalizeFixes(fixed.value.fixes));
       }
     }
 
@@ -559,7 +579,7 @@ const ulw = workflow(
         input.thread,
         [
           `omc3-ulw workflow run ${run.id} for plan ${input.plan}: ${outcome}.`,
-          `Review ${review?.verdict ?? "off"}, ${fixes.length} fixes, QA ${qa?.verdict ?? "not run"} after ${qaRuns} runs.`,
+          `Review ${review?.verdict ?? "off"}, ${plural(fixes.length, "fix")}, QA ${qa?.verdict ?? "not run"} after ${plural(qaRuns, "run")}.`,
           head === input.head ? "No new commits." : `Merge the fixes with: git merge --ff-only ${head}`,
           `Read the result with: ${t3Command()} workflow show ${run.id} --json`,
         ].join(" "),
@@ -625,7 +645,7 @@ const reviewOnEnd = (input: typeof ReviewInput.Type, end: { id: string; outcome:
 
 const codeReview = workflow(
   "omc3-code-review",
-  { version: 8, payload: ReviewInput, returns: ReviewResult, onEnd: reviewOnEnd },
+  { version: 9, payload: ReviewInput, returns: ReviewResult, onEnd: reviewOnEnd },
   Effect.fn(function* (input, run) {
     yield* title(`Code review of ${input.slug}, round ${input.round}`);
     yield* label("code-review", input.project, input.thread, input.pr ?? "");
@@ -655,7 +675,7 @@ const codeReview = workflow(
           interactionMode: "plan",
           timeout: "2 hours",
         });
-        if (reviewed.outcome === "failed") return yield* stop(`the reviewer of ${group.unit} failed: ${reviewed.reason}`);
+        if (reviewed.outcome === "failed") return yield* stop(`the reviewer of ${group.unit} failed: ${agentFailure(reviewed.reason)}`);
         return { unit: group.unit, report: reviewed.value };
       });
     const groups = yield* Effect.all(input.groups.map(reviewGroup), { concurrency: 4 });
@@ -694,7 +714,7 @@ const codeReview = workflow(
         interactionMode: "plan",
         timeout: "2 hours",
       });
-      if (checked.outcome === "failed") return yield* stop(`the oracle failed: ${checked.reason}`);
+      if (checked.outcome === "failed") return yield* stop(`the oracle failed: ${agentFailure(checked.reason)}`);
       oracle = checked.value;
     }
 
@@ -820,7 +840,7 @@ const trackerText = (text: string) =>
 
 const reproduce = workflow(
   "omc3-reproduce",
-  { version: 4, payload: Work, returns: ReproResult },
+  { version: 5, payload: Work, returns: ReproResult },
   Effect.fn(function* (work, run) {
     if ((work.issue === undefined) === (work.goal === undefined)) return yield* stop("give exactly one of issue and goal");
     const told = yield* readWork(work);
@@ -842,7 +862,7 @@ const reproduce = workflow(
       workspace: fromOrigin(base),
       timeout: "2 hours",
     });
-    if (found.outcome === "failed") return yield* stop(`the reproduce agent failed: ${found.reason}`);
+    if (found.outcome === "failed") return yield* stop(`the reproduce agent failed: ${agentFailure(found.reason)}`);
     const repro = found.value;
     let branch = "";
     if (repro.reproduced) {
@@ -929,7 +949,7 @@ export function changedLines(shortstat: string): number {
 
 const fix = workflow(
   "omc3-fix",
-  { version: 6, payload: FixInput, returns: FixResult, concurrency: 2 },
+  { version: 7, payload: FixInput, returns: FixResult, concurrency: 2 },
   Effect.fn(function* (work, run) {
     if ((work.issue === undefined) === (work.goal === undefined)) return yield* stop("give exactly one of issue and goal");
     if (work.repro !== undefined && !work.repro.reproduced) return yield* stop("the bug was not reproduced");
@@ -975,7 +995,7 @@ const fix = workflow(
         returns: Fix,
         timeout: "2 hours",
       });
-      if (continued.outcome === "failed") return yield* handBack(`the fix agent failed: ${continued.reason}`, work.repro.head);
+      if (continued.outcome === "failed") return yield* handBack(`the fix agent failed: ${agentFailure(continued.reason)}`, work.repro.head);
       made = continued.value;
     } else {
       const routed = yield* step.try(
@@ -990,7 +1010,7 @@ const fix = workflow(
         workspace: fromOrigin(base),
         timeout: "2 hours",
       });
-      if (done.outcome === "failed") return yield* handBack(`the fix agent failed: ${done.reason}`, "");
+      if (done.outcome === "failed") return yield* handBack(`the fix agent failed: ${agentFailure(done.reason)}`, "");
       made = done.value;
       driver = done.model.instanceId;
       yield* step("Name the branch", { returns: Schema.String }, exec("git", ["switch", "-c", branch], made.worktree).pipe(Effect.as(branch)));
@@ -1360,7 +1380,7 @@ const triageKey = (payload: typeof TriageInput.Type | HookRequest): string | und
 const triage = workflow(
   "omc3-triage",
   {
-    version: 7,
+    version: 8,
     payload: Schema.Union([WebhookRequest, TriageInput]),
     returns: TriageResult,
     triggers: [webhook("github-issues"), webhook("linear")],
@@ -1438,7 +1458,7 @@ const triage = workflow(
       interactionMode: "plan",
       timeout: "30 minutes",
     });
-    if (triaged.outcome === "failed") return yield* stop(`the triage agent failed: ${triaged.reason}`);
+    if (triaged.outcome === "failed") return yield* stop(`the triage agent failed: ${agentFailure(triaged.reason)}`);
     const found = triaged.value;
     const actionable = found.clear && found.tier === "LIGHT" && found.duplicateOf === "";
     const plan = !actionable
@@ -1588,7 +1608,7 @@ const removeCheckout = (dir: string) =>
 const prReview = workflow(
   "omc3-pr-review",
   {
-    version: 7,
+    version: 8,
     payload: Schema.Union([WebhookRequest, PrReviewInput]),
     returns: Schema.Struct({ pr: Schema.String, head: Schema.String, report: Schema.String }),
     triggers: [webhook("github-prs")],
@@ -2158,7 +2178,7 @@ const finish = (
 
 workflow(
   "omc3-climb",
-  { version: 6, payload: ClimbInput, returns: ClimbResult, onEnd: climbOnEnd, asks: { climb: "Go on with the climb?" } },
+  { version: 7, payload: ClimbInput, returns: ClimbResult, onEnd: climbOnEnd, asks: { climb: "Go on with the climb?" } },
   Effect.fn(function* (input, run) {
     yield* title(`Climb ${input.slug}`);
     yield* label("climb", input.project, input.thread);
@@ -2197,7 +2217,7 @@ workflow(
         const text = failed.map((check) => `\`${check.command}\` exit ${check.exit} (${check.log})`).join(", ");
         if (changer === undefined || fix > 2) return yield* stop(`the gates fail on ${at.head} in round ${round}: ${text}`);
         const fixed = yield* agent.try(`Fix the failed gates (try ${fix}), round ${round}`, { thread: changer, brief: gateTask(failed), returns: Changed, timeout: "2 hours" });
-        if (fixed.outcome === "failed") return yield* stop(`the gate fix of round ${round} failed: ${fixed.reason}`);
+        if (fixed.outcome === "failed") return yield* stop(`the gate fix of round ${round} failed: ${agentFailure(fixed.reason)}`);
         at = { head: fixed.value.head, dir: fixed.value.worktree };
         changes.push(...fixed.value.changes);
         checks = yield* step(`Run the gates again (run ${fix + 1}), round ${round}`, { returns: Schema.Array(Check) }, runGates(input.gates, at.dir, at.head, logs, `r${round}-${fix + 1}`));
@@ -2246,7 +2266,7 @@ workflow(
               returns: Scores,
               timeout: "1 hour",
             });
-            if (judged.outcome === "failed") return yield* stop(`the judge ${judge.name} failed in round ${round}: ${judged.reason}`);
+            if (judged.outcome === "failed") return yield* stop(`the judge ${judge.name} failed in round ${round}: ${agentFailure(judged.reason)}`);
             const read =
               judged.value.verdict === "SCORED"
                 ? readScores(blinded.labels, categories, judged.value)
@@ -2343,7 +2363,7 @@ workflow(
       } else {
         changed = yield* agent.try(`Change the code, round ${round}`, { thread: changer, brief: task, returns: Changed, timeout: "3 hours" });
       }
-      if (changed.outcome === "failed") return yield* stop(`the change of round ${round} failed: ${changed.reason}`);
+      if (changed.outcome === "failed") return yield* stop(`the change of round ${round} failed: ${agentFailure(changed.reason)}`);
       changer = changed.thread;
       at = { head: changed.value.head, dir: changed.value.worktree };
       changes.push(...changed.value.changes);
