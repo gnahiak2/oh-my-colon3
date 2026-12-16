@@ -171,3 +171,63 @@ No GitHub release has been created yet. The install guide marks the mise and rel
 The release binary installs as `omc3` with no rename.
 
 The archive holds one file, `omc3`, and mise keeps the name of the file in the archive. If `mise use github:gnahiak2/oh-my-colon3` installs the binary under another name than `omc3`, use the `rename_exe` option of the mise [GitHub backend](https://mise.jdx.dev/dev-tools/backends/github.html) to name it `omc3`. Then record the fix in the release binary section of [the install guide](install.md#release-binary), so that users run the same command.
+
+## Pull changes from upstream
+
+The fork is a renamed copy of another project, and this repository pulls that project's new commits. `.github/workflows/upstream-sync.yml` runs once a day at 03:17 UTC, and on demand. It proposes the upstream commits as one pull request against `main`. It never merges and never publishes. The upstream repository is the one in the Credits section of the README.
+
+The sync does these steps:
+
+1. `plan` in `scripts/upstream-sync.ts` fetches upstream as data and renames its tree: every path, every text file, and every symlink target. The rules sit at the top of the script; a binary file passes through unchanged.
+2. It writes that renamed tree as a commit on the branch `upstream-renamed`, one commit per synced upstream head, with `Upstream-Commit: <sha>` in the message. The first commit of the branch is the renamed tree of the fork point, `cd43c6c`.
+3. It merges the new vendor commit into `main` in memory, with the last synced vendor commit as the merge base (`git merge-tree --write-tree --merge-base=...`). Only the real upstream change reaches the pull request; the fork's own edits stay.
+4. It records the synced upstream commit in `.upstream-sync.json` on `main`, updates the branch `upstream-sync`, and opens or updates one pull request titled `chore: sync upstream <project> <short sha>`.
+
+A merged pull request advances `.upstream-sync.json`, also when you use the squash button, so the next run starts from the new base. A closed pull request changes nothing on `main`, and its vendor commits stay on `upstream-renamed`.
+
+These paths never reach a pull request: all of `.github/` (a `GITHUB_TOKEN` cannot push a workflow change, and an upstream workflow change needs your eyes), `site/` and the brand art the fork deleted, `docs/research/` and `plans/` (dated records that keep the names of their time), `LICENSE`, and the legacy migration test the fork removed. The pull request body lists the excluded paths that upstream changed.
+
+The workflow has three jobs, because upstream is untrusted input:
+
+- `prepare` (`contents: read`) fetches upstream as data and runs only this repository's own script, from `main`. It uploads a git bundle of the result and a report.
+- `verify` (`contents: read`, no secrets) checks out the merged tree and runs `bun install --frozen-lockfile` and `bun run verify`. A failure does not fail the sync; the pull request body says what failed, and the job output holds the detail.
+- `publish` (`contents: write`, `pull-requests: write`) pushes the prepared commits and calls `gh`. It never checks out or runs the prepared tree.
+
+GitHub starts no CI run for a pull request that `GITHUB_TOKEN` opened, which is why the `verify` job exists.
+
+### Run the sync by hand
+
+From the repository page, open **Actions** > **Upstream sync** > **Run workflow**. To follow the run, use `gh run watch`. From a terminal:
+
+```sh
+gh workflow run upstream-sync.yml
+gh run watch
+```
+
+Locally, the two commands are separate, so nothing is pushed until you have read the report:
+
+```sh
+mkdir -p "$TMPDIR/upstream-sync"
+bun scripts/upstream-sync.ts plan --upstream-url <upstream URL> --origin origin --out "$TMPDIR/upstream-sync"
+bun scripts/upstream-sync.ts publish --report "$TMPDIR/upstream-sync/report.json" --bundle "$TMPDIR/upstream-sync/sync.bundle" --repo gnahiak2/oh-my-colon3
+```
+
+`plan` writes `report.json`, `pr-body.md`, and `sync.bundle`, and also `conflicts.patch` when a file conflicted. `publish` needs `gh auth login` and push access. A run with no new upstream commit prints `No change` and opens nothing.
+
+### Handle a conflict
+
+A conflict means upstream changed lines that the fork changed too. The sync keeps the fork's version of each conflicted file and opens the pull request as a draft, so no conflict marker reaches a commit. The upstream diff of those files is the `conflicts.patch` artifact of the run, and the body lists the files.
+
+To resolve it, edit the files on the `upstream-sync` branch, commit, and merge the pull request before the next scheduled run. The merged `.upstream-sync.json` moves the base, so the next run starts from it.
+
+The sync never pushes over a commit it did not write. If `upstream-sync` holds your fix and a later run stops with `commits that the sync did not write`, merge or close that pull request and delete the branch on GitHub. The vendor commits stay on `upstream-renamed`, and the next upstream commit rebuilds the branch and opens a new pull request.
+
+If you close a pull request that the sync opened, it does not open another one for the same upstream head; the run says so. When upstream moves on, the proposal is different, and the sync opens a new pull request.
+
+### Settings and maintenance
+
+In **Settings** > **Actions** > **General**, turn on "Allow GitHub Actions to create and approve pull requests". Leave the default workflow permissions read-only: the `publish` job asks for the write access that it needs. Without that setting, `publish` fails with a message that names it.
+
+The `main` ruleset waits for the `verify` check of `ci.yml`, which never runs on a pull request that `GITHUB_TOKEN` opened. Read the `verify` job of the sync run instead; because you bypass the ruleset, you can still merge the pull request.
+
+GitHub turns a `schedule` trigger off in a public repository after 60 days without activity in the repository. Run the workflow by hand, or push any commit, to turn it on again.

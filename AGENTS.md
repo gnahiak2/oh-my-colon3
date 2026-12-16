@@ -26,6 +26,7 @@ The fork has no website and no deployment. `docs/branding.md` records the names,
 | `bun run typecheck` | Run `scripts/tsrs.sh -p tsconfig.json`. It runs the native binary of `tsrs`, the Rust port of the TypeScript 7 compiler. |
 | `bun run schema` | Write `schema/omc3.schema.json` from `src/config/schema.ts`. |
 | `bun src/cli.ts <command>` | Run the CLI from source. |
+| `bun scripts/upstream-sync.ts plan --upstream-url <url> --out <dir>` | Rename the upstream tree and build the sync pull request body; see [Pull changes from upstream](docs/releasing.md#pull-changes-from-upstream). |
 
 ## TypeScript rules
 

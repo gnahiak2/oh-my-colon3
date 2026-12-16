@@ -1,0 +1,203 @@
+name: Upstream sync
+
+# Proposes the upstream project's new commits as a pull request. See docs/releasing.md.
+#
+# Three jobs, because upstream is untrusted input:
+#   prepare  reads upstream as data and builds the renamed commits. It runs only this repository's
+#            own script, and it never runs a command that comes from upstream.
+#   verify   runs the full check on the merged tree. Upstream code runs here, with a read-only
+#            token, no secrets, and no credentials left in the git config.
+#   publish  pushes the prepared commits and opens or updates the pull request. It runs no code
+#            from the prepared tree.
+# A pull request opened with GITHUB_TOKEN starts no CI run, which is why the verify job exists.
+#
+# GitHub turns a schedule off in a public repository after 60 days without activity. See
+# docs/releasing.md for the setting that lets the workflow open a pull request.
+
+on:
+  schedule:
+    # 03:17 UTC daily: an off-peak minute, away from the top of the hour.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The vendor branch and the merge base need full history and no shallow graft.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.17
+          add_shims_to_path: false
+          install: true
+          cache: false
+
+      - name: Build the renamed commits and the pull request body
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_URL: https://github.com/gabimoncha/oh-my-t3
+          SYNC_DIR: ${{ runner.temp }}/sync
+        run: |
+          set -euo pipefail
+          # The read token reaches git through a helper, so it never appears in a command line.
+          helper="$RUNNER_TEMP/git-credential-helper"
+          printf '%s\n' '#!/bin/sh' 'echo username=x-access-token' 'echo "password=${GH_TOKEN}"' > "$helper"
+          chmod +x "$helper"
+          git config --local credential.helper "!\"$helper\""
+
+          bun scripts/upstream-sync.ts plan \
+            --upstream-url "$UPSTREAM_URL" \
+            --origin origin \
+            --out "$SYNC_DIR"
+
+          changed="$(jq -r .changed "$SYNC_DIR/report.json")"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = "true" ]; then
+            # publish checks this digest, because upstream code runs in verify between the two jobs.
+            digest="$(cd "$SYNC_DIR" && sha256sum report.json sync.bundle | sha256sum | cut -d' ' -f1)"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Upstream sync"
+              echo
+              jq -r '"Upstream head: `" + .upstream.head + "`  ",
+                      "Commits: " + (.commits | length | tostring) + "  ",
+                      "Changed files: " + (.changedFiles | tostring) + "  ",
+                      "Conflicts: " + (.conflicts | length | tostring) + "  ",
+                      "Excluded: " + (.excludedChanged | length | tostring) + "  ",
+                      "Draft pull request: " + (.draft | tostring)' "$SYNC_DIR/report.json"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.changed == 'true'
+        with:
+          name: upstream-sync
+          path: ${{ runner.temp }}/sync
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: verify
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upstream-sync
+          path: ${{ runner.temp }}/sync
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.17
+          add_shims_to_path: false
+          install: true
+          cache: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+
+      - name: Install the pinned npm release
+        run: |
+          npm install --global npm@11.21.1
+          test "$(npm --version)" = "11.21.1"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.13.0
+          run_install: false
+
+      - name: Check out the merged tree
+        env:
+          SYNC_DIR: ${{ runner.temp }}/sync
+        run: |
+          set -euo pipefail
+          git fetch --no-tags "$SYNC_DIR/sync.bundle" 'refs/heads/upstream-sync:refs/synced/upstream-sync'
+          git checkout --detach --force refs/synced/upstream-sync
+          git clean -fdq
+
+      - name: Install the dependencies of the merged tree
+        run: bun install --frozen-lockfile
+
+      - name: Verify the merged tree
+        run: bun run verify
+
+  publish:
+    name: publish
+    needs: [prepare, verify]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upstream-sync
+          path: ${{ runner.temp }}/sync
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.17
+          add_shims_to_path: false
+          install: true
+          cache: false
+
+      - name: Push the prepared commits and open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SYNC_DIR: ${{ runner.temp }}/sync
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          EXPECTED_DIGEST: ${{ needs.prepare.outputs.digest }}
+        run: |
+          set -euo pipefail
+          digest="$(cd "$SYNC_DIR" && sha256sum report.json sync.bundle | sha256sum | cut -d' ' -f1)"
+          if [ "$digest" != "$EXPECTED_DIGEST" ]; then
+            echo "::error::The prepared files changed after the prepare job. Nothing was pushed."
+            exit 1
+          fi
+          # A write token reaches git through a helper, so it never appears in a command line.
+          helper="$RUNNER_TEMP/git-credential-helper"
+          printf '%s\n' '#!/bin/sh' 'echo username=x-access-token' 'echo "password=${GH_TOKEN}"' > "$helper"
+          chmod +x "$helper"
+          git config --local credential.helper "!\"$helper\""
+
+          # This step pushes git objects and calls gh. It never checks out or runs the prepared tree.
+          bun scripts/upstream-sync.ts publish \
+            --report "$SYNC_DIR/report.json" \
+            --bundle "$SYNC_DIR/sync.bundle" \
+            --repo "$GH_REPO" \
+            --verify-result "$VERIFY_RESULT"
