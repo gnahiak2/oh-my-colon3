@@ -167,4 +167,4 @@ oh-my-colon3 uses ideas from [oh-my-openagent](https://github.com/code-yeongyu/o
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](LICENSE).
