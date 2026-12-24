@@ -345,7 +345,7 @@ export interface BriefJsonOutput {
     clientRequestId?: string; // present when --plan and --unit are given
   };
   fallbacks: ResolvedTarget[]; // not a delegate_task field; the targets after this one, in order
-  targetKey: string; // the chosen target, such as codex/gpt-6.2-astra; the caller passes it to --tried for the next fallback
+  targetKey: string; // the chosen target, such as codex/gpt-6.3-astra; the caller passes it to --tried for the next fallback
 }
 
 export type T3DriverStatus = "enabled" | "disabled" | "unknown";
@@ -570,15 +570,15 @@ It prints one line per path: `create <path>`, `update <path>`, or `exists <path>
 
 ### 5.3 `omc3 roles` and `omc3 route`
 
-`omc3 roles` loads the config, applies the selected profile, resolves every role (or only the roles named with `--role`), and prints a table. In this example, the capabilities show Grok as disabled, and a project config sets a custom `oracle` chain with the candidates `grok/grok-build` and `codex-pro/gpt-6.2-astra`. The second candidate names only the provider `codex-pro`, without a `driver`.
+`omc3 roles` loads the config, applies the selected profile, resolves every role (or only the roles named with `--role`), and prints a table. In this example, the capabilities show Grok as disabled, and a project config sets a custom `oracle` chain with the candidates `grok/grok-build` and `codex-pro/gpt-6.3-astra`. The second candidate names only the provider `codex-pro`, without a `driver`.
 
 ```text
 ROLE         STATUS      TARGET                                         ACCESS     MODE     CROSS
-execute      resolved    claudeAgent/claude-opus-5-5 effort=medium      edit       default  no
-review       resolved    codex/gpt-6.2-astra reasoningEffort=high       edit       default  yes
+execute      resolved    claudeAgent/claude-opus-5-6 effort=medium      edit       default  no
+review       resolved    codex/gpt-6.3-astra reasoningEffort=high       edit       default  yes
 oracle       unavailable -                                              edit       default  yes
   candidate 1 grok/grok-build: provider grok cannot run child tasks: Provider instance is disabled.
-  candidate 2 codex-pro/gpt-6.2-astra: provider instance codex-pro is not registered in :3 Code
+  candidate 2 codex-pro/gpt-6.3-astra: provider instance codex-pro is not registered in :3 Code
 ```
 
 `MODE` is the role's `interactionMode`. `CROSS` is `yes` when the role has `crossFamily: true`, else `no`. Under each role, the table prints one indented line per failure reason of the candidates before the chosen one, and the notes of the chosen candidate. For an unavailable role it prints the reason of every candidate. Later candidates are not shown.
@@ -597,12 +597,12 @@ A footer line says either `verified against orchestrator_capabilities` or `unver
   "access": "edit",
   "result": "review",
   "delegateTask": {
-    "target": { "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "high" } },
+    "target": { "providerInstanceId": "claudeAgent", "model": "claude-opus-5-6", "options": { "effort": "high" } },
     "role": "review",
     "interactionMode": "default",
     "runtimeMode": "inherit"
   },
-  "fallbacks": [{ "providerInstanceId": "codex", "model": "gpt-6.2-astra", "options": { "reasoningEffort": "high" } }],
+  "fallbacks": [{ "providerInstanceId": "codex", "model": "gpt-6.3-astra", "options": { "reasoningEffort": "high" } }],
   "notes": ["cross-family: worker family codex; other families first"]
 }
 ```
@@ -649,7 +649,7 @@ Without `--json`, the command prints the rendered brief (section 9). With `--jso
   "delegateTask": {
     "task": "<rendered brief>",
     "title": "review U3 r2: token refresh",
-    "target": { "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "high" } },
+    "target": { "providerInstanceId": "claudeAgent", "model": "claude-opus-5-6", "options": { "effort": "high" } },
     "role": "review",
     "interactionMode": "plan",
     "runtimeMode": "inherit",
@@ -1216,15 +1216,15 @@ For a role without `crossFamily`, candidate 2 runs only when :3 Code refuses can
 
 | Role | Access | Result | t3Role | Mode | crossFamily | Chain (driver/model effort) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `explore` | read-only | research | research | plan | false | codex/gpt-6.2-sol low, claudeAgent/claude-sonnet-5-5 low |
-| `research` | read-only | research | research | plan | false | codex/gpt-6.2-sol medium, claudeAgent/claude-sonnet-5-5 medium |
-| `plan-review` | read-only | review | review | plan | true | codex/gpt-6.2-astra high, claudeAgent/claude-fable-5-2 high |
-| `execute` | edit | work | implementation | default | false | claudeAgent/claude-opus-5-5 medium, codex/gpt-6.2-sol high |
-| `review` | edit | review | review | default | true | codex/gpt-6.2-sol xhigh ultrafast, codex/gpt-6.2-sol xhigh, claudeAgent/claude-opus-5-5 high |
+| `explore` | read-only | research | research | plan | false | codex/gpt-6.2-sol low, claudeAgent/claude-sonnet-5-6 low |
+| `research` | read-only | research | research | plan | false | codex/gpt-6.2-sol medium, claudeAgent/claude-sonnet-5-6 medium |
+| `plan-review` | read-only | review | review | plan | true | codex/gpt-6.3-astra high, claudeAgent/claude-fable-5-2 high |
+| `execute` | edit | work | implementation | default | false | claudeAgent/claude-opus-5-6 medium, codex/gpt-6.2-sol high |
+| `review` | edit | review | review | default | true | codex/gpt-6.2-sol xhigh ultrafast, codex/gpt-6.2-sol xhigh, claudeAgent/claude-opus-5-6 high |
 | `oracle` | edit | review | review | default | true | codex/gpt-6.2-sol xhigh ultrafast, codex/gpt-6.2-sol xhigh, claudeAgent/claude-fable-5-2 medium |
-| `qa` | edit | test | test | default | false | codex/gpt-6.2-sol medium, claudeAgent/claude-sonnet-5-5 medium |
-| `judge` | read-only | score | review | plan | true | codex/gpt-6.2-sol medium, claudeAgent/claude-opus-5-5 medium |
-| `writing` | edit | work | implementation | default | false | claudeAgent/claude-opus-5-5 medium, codex/gpt-6.2-sol medium |
+| `qa` | edit | test | test | default | false | codex/gpt-6.2-sol medium, claudeAgent/claude-sonnet-5-6 medium |
+| `judge` | read-only | score | review | plan | true | codex/gpt-6.2-sol medium, claudeAgent/claude-opus-5-6 medium |
+| `writing` | edit | work | implementation | default | false | claudeAgent/claude-opus-5-6 medium, codex/gpt-6.2-sol medium |
 | `design` | edit | work | design | default | false | claudeAgent/claude-fable-5-2 medium, codex/gpt-6.2-sol high |
 | `ui` | edit | work | implementation | default | false | claudeAgent/claude-fable-5-2 medium, codex/gpt-6.2-sol high |
 
@@ -1252,7 +1252,7 @@ Role descriptions (shown to agents in `omc3 roles` and in skills):
 
 Default limits: `maxDepth` 1, `maxReviewRounds` 4.
 
-Default profile: `normal`. Default models: `{ "gpt-6.2-sol": { "fast": true }, "gpt-6.2-astra": { "fast": true } }`. Both are the Codex models of the default chains. Only the first candidates of `review` and `oracle` set `fast`, to `"ultrafast"`.
+Default profile: `normal`. Default models: `{ "gpt-6.2-sol": { "fast": true }, "gpt-6.3-astra": { "fast": true } }`. Both are the Codex models of the default chains. Only the first candidates of `review` and `oracle` set `fast`, to `"ultrafast"`.
 
 ### 6.5 Starter files
 
@@ -1443,7 +1443,7 @@ Status:
 
 ### 8.4 Fast mode
 
-For each candidate, the first defined value wins: `candidate.fast`, `roles.<role>.fast`, `models.<model id>.fast`, then `false`. Explicit `false` stops inheritance. A resolved `false` gives `fastMode: false` to a `claudeAgent` target whose model advertises a boolean `fastMode`, also when it advertises a `serviceTier`, or, without capabilities, whose model id starts with `claude-opus`. This is because :3 Code copies the parent thread's options into a child on the same model, so a parent in fast mode would pass it on. Other targets get no fast option, so the provider default applies. A raw option in `candidate.options` still applies.
+For each candidate, the first defined value wins: `candidate.fast`, `roles.<role>.fast`, `models.<model id>.fast`, then `false`. Explicit `false` stops inheritance. A resolved `false` gives `fastMode: false` to a `claudeAgent` target whose model advertises a boolean `fastMode`, also when it advertises a `serviceTier`, or, without capabilities, whose model is in the fast list: `claude-fable-5-2`, `claude-opus-5-5`, `claude-opus-5`, and `claude-opus-4-5` to `claude-opus-4-8`. Claude Opus 5.6 is not in the list, because :3 Code rejects a target with an option that its model does not advertise. This is because :3 Code copies the parent thread's options into a child on the same model, so a parent in fast mode would pass it on. Other targets get no fast option, so the provider default applies. A raw option in `candidate.options` still applies.
 
 With `fast: true` and known capabilities:
 
@@ -1451,7 +1451,7 @@ With `fast: true` and known capabilities:
 2. Otherwise, a boolean `fastMode` gives `fastMode: true`.
 3. Otherwise, add no fast option and the note `fast mode is not offered by <provider>/<model>`.
 
-Known capabilities with no model descriptors never infer a fast option. Without capabilities, driver `codex` gives `serviceTier: "priority"`. Driver `claudeAgent` with a model id that starts with `claude-opus` gives `fastMode: true`. Other targets get the same unsupported note and no fast option. Unverified routing uses `candidate.driver`, or `candidate.provider` when no driver is set.
+Known capabilities with no model descriptors never infer a fast option. Without capabilities, driver `codex` gives `serviceTier: "priority"`. Driver `claudeAgent` with a model in the fast list gives `fastMode: true`. Other targets get the same unsupported note and no fast option. Unverified routing uses `candidate.driver`, or `candidate.provider` when no driver is set.
 
 With `fast: "ultrafast"`, a `serviceTier` select that offers `ultrafast` gives `serviceTier: "ultrafast"`. Otherwise the `fast: true` rules apply. When they give a fast option, omc3 adds the note `ultrafast is not offered by <provider>/<model>; using fast mode`. When they give none, only the `fast mode is not offered` note applies. Without capabilities, driver `codex` gives `serviceTier: "ultrafast"`, and :3 Code checks the value when the task starts. A Codex model without the tier then fails with `invalid_request`, and the dispatch moves to the next target.
 
@@ -2124,7 +2124,7 @@ Install. Only a user install (and `omc3 update` of user scope) plans the file, b
 
 The manifest records each path that omc3 wrote, or that it owns and keeps, as `workflows: [{ path, sha256 }]`. `omc3 uninstall` removes each recorded file whose hash matches and whose workflows have no unfinished run. A file with an unfinished run is `keep`, and the manifest stays with the reason `a :3 Code workflow file is kept`. An edited file is `keep` unless `--force`.
 
-Workflows. A changed file raises the `version` of each changed workflow. `test/workflows.test.ts` maps the versions to the file hash. Every step that runs omc3 calls the payload's `omc3` command in the payload's `project` folder. Each agent comes from `omc3 brief <role> --workflow --json` (section 5.4). `agent.try` walks the target and its fallbacks when :3 Code cannot start the agent. If a turn is cut short and :3 Code stops it, the next target can use the same provider instance and model at a different speed. This lets Sol try the priority tier when Codex refuses ultrafast after :3 Code creates the thread. Each attempt starts its own thread and uses a fresh worktree when the workflow requests one. A user interruption, timeout, or missing result ends the walk. The workflow saves the brief to `<evidence>/briefs/<role>-<SHA-256 of the brief>.md`, where `<evidence>` is what `omc3 paths --evidence` prints, and gives the agent the short pointer that ends with `Submit the structured result that the brief asks for.` The workflow saves the file itself, not with `--save`, because an older project CLI saves by request ID, and two runs of one plan could then replace each other's brief. Agents return typed results that mirror the result blocks.
+Workflows. A changed file raises the `version` of each changed workflow. `test/workflows.test.ts` maps the versions to the file hash. Every step that runs omc3 calls the payload's `omc3` command in the payload's `project` folder. Each agent comes from `omc3 brief <role> --workflow --json` (section 5.4). `agent.try` walks the target and its fallbacks when :3 Code cannot start the agent. If a turn is cut short and :3 Code stops it, the next target can use the same provider instance and model at a different speed. This lets Sol try the priority tier when Codex refuses ultrafast after :3 Code creates the thread. When the turn ended at a usage limit (`hitUsageLimit`), the run settles the limited thread, because :3 Code can resume it after the reset, and `targetsLeft` orders the rest of the walk: first the targets on other provider instances, then the same model at another speed. It drops the other models of the limited instance. When the settle fails, the walk still goes on: a resumed thread spends tokens, but it has its own worktree or is read-only, and the run ignores its result. `agent.try` does not return :3 Code's failure class, so omc3 matches the provider's words. Each attempt starts its own thread and uses a fresh worktree when the workflow requests one. A user interruption, timeout, missing result, or any other failed turn ends the walk. The workflow saves the brief to `<evidence>/briefs/<role>-<SHA-256 of the brief>.md`, where `<evidence>` is what `omc3 paths --evidence` prints, and gives the agent the short pointer that ends with `Submit the structured result that the brief asks for.` The workflow saves the file itself, not with `--save`, because an older project CLI saves by request ID, and two runs of one plan could then replace each other's brief. Agents return typed results that mirror the result blocks.
 
 Names on the Workflows page. The Workflows page shows the run title, each step name, each step's value, and each question. So omc3 writes them as plain words:
 
@@ -2157,6 +2157,8 @@ Labels, questions, and pools.
   7. `change`: the first change routes the `change` role (`execute` or `ui`, unit `CLIMB`) with `goal` as context and the gates as verify commands, in a worktree from the round's head. Later changes continue that agent's thread. The agent applies the findings of the judges on `current`, lists declined findings with the reason, commits, and returns `{ changes, declined, head, worktree }`. The next round runs in `worktree` at `head`.
 
   It returns `{ outcome: met | plateau | limit, round, reason, head, table, scores, changes, declined }`. `table` is a Markdown table of each judge and subject by round (`climbTable`), with a calibrated `current` value followed by its raw value in parentheses.
+
+Finished agents. Before the wake step, a workflow settles its agent threads with `t3 thread settle <thread>` (step `Close the finished agents`), at most 4 at a time and 30 seconds each, so that :3 Code closes their provider sessions at once. `omc3-climb` settles the judges after each round (`Close the judges of round <n>`) and the change agent at the end. `omc3-triage` settles its agent as soon as it answers. `omc3-reproduce` leaves the thread of a reproduced bug open, because `omc3-fix` continues it, and `omc3-fix` settles its worker only after the draft PR opens, because a person continues a hand-back. A run that stops does no final settle, so the threads that it did not settle on the way stay open. The step's value counts the settled threads and gives the first error. A failure, such as a :3 Code build before `v0.1.18` that lacks the command, never stops the run: :3 Code then releases the thread after 30 idle minutes.
 
 Wake-up. :3 Code does not wake the thread that started a run. So the last step of each workflow runs `t3 thread send <thread> -` and writes the message to its stdin, because one long argument can pass the system's argument limit. The message holds the run id, the verdicts, the merge command, and `t3 workflow show <run> --json`. If a message is longer than 100,000 characters, `capMessage` keeps its first line and the `t3 workflow show <run> --json` command. It cuts the first line when needed to fit that limit. :3 Code refuses a thread message over 120,000 characters, and the Workflows page clips a long step value. The step's value is `Sent to the thread: <first line of the message>`, because the Workflows page shows it next to `Write the report`, and the whole message would show the report twice. `onEnd` sends a message for a run that ends `stopped`, `skipped`, or `cancelled`, with the reason and `t3 workflow show <run> --json`. In each workflow, a failed send stays in the run's journal, and the run still returns its result. The wake step runs before the body returns, so the message can come before :3 Code saves the result. Each skill reads `t3 workflow show <run> --json` again every few seconds, for at most 5 minutes, until the run is `completed` with a result, or is `stopped`, `cancelled`, or `skipped`. After 5 minutes, it tells the owner that the result is late. A skill reads its thread id from `COLON3CODE_THREAD_ID`, which :3 Code sets in every agent shell.
 

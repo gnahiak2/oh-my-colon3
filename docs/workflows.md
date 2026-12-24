@@ -58,7 +58,8 @@ In the runs:
 
 - `omc3-ulw` commits the build, then starts the workflow `omc3-ulw` for steps 8 to 11. The reviewer from the other family works in its own worktree from the build commit and commits its fixes there. QA runs every check on that commit. When a check fails, the reviewer fixes it, and QA runs the failed checks again, at most 2 times.
 - `omc3-code-review` starts the workflow `omc3-code-review` for its 1 to 4 reviewers, in parallel, and the oracle. The reviewers report only, and the workflow asks you nothing. It ends with a short report: each problem in one sentence, where it is, and its fix. The thread that started the run gets the report and offers you the fix loop in the chat.
-- The models come from omc3's roles, with the same fallbacks and the same cross-family rule.
+- The models come from omc3's roles, with the same fallbacks and the same cross-family rule. When an agent hits a usage limit, the run starts it again on the next model of another provider.
+- Each run settles its finished agents, so that :3 Code closes them at once. This needs :3 Code `v0.1.18` or later. On an older build, :3 Code closes them after 30 idle minutes.
 - The QA agents of all `omc3-ulw` runs share one place in the pool `omc3-qa` on the server. Runs that wait for the place show as **Queued**. A paused or cancelled run gives up its place while its agent finishes stopping.
 - Each run ends by sending a message to the thread that started it. The thread then merges the fixes with a fast-forward, applies its own judgment to the findings, and opens the draft PR, because a workflow cannot open one.
 
