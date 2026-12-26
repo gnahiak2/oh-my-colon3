@@ -164,4 +164,4 @@ The upstream project uses ideas from [oh-my-openagent](https://github.com/code-y
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](LICENSE).
